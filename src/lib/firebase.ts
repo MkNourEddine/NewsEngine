@@ -1,4 +1,3 @@
-
 import { initializeApp } from "firebase/app";
 import { getAnalytics, logEvent } from "firebase/analytics";
 import { 
@@ -10,7 +9,8 @@ import {
   query, 
   limitToLast, 
   orderByChild,
-  update
+  update,
+  orderByKey
 } from "firebase/database";
 import { 
   getAuth, 
@@ -35,12 +35,10 @@ const analytics = getAnalytics(app);
 const database = getDatabase(app);
 const auth = getAuth(app);
 
-// Helper function for Google Analytics
 export const trackEvent = (eventName: string, params?: object) => {
   logEvent(analytics, eventName, params);
 };
 
-// Authentication helpers
 export const signInAnonUser = async () => {
   try {
     return await signInAnonymously(auth);
@@ -54,7 +52,6 @@ export const subscribeToAuthChanges = (callback: (user: User | null) => void) =>
   return onAuthStateChanged(auth, callback);
 };
 
-// Database helpers
 export const fetchSources = async () => {
   try {
     const sourcesRef = ref(database, 'sources');
@@ -85,24 +82,49 @@ export const fetchArticles = async (sourceIds: string[], limit = 20) => {
     const articles: any[] = [];
     
     for (const sourceId of sourceIds) {
-      const articlesRef = ref(database, `articles/${sourceId}`);
-      const articlesQuery = query(articlesRef, orderByChild('dateReceived'), limitToLast(limit));
-      const snapshot = await get(articlesQuery);
-      
-      if (snapshot.exists()) {
-        const sourceArticles = snapshot.val();
-        Object.entries(sourceArticles).forEach(([id, article]: [string, any]) => {
-          articles.push({ 
-            id, 
-            ...article,
-            sourceId
-          });
-        });
+      try {
+        const articlesRef = ref(database, `articles/${sourceId}`);
+        
+        try {
+          const articlesQuery = query(articlesRef, orderByChild('dateReceived'), limitToLast(limit));
+          const snapshot = await get(articlesQuery);
+          
+          if (snapshot.exists()) {
+            const sourceArticles = snapshot.val();
+            Object.entries(sourceArticles).forEach(([id, article]: [string, any]) => {
+              articles.push({ 
+                id, 
+                ...article,
+                sourceId
+              });
+            });
+          }
+        } catch (indexError) {
+          console.warn(`Index error for ${sourceId}, falling back to orderByKey:`, indexError);
+          const fallbackQuery = query(articlesRef, orderByKey(), limitToLast(limit));
+          const snapshot = await get(fallbackQuery);
+          
+          if (snapshot.exists()) {
+            const sourceArticles = snapshot.val();
+            Object.entries(sourceArticles).forEach(([id, article]: [string, any]) => {
+              articles.push({ 
+                id, 
+                ...article,
+                sourceId
+              });
+            });
+          }
+        }
+      } catch (sourceError) {
+        console.warn(`Error fetching articles for source ${sourceId}:`, sourceError);
       }
     }
     
-    // Sort articles by dateReceived in descending order
-    return articles.sort((a, b) => b.dateReceived - a.dateReceived);
+    return articles.sort((a, b) => {
+      const dateA = a.dateReceived || 0;
+      const dateB = b.dateReceived || 0;
+      return dateB - dateA;
+    });
   } catch (error) {
     console.error("Error fetching articles:", error);
     throw error;
@@ -153,14 +175,12 @@ export const addUserKeyword = async (userId: string, keyword: string, pushNotifi
     };
     
     if (snapshot.exists()) {
-      // Generate a unique ID for the new keyword
       const keywordId = `-${Date.now()}`;
       await update(keywordsRef, {
         [keywordId]: newKeyword
       });
       return keywordId;
     } else {
-      // First keyword for this user
       const keywordId = `-${Date.now()}`;
       await set(keywordsRef, {
         [keywordId]: newKeyword
@@ -175,21 +195,17 @@ export const addUserKeyword = async (userId: string, keyword: string, pushNotifi
 
 export const updateStatistics = async (language: string, country: string) => {
   try {
-    // Get current stats
     const statsRef = ref(database, 'statistics');
     const snapshot = await get(statsRef);
     let stats = snapshot.exists() ? snapshot.val() : { language: {}, country: {} };
     
-    // Update language stats
     if (!stats.language) stats.language = {};
     stats.language[language] = (stats.language[language] || 0) + 1;
     
-    // Update country stats
     if (!stats.country) stats.country = {};
     if (!stats.country[language]) stats.country[language] = {};
     stats.country[language][country] = (stats.country[language][country] || 0) + 1;
     
-    // Save updated stats
     await set(statsRef, stats);
     return true;
   } catch (error) {
@@ -200,7 +216,6 @@ export const updateStatistics = async (language: string, country: string) => {
 
 export const initializeUser = async (userId: string, language: string, country: string) => {
   try {
-    // Get default sources for the selected language
     const allSources = await fetchSources();
     const defaultSources = Object.values(allSources)
       .filter((source: any) => source.priority === 2 && source.lang === language)
@@ -215,13 +230,10 @@ export const initializeUser = async (userId: string, language: string, country: 
         return acc;
       }, {});
     
-    // Save default sources to user profile
     await saveUserSources(userId, defaultSources);
     
-    // Add a keyword for the user's country
     await addUserKeyword(userId, country);
     
-    // Update statistics
     await updateStatistics(language, country);
     
     return true;
