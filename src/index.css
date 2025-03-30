@@ -98,6 +98,7 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
+  html[lang="العربية"] body,
   :lang(ar) {
     @apply font-arabic;
     direction: rtl;
@@ -159,4 +160,16 @@
     transform: scale(1.1);
     opacity: 1;
   }
+}
+
+.source-icon {
+  width: auto;
+  height: 24px;
+  object-fit: contain;
+}
+
+.source-icon-large {
+  width: auto;
+  height: 32px;
+  object-fit: contain;
 }

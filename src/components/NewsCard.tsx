@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { getRelativeTime, hexToRgba } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, ImageOff } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface Article {
@@ -34,6 +34,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
   variant = 'standard'
 }) => {
   const { userPreferences } = useAuth();
+  const [imgError, setImgError] = React.useState(false);
   
   // Format the date
   const formattedDate = article.datePub 
@@ -67,21 +68,26 @@ const NewsCard: React.FC<NewsCardProps> = ({
     );
   };
 
+  const handleImageError = () => {
+    setImgError(true);
+  };
+
   const content = (
     <>
       <div className="relative">
-        {article.thumbnail ? (
+        {article.thumbnail && !imgError ? (
           <div className="aspect-video overflow-hidden">
             <img 
               src={article.thumbnail} 
               alt={article.title}
               className="w-full h-full object-cover transition-transform hover:scale-105 duration-300"
               loading="lazy"
+              onError={handleImageError}
             />
           </div>
         ) : (
           <div className="aspect-video bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-            <span className="text-gray-400 dark:text-gray-500">No Image</span>
+            <ImageOff className="text-gray-400 dark:text-gray-500" size={32} />
           </div>
         )}
         
@@ -94,7 +100,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
             <img 
               src={sourceInfo.icon} 
               alt={sourceInfo.name} 
-              className="w-4 h-4 mr-1 object-contain"
+              className="w-5 h-5 mr-1 object-contain"
             />
           ) : null}
           <span className="text-xs font-medium">{sourceInfo?.name || article.source}</span>
@@ -123,16 +129,21 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
   const compactContent = (
     <div className="flex">
-      {article.thumbnail ? (
+      {article.thumbnail && !imgError ? (
         <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0">
           <img 
             src={article.thumbnail} 
             alt={article.title}
             className="w-full h-full object-cover"
             loading="lazy"
+            onError={handleImageError}
           />
         </div>
-      ) : null}
+      ) : (
+        <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+          <ImageOff className="text-gray-400 dark:text-gray-500" size={24} />
+        </div>
+      )}
       
       <div className="p-3 flex-grow">
         <h3 className="text-sm sm:text-base font-semibold mb-1 line-clamp-2">
@@ -145,7 +156,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
               <img 
                 src={sourceInfo.icon} 
                 alt={sourceInfo.name} 
-                className="w-3 h-3 mr-1 object-contain"
+                className="w-4 h-4 mr-1 object-contain"
               />
             ) : null}
             <span>{sourceInfo?.name || article.source}</span>

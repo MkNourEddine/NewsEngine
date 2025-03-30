@@ -81,7 +81,9 @@ const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
       <Card className="w-full max-w-md mx-auto shadow-lg">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <img src="/logo.png" alt="News Engine" className="h-16" />
+            <img src="/logo.png" alt="News Engine" className="h-16" onError={(e) => {
+              e.currentTarget.src = "https://via.placeholder.com/160x90?text=News+Engine";
+            }} />
           </div>
           <CardTitle className="text-2xl font-bold">Welcome to News Engine</CardTitle>
           <CardDescription>
@@ -129,7 +131,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                     }`}
                     onClick={() => setSelectedCountry(country.name)}
                   >
-                    <span className="mr-2 text-lg">{country.flag}</span>
+                    <span className="mr-2 text-lg" aria-label={`Flag of ${country.name}`}>{country.flag}</span>
                     <span>{country.name}</span>
                   </div>
                 ))}
