@@ -88,7 +88,7 @@ const SettingsPage = () => {
     try {
       setIsSaving(true);
       const updatedSources = { ...userData.sources };
-      
+
       if (updatedSources[sourceId]) {
         updatedSources[sourceId] = {
           ...updatedSources[sourceId],
@@ -153,7 +153,7 @@ const SettingsPage = () => {
     try {
       setIsSaving(true);
       const updatedKeywords = { ...userData.keywords };
-      
+
       if (updatedKeywords[keywordId]) {
         updatedKeywords[keywordId] = {
           ...updatedKeywords[keywordId],
@@ -204,7 +204,7 @@ const SettingsPage = () => {
             <RefreshCw className="animate-spin text-gray-400" size={20} />
           )}
         </div>
-        
+
         {error && (
           <Alert variant="destructive" className="mb-6">
             <AlertTriangle className="h-4 w-4" />
@@ -212,7 +212,7 @@ const SettingsPage = () => {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-        
+
         <Tabs defaultValue="sources" className="space-y-6">
           <TabsList className="mb-2">
             <TabsTrigger value="sources">News Sources</TabsTrigger>
@@ -220,13 +220,13 @@ const SettingsPage = () => {
             <TabsTrigger value="preferences">Preferences</TabsTrigger>
             <TabsTrigger value="account">Account</TabsTrigger>
           </TabsList>
-          
+
           <TabsContent value="sources">
             <h2 className="text-xl font-semibold mb-4">Manage News Sources</h2>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               Select the news sources you want to see in your feed. You can also toggle notifications for each source.
             </p>
-            
+
             {isLoadingSources ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -234,27 +234,27 @@ const SettingsPage = () => {
                 ))}
               </div>
             ) : (
-              <SourcesGrid 
-                sources={sources} 
-                userSources={userData?.sources || {}} 
+              <SourcesGrid
+                sources={sources}
+                userSources={userData?.sources || {}}
                 onToggleSource={handleToggleSource}
                 onToggleNotification={handleToggleSourceNotification}
               />
             )}
           </TabsContent>
-          
+
           <TabsContent value="keywords">
             <h2 className="text-xl font-semibold mb-4">Keyword Notifications</h2>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               Add keywords to receive notifications when they appear in news articles.
             </p>
-            
+
             <div className="space-y-6">
               <KeywordForm onAddKeyword={handleAddKeyword} />
-              
+
               <div>
                 <h3 className="text-lg font-medium mb-3">Your Keywords</h3>
-                <KeywordsList 
+                <KeywordsList
                   keywords={userData?.keywords || {}}
                   onDeleteKeyword={handleDeleteKeyword}
                   onToggleNotification={handleToggleKeywordNotification}
@@ -262,15 +262,15 @@ const SettingsPage = () => {
               </div>
             </div>
           </TabsContent>
-          
+
           <TabsContent value="preferences">
             <h2 className="text-xl font-semibold mb-4">Appearance & Reading</h2>
             <div className="space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="darkMode">Dark Mode</Label>
-                  <Switch 
-                    id="darkMode" 
+                  <Switch
+                    id="darkMode"
                     checked={userPreferences.darkMode}
                     onCheckedChange={(checked) => updateUserPreferences({ darkMode: checked })}
                   />
@@ -279,7 +279,7 @@ const SettingsPage = () => {
                   Switch between light and dark theme
                 </p>
               </div>
-              
+
               <div className="space-y-3">
                 <Label htmlFor="fontSize">Font Size</Label>
                 <div className="flex items-center gap-4">
@@ -299,11 +299,11 @@ const SettingsPage = () => {
                   Adjust text size for comfortable reading
                 </p>
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="cardStyle">News Card Style</Label>
-                <Select 
-                  value={userPreferences.cardStyle} 
+                <Select
+                  value={userPreferences.cardStyle}
                   onValueChange={(value: 'grid' | 'list' | 'masonry') => updateUserPreferences({ cardStyle: value })}
                 >
                   <SelectTrigger id="cardStyle">
@@ -319,11 +319,11 @@ const SettingsPage = () => {
                   Choose how news articles appear in your feed
                 </p>
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="language">Language</Label>
-                <Select 
-                  value={userPreferences.language} 
+                <Select
+                  value={userPreferences.language}
                   onValueChange={(value) => updateUserPreferences({ language: value })}
                 >
                   <SelectTrigger id="language">
@@ -341,11 +341,11 @@ const SettingsPage = () => {
                   Set your preferred language for the interface
                 </p>
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="country">Country</Label>
-                <Select 
-                  value={userPreferences.country} 
+                <Select
+                  value={userPreferences.country}
                   onValueChange={(value) => updateUserPreferences({ country: value })}
                 >
                   <SelectTrigger id="country">
@@ -354,7 +354,7 @@ const SettingsPage = () => {
                   <SelectContent>
                     {countries.map(country => (
                       <SelectItem key={country.code} value={country.name}>
-                        <span className="mr-2">{country.flag}</span> {country.name}
+                        <img src={`https://flagcdn.com/16x12/${country.icon}.png`} width="16" height="12" alt={country.name} className='mr-2 inline' /> {country.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -365,7 +365,7 @@ const SettingsPage = () => {
               </div>
             </div>
           </TabsContent>
-          
+
           <TabsContent value="account">
             <h2 className="text-xl font-semibold mb-4">Account Information</h2>
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
@@ -376,21 +376,21 @@ const SettingsPage = () => {
                     {user?.uid}
                   </p>
                 </div>
-                
+
                 <div>
                   <Label className="block text-sm font-medium mb-1">Account Type</Label>
                   <p className="text-gray-600 dark:text-gray-400 text-sm">
                     Anonymous
                   </p>
                 </div>
-                
+
                 <div>
                   <Label className="block text-sm font-medium mb-1">Active Sources</Label>
                   <p className="text-gray-600 dark:text-gray-400 text-sm">
                     {userData?.sources ? Object.keys(userData.sources).length : 0} sources
                   </p>
                 </div>
-                
+
                 <div>
                   <Label className="block text-sm font-medium mb-1">Keywords</Label>
                   <p className="text-gray-600 dark:text-gray-400 text-sm">
@@ -398,7 +398,7 @@ const SettingsPage = () => {
                   </p>
                 </div>
               </div>
-              
+
               <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <Button variant="destructive">
                   Reset Preferences

@@ -131,7 +131,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                     }`}
                     onClick={() => setSelectedCountry(country.name)}
                   >
-                    <span className="mr-2 text-lg" aria-label={`Flag of ${country.name}`}>{country.flag}</span>
+                    <img src={`https://flagcdn.com/16x12/${country.icon}.png`} width="16" height="12" alt={country.name} className='mr-2 inline' />
                     <span>{country.name}</span>
                   </div>
                 ))}

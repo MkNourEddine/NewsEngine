@@ -34,7 +34,7 @@ const defaultPreferences: UserPreferences = {
   country: 'United States',
   darkMode: window.matchMedia('(prefers-color-scheme: dark)').matches,
   fontSize: 16,
-  cardStyle: 'grid'
+  cardStyle: 'masonry'
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

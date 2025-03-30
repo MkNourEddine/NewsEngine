@@ -19,7 +19,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({ article, sourceInfo }) =>
   const [fontSize, setFontSize] = useState(userPreferences.fontSize);
   
   // Format the date
-  const formattedDate = article.datePub 
+  const formattedDate = article.datePub && article.datePub !== "0001-01-01T00:00:00+00:00"
     ? getRelativeTime(article.datePub) 
     : article.date 
       ? article.date 

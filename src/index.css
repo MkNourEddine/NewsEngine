@@ -97,12 +97,6 @@
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
-
-  html[lang="العربية"] body,
-  :lang(ar) {
-    @apply font-arabic;
-    direction: rtl;
-  }
 }
 
 @layer components {
