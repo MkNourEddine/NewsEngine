@@ -25,20 +25,6 @@ const queryClient = new QueryClient();
 
 // Initialize Google Analytics
 const initGA = () => {
-  // Add Google Analytics script
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=G-YYYYYYYYYY`;
-  document.head.appendChild(script);
-
-  // Add GA config
-  window.dataLayer = window.dataLayer || [];
-  function gtag(...args: any[]) {
-    window.dataLayer.push(args);
-  }
-  gtag("js", new Date());
-  gtag("config", "G-YYYYYYYYYY");
-
   // Track initial page view
   trackEvent("page_view", { page_path: window.location.pathname });
 };
