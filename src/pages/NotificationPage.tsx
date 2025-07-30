@@ -9,6 +9,7 @@ import {AlertTriangle, RefreshCw, Bell} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {articleContainsKeyword} from '@/lib/utils';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
+import InFeedAdList from "@/components/GoogleAd/InFeedAdList"
 
 const NotificationPage = () => {
     const {userData, isLoading} = useAuth();
@@ -143,15 +144,76 @@ const NotificationPage = () => {
         // and we are not currently loading articles from the database
         // and there's a possibility of more articles (hasMoreRef.current is true),
         // then trigger another load.
-        const currentDisplayArticles = activeKeyword === 'all'
-            ? keywordFilters.all
-            : keywordFilters[activeKeyword];
+        const currentDisplayArticles = activeKeyword === "all" ? keywordFilters.all : keywordFilters[activeKeyword]
 
-        if (currentDisplayArticles.length === 0 && !isLoadingArticles && hasMoreRef.current) { // Conditions to recall loadArticles after filtering
-            loadArticles(); // Recalls loadArticles
+        if (currentDisplayArticles.length === 0 && !isLoadingArticles && hasMoreRef.current) {
+            loadArticles()
         }
+    }, [articles, userData?.keywords, isLoadingArticles, hasMore, activeKeyword, loadArticles])
 
-    }, [articles, userData?.keywords, isLoadingArticles, hasMore, activeKeyword, loadArticles]); // Dependencies for this effect
+    // Function to render articles with ads
+    const renderArticlesWithAds = (articlesToRender: any[]) => {
+        const items = []
+        const adInterval = 5 // Show ad every 5 articles for notifications (slightly more frequent)
+
+        articlesToRender.forEach((article, index) => {
+            const isLastArticle = articlesToRender.length === index + 1
+
+            // Create the article element
+            const articleElement = (
+                <div key={`article-${article.source}-${article.id}`}>
+                    {activeKeyword !== "all" ? (
+                        <NewsCard
+                            article={article}
+                            sourceInfo={sources[article.source]}
+                            variant="compact"
+                            highlightKeyword={userData?.keywords[activeKeyword]?.keyword}
+                        />
+                    ) : (
+                        <div>
+                            {/* Find which keyword(s) matched this article */}
+                            <div className="mb-1 px-3 text-sm">
+                                <span className="font-medium">Matched keywords: </span>
+                                {Object.entries(userData?.keywords || {})
+                                    .filter(([, data]: [string, any]) => articleContainsKeyword(article, (data as any).keyword))
+                                    .map(([, data]: [string, any], index, arr) => (
+                                        <span
+                                            key={(data as any).keyword}
+                                            className="inline-block bg-blue-100 dark:bg-blue-900 rounded px-2 py-0.5 text-xs mx-1"
+                                        >
+                                          {(data as any).keyword}
+                                        </span>
+                                    ))}
+                            </div>
+                            <NewsCard article={article} sourceInfo={sources[article.source]} variant="compact"/>
+                        </div>
+                    )}
+                </div>
+            )
+
+            // Add the article (with ref if it's the last one)
+            if (isLastArticle) {
+                items.push(
+                    <div key={`last-article-${index}`} ref={lastArticleRef}>
+                        {articleElement}
+                    </div>,
+                )
+            } else {
+                items.push(articleElement)
+            }
+
+            // Add ad after every adInterval articles (but not after the last article)
+            if ((index + 1) % adInterval === 0 && index < articlesToRender.length - 1) {
+                items.push(
+                    <div key={`ad-${index}`} className="w-full my-4">
+                        <InFeedAdList/>
+                    </div>,
+                )
+            }
+        })
+
+        return items
+    }
 
     // Loading State
     if (isLoading) {
@@ -239,45 +301,7 @@ const NotificationPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-4">
-                                        {displayArticles.map(article => (
-                                            <div key={`${article.source}-${article.id}`}>
-                                                {activeKeyword !== 'all' ? (
-                                                    <NewsCard
-                                                        article={article}
-                                                        sourceInfo={sources[article.source]}
-                                                        variant="compact"
-                                                        highlightKeyword={userData?.keywords[activeKeyword]?.keyword}
-                                                    />
-                                                ) : (
-                                                    <div>
-                                                        {/* Find which keyword(s) matched this article */}
-                                                        <div className="mb-1 px-3 text-sm">
-                                                            <span className="font-medium">Matched keywords: </span>
-                                                            {Object.entries(userData?.keywords || {})
-                                                                .filter(([, data]: [string, any]) =>
-                                                                    articleContainsKeyword(article, (data as any).keyword)
-                                                                )
-                                                                .map(([, data]: [string, any], index, arr) => (
-                                                                    <span key={(data as any).keyword}
-                                                                          className="inline-block bg-blue-100 dark:bg-blue-900 rounded px-2 py-0.5 text-xs mx-1">
-                                    {(data as any).keyword}
-                                  </span>
-                                                                ))
-                                                            }
-                                                        </div>
-                                                        <NewsCard
-                                                            article={article}
-                                                            sourceInfo={sources[article.source]}
-                                                            variant="compact"
-                                                        />
-                                                    </div>
-                                                )}
-                                            </div>
-                                        ))}
-
-                                        <div ref={lastArticleRef} className="h-4 w-full"></div>
-                                    </div>
+                                    <div className="space-y-4">{renderArticlesWithAds(displayArticles)}</div>
                                 )}
                             </TabsContent>
                         </Tabs>

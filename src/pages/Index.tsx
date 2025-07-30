@@ -9,6 +9,8 @@ import {RefreshCw, AlertTriangle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import Onboarding from '@/components/Onboarding';
+import InFeedAdGrid from "@/components/GoogleAd/InFeedAdGrid"
+import InFeedAdList from "@/components/GoogleAd/InFeedAdList"
 
 const Index = () => {
     const {user, userData, isLoading, userPreferences, initializeUserProfile} = useAuth();
@@ -118,8 +120,56 @@ const Index = () => {
 
     // Handler for onboarding completion
     const handleOnboardingComplete = async (language: string, country: string) => {
-        await initializeUserProfile(language, country);
-    };
+        await initializeUserProfile(language, country)
+    }
+
+    // Function to render articles with ads
+    const renderArticlesWithAds = () => {
+        const items = []
+        const adInterval = 6 // Show ad every 6 articles
+
+        articles.forEach((article, index) => {
+            // Add article
+            const isLastArticle = articles.length === index + 1
+            const articleElement = (
+                <div key={`article-${article.source}-${article.id}`} className="relative">
+                    {userPreferences.cardStyle === "masonry" && (
+                        <span
+                            className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded-full z-10">
+                          {index + 1}
+                        </span>
+                    )}
+                    <NewsCard
+                        article={article}
+                        sourceInfo={sources[article.source]}
+                        variant={userPreferences.cardStyle === "list" ? "compact" : "standard"}
+                    />
+                </div>
+            )
+
+            if (isLastArticle) {
+                items.push(
+                    <div key={`last-article-${index}`} ref={lastArticleRef}>
+                        {articleElement}
+                    </div>,
+                )
+            } else {
+                items.push(articleElement)
+            }
+
+            // Add ad after every adInterval articles (but not after the last article)
+            if ((index + 1) % adInterval === 0 && index < articles.length - 1) {
+                const AdComponent = userPreferences.cardStyle === "list" ? InFeedAdList : InFeedAdGrid
+                items.push(
+                    <div key={`ad-${index}`} className="w-full">
+                        <AdComponent/>
+                    </div>,
+                )
+            }
+        })
+
+        return items
+    }
 
     // Loading State
     if (showSplash) {
@@ -193,40 +243,15 @@ const Index = () => {
                 ) : (
                     <>
                         <div
-                            className={userPreferences.cardStyle === 'masonry' ? 'card-masonry' : userPreferences.cardStyle === 'list' ? 'card-list' : 'card-grid'}>
-                            {articles.map((article, index) => {
-                                if (articles.length === index + 1) {
-                                    return (
-                                        <div key={`${article.source}-${article.id}`} className="relative">
-                                            {userPreferences.cardStyle === 'masonry' && <span
-                                                className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded-full z-10">
-      {index + 1}
-    </span>}
-                                            <NewsCard
-                                                article={article}
-                                                sourceInfo={sources[article.source]}
-                                                variant={userPreferences.cardStyle === 'list' ? 'compact' : 'standard'}
-                                            />
-                                        </div>
-                                    );
-                                } else {
-                                    return (
-                                        <div key={`${article.source}-${article.id}`} className="relative">
-                                            {userPreferences.cardStyle === 'masonry' && <span
-                                                className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded-full z-10">
-      {index + 1}
-    </span>}
-                                            <NewsCard
-                                                article={article}
-                                                sourceInfo={sources[article.source]}
-                                                variant={userPreferences.cardStyle === 'list' ? 'compact' : 'standard'}
-                                            />
-                                        </div>
-                                    );
-                                }
-                            })}
-
-                            <div ref={lastArticleRef} className="h-4 w-full"></div>
+                            className={
+                                userPreferences.cardStyle === "masonry"
+                                    ? "card-masonry"
+                                    : userPreferences.cardStyle === "list"
+                                        ? "card-list"
+                                        : "card-grid"
+                            }
+                        >
+                            {renderArticlesWithAds()}
                         </div>
 
                         {isLoadingArticles && articles.length > 0 && (

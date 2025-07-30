@@ -1,7 +1,7 @@
 import React from 'react';
 import Layout from '@/components/Layout';
 import ContactForm from '@/components/ContactForm';
-import {Mail, MapPin, Phone} from 'lucide-react';
+import { Mail, MapPin, MessageCircle } from 'lucide-react'; // Changed Phone to MessageCircle
 
 const ContactPage = () => {
     return (
@@ -35,10 +35,10 @@ const ContactPage = () => {
                                 </div>
 
                                 <div className="flex items-start">
-                                    <Phone className="text-blue-600 mr-3 mt-1 flex-shrink-0" size={18}/>
+                                    <MessageCircle className="text-blue-600 mr-3 mt-1 flex-shrink-0" size={18}/> {/* Icon changed to MessageCircle */}
                                     <div>
-                                        <h3 className="font-medium">Phone</h3>
-                                        <p className="text-gray-600 dark:text-gray-400">+1 (555) 123-4567</p>
+                                        <h3 className="font-medium">WhatsApp</h3> {/* Text changed to WhatsApp */}
+                                        <p className="text-gray-600 dark:text-gray-400">+1 (253) 453-6747</p> {/* Number updated */}
                                     </div>
                                 </div>
 
