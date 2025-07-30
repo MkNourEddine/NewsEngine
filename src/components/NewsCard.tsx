@@ -1,23 +1,9 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
 import {getRelativeTime, hexToRgba} from '@/lib/utils';
-import {useAuth} from '@/contexts/AuthContext';
 import {ExternalLink, ImageOff} from 'lucide-react';
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
-
-interface Article {
-    id: string;
-    title: string;
-    thumbnail?: string;
-    date?: string;
-    datePub?: string;
-    dateReceived: number;
-    source: string;
-    sourceId: string;
-    url: string;
-    section?: string;
-    author?: string;
-}
+import Article from "@/types/Article.ts";
 
 interface NewsCardProps {
     article: Article;
@@ -32,15 +18,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
                                                highlightKeyword,
                                                variant = 'standard'
                                            }) => {
-    const {userPreferences} = useAuth();
-    const [imgError, setImgError] = React.useState(false);
 
-    // Format the date
-    const formattedDate = article.datePub && article.datePub !== "0001-01-01T00:00:00+00:00"
-        ? getRelativeTime(article.datePub)
-        : article.date
-            ? article.date
-            : getRelativeTime(article.dateReceived);
+    const [imgError, setImgError] = React.useState(false);
 
     // Create a style with the source color
     const sourceColor = sourceInfo?.color || '#3366CC';
@@ -115,12 +94,12 @@ const NewsCard: React.FC<NewsCardProps> = ({
                     <div className="flex items-center">
                         {article.section && (
                             <span className="mr-2 px-2 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">
-                {article.section}
-              </span>
+                                {article.section}
+                            </span>
                         )}
                         {article.author && <span className="mr-2">{article.author}</span>}
                     </div>
-                    <span>{formattedDate}</span>
+                    <span>{getRelativeTime(article.dateReceived)}</span>
                 </div>
             </div>
         </>
@@ -163,11 +142,11 @@ const NewsCard: React.FC<NewsCardProps> = ({
                         <span>{sourceInfo?.name || article.source}</span>
                         {article.section && (
                             <span className="ml-2 px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">
-                {article.section}
-              </span>
+                                {article.section}
+                            </span>
                         )}
                     </div>
-                    <span>{formattedDate}</span>
+                    <span>{getRelativeTime(article.dateReceived)}</span>
                 </div>
             </div>
         </div>

@@ -7,10 +7,11 @@ import ArticleReader from '@/components/ArticleReader';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {AlertTriangle} from 'lucide-react';
+import Article from "@/types/Article.ts";
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
-    const [article, setArticle] = useState<any | null>(null);
+    const [article, setArticle] = useState<Article | null>(null);
     const [sourceInfo, setSourceInfo] = useState<any | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);

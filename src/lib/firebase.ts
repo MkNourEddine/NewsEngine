@@ -109,8 +109,8 @@ export const fetchArticles = async (
         };
     }
 
-    const batchArticles = [];
-    let oldestDateInBatch = null;
+    const batchArticles: any[] = [];
+    let oldestDateInBatch: number | null = null;
 
     snapshot.forEach(child => {
         const data = child.val();
@@ -135,6 +135,9 @@ export const fetchArticles = async (
     );
 
     if (fullArticles.length > 0) {
+
+        fullArticles.sort((a, b) => b.dateReceived - a.dateReceived);
+
         return {
             articles: fullArticles,
             lastDateReceived: oldestDateInBatch
@@ -210,7 +213,7 @@ export const updateStatistics = async (language: string, country: string) => {
     try {
         const statsRef = ref(database, 'statistics');
         const snapshot = await get(statsRef);
-        let stats = snapshot.exists() ? snapshot.val() : {language: {}, country: {}};
+        const stats = snapshot.exists() ? snapshot.val() : {language: {}, country: {}};
 
         if (!stats.language) stats.language = {};
         stats.language[language] = (stats.language[language] || 0) + 1;
