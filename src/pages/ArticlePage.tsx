@@ -6,9 +6,10 @@ import Layout from '@/components/Layout';
 import ArticleReader from '@/components/ArticleReader';
 import {Skeleton} from '@/components/ui/skeleton';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle} from 'lucide-react';
-import Article from "@/types/Article.ts";
+import {AlertTriangle, ExternalLink} from 'lucide-react';
+import type Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
+import {Buffer} from "buffer";
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
@@ -16,6 +17,18 @@ const ArticlePage = () => {
     const [sourceInfo, setSourceInfo] = useState<any | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [countdown, setCountdown] = useState<number | null>(null);
+    const [originalUrl, setOriginalUrl] = useState<string>("");
+
+    function decodeBase64Url(input: string): string {
+        // Convert base64url to base64
+        let base64 = input.replace(/-/g, '+').replace(/_/g, '/');
+        // Add padding if needed
+        while (base64.length % 4 !== 0) {
+            base64 += '=';
+        }
+        return Buffer.from(base64, 'base64').toString('utf-8');
+    }
 
     useEffect(() => {
         const fetchArticle = async () => {
@@ -34,7 +47,12 @@ const ArticlePage = () => {
                 const articleSnapshot = await get(articleRef);
 
                 if (!articleSnapshot.exists()) {
-                    setError('Article not found');
+                    // Decode the articleId to get the original URL
+                    const decodedUrl = decodeBase64Url(articleId);
+                    setOriginalUrl(decodedUrl);
+
+                    setError("Article not found");
+                    setCountdown(5);
                     setIsLoading(false);
                     return;
                 }
@@ -60,6 +78,32 @@ const ArticlePage = () => {
 
         fetchArticle();
     }, [sourceId, articleId]);
+
+    // Countdown effect for redirect
+    useEffect(() => {
+        if (countdown === null || countdown <= 0) return;
+
+        const timer = setTimeout(() => {
+            if (countdown === 1) {
+                // Redirect to original URL
+                if (originalUrl) {
+                    window.open(originalUrl, '_blank', 'noopener,noreferrer');
+                }
+                setCountdown(null);
+            } else {
+                setCountdown(countdown - 1);
+            }
+        }, 1000);
+
+        return () => clearTimeout(timer);
+    }, [countdown, originalUrl]);
+
+    const handleRedirectNow = () => {
+        if (originalUrl) {
+            window.open(originalUrl, '_blank', 'noopener,noreferrer');
+            setCountdown(null);
+        }
+    }
 
     return (
         <Layout>
@@ -100,6 +144,39 @@ const ArticlePage = () => {
                         {Array.from({length: 5}).map((_, i) => (
                             <Skeleton key={i} className="h-4 w-full"/>
                         ))}
+                    </div>
+                </div>
+            ) : error && originalUrl ? (
+                <div className="max-w-3xl mx-auto">
+                    <Alert variant="destructive" className="mb-6">
+                        <AlertTriangle className="h-4 w-4"/>
+                        <AlertTitle>Article Not Found</AlertTitle>
+                        <AlertDescription>The article you're looking for doesn't exist in our
+                            database.</AlertDescription>
+                    </Alert>
+
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
+                        <div className="mb-6">
+                            <div className="text-6xl font-bold text-blue-600 dark:text-blue-400 mb-2">{countdown}</div>
+                            <p className="text-lg text-gray-600 dark:text-gray-300 mb-4">
+                                Redirecting to the original article in {countdown} second{countdown !== 1 ? "s" : ""}...
+                            </p>
+                        </div>
+
+                        <div className="space-y-4">
+                            <button
+                                onClick={handleRedirectNow}
+                                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+                            >
+                                <ExternalLink className="h-4 w-4"/>
+                                Go to Original Article Now
+                            </button>
+
+                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                                <p className="mb-2">Original URL:</p>
+                                <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">{originalUrl}</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             ) : error ? (

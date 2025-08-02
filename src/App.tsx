@@ -78,6 +78,7 @@ const AppRoutes = () => {
             </Helmet>
 
             <LanguageHandler/>
+
             <Routes>
                 <Route path="/" element={<Index/>}/>
                 <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
