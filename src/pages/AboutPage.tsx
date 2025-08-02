@@ -1,9 +1,19 @@
 import Layout from "@/components/Layout"
 import {Newspaper, Globe, Bell, Search, Clock, Zap, Smartphone, Download, Star} from "lucide-react"
+import {Helmet} from "react-helmet-async";
+import React from "react";
 
 const AboutPage = () => {
     return (
         <Layout>
+
+            <Helmet>
+                <title>About Us | News Engine</title>
+
+                <meta property="og:title" content="About Us | News Engine"/>
+                <meta name="twitter:title" content="About Us | News Engine"/>
+            </Helmet>
+
             <div className="max-w-4xl mx-auto">
                 <section className="mb-12">
                     <h1 className="text-3xl font-bold mb-4">About News Engine</h1>

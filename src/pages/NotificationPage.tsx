@@ -10,6 +10,7 @@ import {Button} from '@/components/ui/button';
 import {articleContainsKeyword} from '@/lib/utils';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import InFeedAdList from "@/components/GoogleAd/InFeedAdList"
+import {Helmet} from "react-helmet-async";
 
 const NotificationPage = () => {
     const {userData, isLoading} = useAuth();
@@ -245,6 +246,17 @@ const NotificationPage = () => {
 
     return (
         <Layout>
+
+            <Helmet>
+                <title>Notifications | News Engine</title>
+                <meta property="og:title" content="Notifications | News Engine"/>
+                <meta name="twitter:title" content="Notifications | News Engine"/>
+
+                <meta name="description" content="Get the latest alerts and updates on topics you follow."/>
+                <meta property="og:description" content="Get the latest alerts and updates on topics you follow."/>
+                <meta name="twitter:description" content="Get the latest alerts and updates on topics you follow."/>
+            </Helmet>
+
             <div className="space-y-6">
                 <div className="flex justify-between items-center">
                     <h1 className="text-2xl font-bold flex items-center">

@@ -1,11 +1,20 @@
 import React from 'react';
 import Layout from '@/components/Layout';
 import ContactForm from '@/components/ContactForm';
-import { Mail, MapPin, MessageCircle } from 'lucide-react'; // Changed Phone to MessageCircle
+import { Mail, MapPin, MessageCircle } from 'lucide-react';
+import {Helmet} from "react-helmet-async"; // Changed Phone to MessageCircle
 
 const ContactPage = () => {
     return (
         <Layout>
+
+            <Helmet>
+                <title>Contact Us | News Engine</title>
+
+                <meta property="og:title" content="Contact Us | News Engine"/>
+                <meta name="twitter:title" content="Contact Us | News Engine"/>
+            </Helmet>
+
             <div className="max-w-4xl mx-auto">
                 <h1 className="text-3xl font-bold mb-6">Contact Us</h1>
 

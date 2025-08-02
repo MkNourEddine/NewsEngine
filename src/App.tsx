@@ -19,6 +19,11 @@ import NotFound from "./pages/NotFound";
 
 // Google Analytics
 import {trackEvent} from "./lib/firebase";
+import UpgradePage from "@/pages/UpgradePage.tsx";
+import UpgradeCancel from "@/pages/UpgradeCancel.tsx";
+import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
+import {Helmet, HelmetProvider} from "react-helmet-async";
+import {getLangCodeFromName} from "@/lib/countries.ts";
 
 const queryClient = new QueryClient();
 
@@ -36,7 +41,10 @@ const LanguageHandler = () => {
     useEffect(() => {
         // Set document language based on user preferences
         if (userPreferences.language) {
-            document.documentElement.lang = userPreferences.language;
+            const langCode = getLangCodeFromName(userPreferences.language);
+
+            document.documentElement.lang = langCode;
+            document.documentElement.dir = langCode === "ar" ? "rtl" : "ltr";
         }
     }, [userPreferences.language, location.pathname]);
 
@@ -46,6 +54,29 @@ const LanguageHandler = () => {
 const AppRoutes = () => {
     return (
         <>
+            <Helmet>
+                <title>News Engine - Global News Aggregator</title>
+                <meta name="description"
+                      content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+                <meta name="author" content="News Engine"/>
+
+                {/* Open Graph (Facebook, LinkedIn) */}
+                <meta property="og:title" content="News Engine - Global News Aggregator"/>
+                <meta property="og:description"
+                      content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+                <meta property="og:type" content="website"/>
+                <meta property="og:image" content="https://newsengine.co/logo.png"/>
+                <meta property="og:url" content="https://newsengine.co"/>
+                <meta property="og:site_name" content="News Engine"/>
+
+                {/* Twitter */}
+                <meta name="twitter:card" content="summary_large_image"/>
+                <meta name="twitter:title" content="News Engine - Global News Aggregator"/>
+                <meta name="twitter:description"
+                      content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+                <meta name="twitter:image" content="https://newsengine.co/logo.png"/>
+            </Helmet>
+
             <LanguageHandler/>
             <Routes>
                 <Route path="/" element={<Index/>}/>
@@ -56,6 +87,9 @@ const AppRoutes = () => {
                 <Route path="/about" element={<AboutPage/>}/>
                 <Route path="/contact" element={<ContactPage/>}/>
                 <Route path="/privacy" element={<PrivacyPage/>}/>
+                <Route path="/upgrade" element={<UpgradePage/>}/>
+                <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
+                <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
                 <Route path="*" element={<NotFound/>}/>
             </Routes>
         </>
@@ -74,9 +108,11 @@ const App = () => {
                 <TooltipProvider>
                     <Toaster/>
                     <Sonner/>
-                    <BrowserRouter>
-                        <AppRoutes/>
-                    </BrowserRouter>
+                    <HelmetProvider>
+                        <BrowserRouter>
+                            <AppRoutes/>
+                        </BrowserRouter>
+                    </HelmetProvider>
                 </TooltipProvider>
             </AuthProvider>
         </QueryClientProvider>

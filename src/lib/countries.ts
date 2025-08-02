@@ -202,6 +202,17 @@ export const languages = [
     {code: "العربية", name: "Arabic"}
 ];
 
+export const getLangCodeFromName = (name: string): string => {
+    const map: Record<string, string> = {
+        "English": "en",
+        "Español": "es",
+        "Français": "fr",
+        "العربية": "ar"
+    };
+
+    return map[name] || "en";
+};
+
 // Helper function to detect user's browser language and map to our supported languages
 export const detectBrowserLanguage = (): string => {
     const browserLang = navigator.language.split('-')[0].toLowerCase();

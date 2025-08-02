@@ -8,7 +8,8 @@ import NewsCard from '@/components/NewsCard';
 import {fetchArticles, fetchSources} from '@/lib/firebase'; // Ensure fetchArticles does NOT take a query now
 import {articleContainsKeyword} from '@/lib/utils';
 import {trackEvent} from '@/lib/firebase';
-import {Skeleton} from '@/components/ui/skeleton'; // Added Skeleton for loading states
+import {Skeleton} from '@/components/ui/skeleton';
+import {Helmet} from "react-helmet-async"; // Added Skeleton for loading states
 
 const SearchPage = () => {
     const {userData, isLoading} = useAuth();
@@ -192,6 +193,20 @@ const SearchPage = () => {
 
     return (
         <Layout>
+
+            <Helmet>
+                <title>Search News | News Engine</title>
+                <meta property="og:title" content="Search News | News Engine"/>
+                <meta name="twitter:title" content="Search News | News Engine"/>
+
+                <meta name="description" content="Find breaking news and explore trending topics across the globe."/>
+                <meta property="og:description"
+                      content="Find breaking news and explore trending topics across the globe."/>
+                <meta name="twitter:description"
+                      content="Find breaking news and explore trending topics across the globe."/>
+            </Helmet>
+
+
             <div className="max-w-4xl mx-auto">
                 <h1 className="text-2xl font-bold mb-6">Search News</h1>
 

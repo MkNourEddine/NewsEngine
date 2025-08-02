@@ -1,69 +1,238 @@
-# Welcome to your Lovable project
+# <img src="https://newsengine.co/logo.png" alt="News Engine Logo" width="50"/> News Engine
 
-## Project info
+**News Engine** is a multilingual, real-time news aggregator powered by Firebase. It fetches, filters, and displays live news articles from multiple international sources with user personalization through keywords, sources, language, and country preferences.
 
-**URL**: https://lovable.dev/projects/00000000-0000-0000-0000-000000000000
+---
 
-## How can I edit this code?
+## 🚀 Features
 
-There are several ways of editing your application.
+- 🔥 Real-time articles from curated news sources
+- 🌐 Multilingual UI with internationalization support
+- 🔍 Keyword-based article notification system
+- 🌍 Country-specific personalization
+- 🌙 Dark/Light theme with customizable UI layouts
+- 🔔 Push notifications for keywords and sources
+- 📊 Analytics via Google Analytics
+- 📧 Contact form and About page
+- 🎨 Source-based theming
+- 📱 Responsive design for mobile and desktop
 
-**Use Lovable**
+---
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/00000000-0000-0000-0000-000000000000) and start prompting.
+## 🧠 Architecture Overview
 
-Changes made via Lovable will be committed automatically to this repo.
+### 🔗 Firebase Real-Time Database Structure
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```json
+{
+  "articles": { ... },
+  "sources": { ... },
+  "statistics": { ... },
+  "users": { ... }
+}
 ```
 
-**Edit a file directly in GitHub**
+---
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 🔐 Firebase Rules
 
-**Use GitHub Codespaces**
+```json
+{
+  "rules": {
+    "sources": { ".read": "auth.uid != null" },
+    "articles": { ".read": "auth.uid != null" },
+    "users": {
+      "$uid": {
+        ".read": "auth.uid == $uid",
+        ".write": "auth.uid == $uid"
+      }
+    },
+    "statistics": {
+      ".read": "auth.uid != null",
+      ".write": "auth.uid != null"
+    }
+  }
+}
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+---
 
-## What technologies are used for this project?
+## 🔧 Firebase Configuration
 
-This project is built with .
+```ts
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+const firebaseConfig = {
+  apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+  authDomain: "your-firebase-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  projectId: "your-firebase-project",
+  storageBucket: "your-firebase-project.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:0000000000000000000000",
+  measurementId: "G-XXXXXXXXXX"
+};
 
-## How can I deploy this project?
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+```
 
-Simply open [Lovable](https://lovable.dev/projects/00000000-0000-0000-0000-000000000000) and click on Share -> Publish.
+---
 
-## I want to use a custom domain - is that possible?
+## 🧑‍💻 User Experience Workflow
 
-We don't support custom domains (yet). If you want to deploy your project under your own domain then we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
+1. **Onboarding**:
+   - Create anonymous user ID
+   - Store UID locally for persistent session
+   - Ask user to select language and country (default from browser)
+   - Assign default sources (priority = 2)
+   - Auto-create keyword with country name in user's language
+
+2. **Dashboard**:
+   - Display articles from activated sources
+   - Sort articles by `dateReceived` in descending order
+   - Lazy load on scroll (infinite scrolling)
+   - Articles include:
+     - Title
+     - Thumbnail (with error fallback)
+     - Source name/icon (160x90)
+     - Date (`datePub` converted to local timezone)
+
+3. **Notifications**:
+   - List articles containing any user keywords
+   - Show matched keyword before viewing article
+
+4. **Settings**:
+   - Change language, theme (light/dark/system)
+   - Customize article font size and layout (Pinterest/grid/list)
+   - Enable/disable push notifications per source/keyword
+   - Arabic text rendered with custom readable font
+
+---
+
+## 🌍 Multilingual Interface
+
+- Supports: English, Español, Français, العربية
+- UI strings are localized
+- RTL support for Arabic
+- Fonts adapted for readability
+
+---
+
+## 🧩 Source Prioritization
+
+- `priority: 2` → Recommended, activated by default
+- `priority: 1` → Available, not enabled by default
+- `priority: 0` or not present → Not available to users
+
+---
+
+## 📈 Analytics
+
+- Integrated with Google Analytics
+- Measurement ID: `G-YYYYYYYYYY`
+
+---
+
+## 📩 Contact & About
+
+- **About Page**: App description, goals, and credits
+- **Contact Form**: Sends support emails to `support@newsengine.co`
+
+---
+
+## 🖼 UI/UX Design Notes
+
+- Splash screen uses logo
+- Skeleton loaders for article fetch states
+- Real-time article updates without manual refresh
+- Responsive card layouts:
+  - Pinterest-style
+  - Simple list without thumbnail
+- Source color used in article components
+
+---
+
+## 📂 Example Firebase Data Models
+
+### 🔸 Articles (by source ID)
+
+```json
+{
+  "20minutos": {
+    "-OM-4ZgmCV7...": {
+      "title": "...",
+      "author": "...",
+      "date": "...",
+      "datePub": "...",
+      "dateReceived": 1742684441415,
+      "source": "20minutos",
+      "section": "...",
+      "text": "...",
+      "thumbnail": "...",
+      "url": "..."
+    }
+  }
+}
+```
+
+### 🔸 Sources
+
+```json
+{
+  "abc": {
+    "id": "abc",
+    "name": "ABC",
+    "lang": "Español",
+    "priority": 2,
+    "url": "https://www.abc.es/",
+    "icon": "...",
+    "color": "#00374E",
+    "host": "www.abc.es"
+  }
+}
+```
+
+### 🔸 Users
+
+```json
+{
+  "uid123": {
+    "keywords": {
+      "keyword1": {
+        "keyword": "Colombia",
+        "pushNotification": true
+      }
+    },
+    "sources": {
+      "abc": {
+        "id": "abc",
+        "name": "ABC",
+        "priority": 2,
+        "pushNotification": true,
+        ...
+      }
+    }
+  }
+}
+```
+
+### 🔸 Statistics
+
+```json
+{
+  "language": {
+    "English": 231,
+    "Español": 161,
+    ...
+  },
+  "country": {
+    "English": {
+      "United States of America": 4,
+      "Japan": 1
+    },
+    ...
+  }
+}
+```

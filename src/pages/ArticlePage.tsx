@@ -8,6 +8,7 @@ import {Skeleton} from '@/components/ui/skeleton';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {AlertTriangle} from 'lucide-react';
 import Article from "@/types/Article.ts";
+import {Helmet} from "react-helmet-async";
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
@@ -62,6 +63,32 @@ const ArticlePage = () => {
 
     return (
         <Layout>
+            {article && (
+                <Helmet>
+                    <title>{article.title} | News Engine</title>
+                    <meta name="description" content={`${article.text?.slice(0, 300)}...`}/>
+
+                    {/* OpenGraph (used by Facebook, LinkedIn, etc.) */}
+                    <meta property="og:type" content="article"/>
+                    <meta property="og:title" content={article.title}/>
+                    <meta property="og:description" content={`${article.text?.slice(0, 300)}...`}/>
+                    <meta property="og:image" content={article.thumbnail || sourceInfo.thumbnail}/>
+                    <meta property="og:url"
+                          content={`https://newsengine.co/article/${article.sourceId}/${article.id}`}/>
+                    <meta property="og:site_name" content="News Engine"/>
+                    <meta property="article:published_time" content={article.datePub}/>
+
+                    {/* Twitter Card */}
+                    <meta name="twitter:card" content="summary_large_image"/>
+                    <meta name="twitter:title" content={article.title}/>
+                    <meta name="twitter:description" content={`${article.text?.slice(0, 300)}...`}/>
+                    <meta name="twitter:image" content={article.thumbnail || sourceInfo.thumbnail}/>
+
+                    {/* Canonical Link (SEO best practice) */}
+                    <link rel="canonical" href={`https://newsengine.co/article/${article.sourceId}/${article.id}`}/>
+                </Helmet>
+            )}
+
             {isLoading ? (
                 <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden p-6">
                     <Skeleton className="h-6 w-1/4 mb-4"/>

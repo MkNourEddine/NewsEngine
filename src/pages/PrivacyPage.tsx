@@ -1,9 +1,18 @@
 import React from 'react';
 import Layout from '@/components/Layout';
+import {Helmet} from "react-helmet-async";
 
 const PrivacyPage = () => {
     return (
         <Layout>
+
+            <Helmet>
+                <title>Privacy Policy | News Engine</title>
+
+                <meta property="og:title" content="Privacy Policy | News Engine"/>
+                <meta name="twitter:title" content="Privacy Policy | News Engine"/>
+            </Helmet>
+
             <div className="max-w-4xl mx-auto prose dark:prose-invert">
                 <h1>Privacy Policy</h1>
                 <p className="text-gray-500 dark:text-gray-400">Last updated: March 23, 2025</p>

@@ -15,6 +15,8 @@ import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
 import {useToast} from '@/hooks/use-toast';
 import {countries, languages} from '@/lib/countries';
+import QRCodeSync from "@/components/QRCodeSync.tsx";
+import {Helmet} from "react-helmet-async";
 
 const SettingsPage = () => {
     const {user, userData, isLoading, userPreferences, updateUserPreferences} = useAuth();
@@ -196,6 +198,20 @@ const SettingsPage = () => {
 
     return (
         <Layout>
+
+            <Helmet>
+                <title>Settings | News Engine</title>
+
+                <meta property="og:title" content="Settings | News Engine"/>
+                <meta name="twitter:title" content="Settings | News Engine"/>
+
+                <meta name="description" content="Manage your preferences, language, and notification settings."/>
+                <meta property="og:description"
+                      content="Manage your preferences, language, and notification settings."/>
+                <meta name="twitter:description"
+                      content="Manage your preferences, language, and notification settings."/>
+            </Helmet>
+
             <div className="max-w-4xl mx-auto">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-bold">Settings</h1>
@@ -379,6 +395,8 @@ const SettingsPage = () => {
                                         {user?.uid}
                                     </p>
                                 </div>
+
+                                <QRCodeSync/>
 
                                 <div>
                                     <Label className="block text-sm font-medium mb-1">Account Type</Label>
