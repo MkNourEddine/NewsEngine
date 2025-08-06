@@ -105,11 +105,23 @@ const ArticlePage = () => {
         }
     }
 
+    useEffect(() => {
+        if (window.gtag && article && sourceInfo) {
+            console.log(sourceInfo, article);
+            window.gtag('event', 'article_read', {
+                source: sourceInfo.name,
+                title: article.title,
+                language: sourceInfo.lang,
+                page_location: window.location.href
+            });
+        }
+    }, [article, sourceInfo]);
+
     return (
         <Layout>
             {article && sourceInfo && (
                 <Helmet>
-                    <title>{article.title} | {sourceInfo.name} | {article.date} | News Engine</title>
+                    <title>{`${article.title} | ${sourceInfo.name} | News Engine`}</title>
                     <meta name="description" content={`${article.text?.slice(0, 300)}...`}/>
 
                     {/* OpenGraph (used by Facebook, LinkedIn, etc.) */}
