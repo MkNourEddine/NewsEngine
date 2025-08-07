@@ -107,7 +107,6 @@ const ArticlePage = () => {
 
     useEffect(() => {
         if (window.gtag && article && sourceInfo) {
-            console.log(sourceInfo, article);
             window.gtag('event', 'article_read', {
                 source: sourceInfo.name,
                 title: article.title,

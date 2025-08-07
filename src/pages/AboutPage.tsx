@@ -221,7 +221,7 @@ const AboutPage = () => {
                                 <span className="font-semibold">Email:</span> support@newsengine.co
                             </p>
                             <p className="text-gray-700 dark:text-gray-300">
-                                <span className="font-semibold">Website:</span> www.newsengine.co
+                                <span className="font-semibold">Website:</span> newsengine.co
                             </p>
                         </div>
 
