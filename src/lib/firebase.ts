@@ -130,7 +130,7 @@ export const fetchArticles = async (
 
     // Hydrate each article from articles/{sourceId}/{articleId}
     const fullArticles = await Promise.all(
-        filtered.map(async ({id, sourceId, dateReceived}) => {
+        filtered.map(async ({id, sourceId}) => {
             const fullSnap = await get(ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${id}`));
             const full = fullSnap.val() || {};
 
