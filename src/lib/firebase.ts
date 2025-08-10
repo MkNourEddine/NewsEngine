@@ -19,6 +19,7 @@ import {
     onAuthStateChanged,
     User
 } from "firebase/auth";
+import {ARTICLE, COLLECTIONS, USER} from "@/constants/dbSchema.ts";
 
 const firebaseConfig = {
     apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
@@ -66,7 +67,7 @@ export const subscribeToAuthChanges = (callback: (user: User | null) => void) =>
 
 export const fetchSources = async () => {
     try {
-        const sourcesRef = ref(database, 'sources');
+        const sourcesRef = ref(database, COLLECTIONS.SOURCES);
         const snapshot = await get(sourcesRef);
         if (snapshot.exists()) {
             return snapshot.val();
@@ -80,22 +81,22 @@ export const fetchSources = async () => {
 
 export const fetchArticles = async (
     sourceIds: string[],
-    lastDateReceived = null
+    lastDateReceived: number | null = null
 ) => {
     const limit = 20;
     let q: Query;
 
     if (lastDateReceived !== null) {
         q = query(
-            ref(database, "articles_global"),
-            orderByChild("dateReceived"),
+            ref(database, COLLECTIONS.ARTICLES_GLOBAL),
+            orderByChild(ARTICLE.DATE_RECEIVED),
             endBefore(lastDateReceived),
             limitToLast(limit)
         );
     } else {
         q = query(
-            ref(database, "articles_global"),
-            orderByChild("dateReceived"),
+            ref(database, COLLECTIONS.ARTICLES_GLOBAL),
+            orderByChild(ARTICLE.DATE_RECEIVED),
             limitToLast(limit)
         );
     }
@@ -109,28 +110,31 @@ export const fetchArticles = async (
         };
     }
 
-    const batchArticles: any[] = [];
-    let oldestDateInBatch: number | null = null;
+    // Collect minimal items from articles_global (id, source, dateReceived)
+    const batch: Array<{ id: string; sourceId: string; dateReceived: number }> = [];
+    let oldest: number | null = null;
 
     snapshot.forEach(child => {
         const data = child.val();
-        batchArticles.push({
-            id: child.key,
-            sourceId: data.source,
-            dateReceived: data.dateReceived,
-        });
+        const id = child.key as string;
+        const sourceId = data.source as string;
+        const dateReceived = data.dateReceived as number;
 
-        if (oldestDateInBatch === null || data.dateReceived < oldestDateInBatch) {
-            oldestDateInBatch = data.dateReceived;
-        }
+        batch.push({id, sourceId, dateReceived});
+
+        if (oldest === null || dateReceived < oldest) oldest = dateReceived;
     });
 
-    const filtered = batchArticles.filter(a => sourceIds.includes(a.sourceId));
+    // Filter by the user’s enabled sources
+    const filtered = batch.filter(a => sourceIds.includes(a.sourceId));
 
+    // Hydrate each article from articles/{sourceId}/{articleId}
     const fullArticles = await Promise.all(
-        filtered.map(async a => {
-            const fullSnap = await get(ref(database, `articles_global/${a.id}`));
-            return {id: a.id, ...fullSnap.val()};
+        filtered.map(async ({id, sourceId, dateReceived}) => {
+            const fullSnap = await get(ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${id}`));
+            const full = fullSnap.val() || {};
+
+            return {id, ...full};
         })
     );
 
@@ -140,15 +144,16 @@ export const fetchArticles = async (
 
         return {
             articles: fullArticles,
-            lastDateReceived: oldestDateInBatch
+            lastDateReceived: oldest
         };
     }
 
-    return fetchArticles(sourceIds, oldestDateInBatch);
+    // If this batch yielded nothing after filtering, keep paging back
+    return fetchArticles(sourceIds, oldest);
 };
 
 export const subscribeToUserData = (userId: string, callback: (data: any) => void) => {
-    const userRef = ref(database, `users/${userId}`);
+    const userRef = ref(database, `${COLLECTIONS.USERS}/${userId}`);
     return onValue(userRef, (snapshot) => {
         if (snapshot.exists()) {
             callback(snapshot.val());
@@ -160,7 +165,7 @@ export const subscribeToUserData = (userId: string, callback: (data: any) => voi
 
 export const saveUserSources = async (userId: string, sources: any) => {
     try {
-        const userSourcesRef = ref(database, `users/${userId}/sources`);
+        const userSourcesRef = ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.SOURCES}`);
         await set(userSourcesRef, sources);
         return true;
     } catch (error) {
@@ -171,7 +176,7 @@ export const saveUserSources = async (userId: string, sources: any) => {
 
 export const saveUserKeywords = async (userId: string, keywords: any) => {
     try {
-        const userKeywordsRef = ref(database, `users/${userId}/keywords`);
+        const userKeywordsRef = ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.KEYWORDS}`);
         await set(userKeywordsRef, keywords);
         return true;
     } catch (error) {
@@ -182,7 +187,7 @@ export const saveUserKeywords = async (userId: string, keywords: any) => {
 
 export const addUserKeyword = async (userId: string, keyword: string, pushNotification = true) => {
     try {
-        const keywordsRef = ref(database, `users/${userId}/keywords`);
+        const keywordsRef = ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.KEYWORDS}`);
         const snapshot = await get(keywordsRef);
 
         const newKeyword = {
@@ -211,7 +216,7 @@ export const addUserKeyword = async (userId: string, keyword: string, pushNotifi
 
 export const updateStatistics = async (language: string, country: string) => {
     try {
-        const statsRef = ref(database, 'statistics');
+        const statsRef = ref(database, COLLECTIONS.STATISTICS);
         const snapshot = await get(statsRef);
         const stats = snapshot.exists() ? snapshot.val() : {language: {}, country: {}};
 
