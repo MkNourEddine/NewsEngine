@@ -20,6 +20,9 @@ const ArticlePage = () => {
     const [countdown, setCountdown] = useState<number | null>(null);
     const [originalUrl, setOriginalUrl] = useState<string>("");
 
+    const appUrl = import.meta.env.VITE_APP_URL;
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
     function decodeBase64Url(input: string): string {
         // Convert base64url to base64
         let base64 = input.replace(/-/g, '+').replace(/_/g, '/');
@@ -129,7 +132,7 @@ const ArticlePage = () => {
                     <meta property="og:description" content={`${article.text?.slice(0, 300)}...`}/>
                     <meta property="og:image" content={article.thumbnail || sourceInfo.icon}/>
                     <meta property="og:url"
-                          content={`https://newsengine.co/article/${article.sourceId}/${article.id}`}/>
+                          content={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
                     <meta property="og:site_name" content="News Engine"/>
                     <meta property="article:published_time" content={article.datePub}/>
 
@@ -140,7 +143,7 @@ const ArticlePage = () => {
                     <meta name="twitter:image" content={article.thumbnail || sourceInfo.icon}/>
 
                     {/* Canonical Link (SEO best practice) */}
-                    <link rel="canonical" href={`https://newsengine.co/article/${article.sourceId}/${article.id}`}/>
+                    <link rel="canonical" href={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
 
                     <script type="application/ld+json">
                         {JSON.stringify({
@@ -157,11 +160,11 @@ const ArticlePage = () => {
                                 "name": "News Engine",
                                 "logo": {
                                     "@type": "ImageObject",
-                                    "url": "https://newsengine.co/logo.png"
+                                    "url": `${appUrl}/logo.png`
                                 }
                             },
                             "image": [article.thumbnail || sourceInfo.icon],
-                            "mainEntityOfPage": `https://newsengine.co/article/${article.sourceId}/${article.id}`
+                            "mainEntityOfPage": `${backendUrl}/article/${article.sourceId}/${article.id}`
                         })}
                     </script>
 

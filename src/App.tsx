@@ -25,6 +25,8 @@ import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
 import {Helmet, HelmetProvider} from "react-helmet-async";
 import {getLangCodeFromName} from "@/lib/countries.ts";
 
+const appUrl = import.meta.env.VITE_APP_URL;
+
 const queryClient = new QueryClient();
 
 // Initialize Google Analytics
@@ -65,8 +67,8 @@ const AppRoutes = () => {
                 <meta property="og:description"
                       content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
                 <meta property="og:type" content="website"/>
-                <meta property="og:image" content="https://newsengine.co/logo.png"/>
-                <meta property="og:url" content="https://newsengine.co"/>
+                <meta property="og:image" content={`${appUrl}/logo.png`}/>
+                <meta property="og:url" content={appUrl}/>
                 <meta property="og:site_name" content="News Engine"/>
 
                 {/* Twitter */}
@@ -74,7 +76,7 @@ const AppRoutes = () => {
                 <meta name="twitter:title" content="News Engine - Global News Aggregator"/>
                 <meta name="twitter:description"
                       content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
-                <meta name="twitter:image" content="https://newsengine.co/logo.png"/>
+                <meta name="twitter:image" content={`${appUrl}/logo.png`}/>
             </Helmet>
 
             <LanguageHandler/>
