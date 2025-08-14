@@ -19,6 +19,7 @@ import UpgradePage from "@/pages/UpgradePage.tsx";
 import UpgradeCancel from "@/pages/UpgradeCancel.tsx";
 import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
 import {Helmet, HelmetProvider} from "react-helmet-async";
+import SubscriptionPage from "@/pages/SubscriptionPage.tsx";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -63,6 +64,7 @@ const AppRoutes = () => {
                 <Route path="/about" element={<AboutPage/>}/>
                 <Route path="/contact" element={<ContactPage/>}/>
                 <Route path="/privacy" element={<PrivacyPage/>}/>
+                <Route path="/subscription" element={<SubscriptionPage/>}/>
                 <Route path="/upgrade" element={<UpgradePage/>}/>
                 <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
                 <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>

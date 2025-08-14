@@ -3,14 +3,14 @@ import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card"
 import {Button} from "@/components/ui/button"
 import {Badge} from "@/components/ui/badge"
 import {Separator} from "@/components/ui/separator"
-import {ArrowLeft, Crown, Check, Loader2, Zap} from "lucide-react"
+import {Crown, Check, Loader2, Zap} from "lucide-react"
 import {useAuth} from "@/contexts/AuthContext.tsx";
 import {getSubscriptionLimits} from "@/lib/subscription.ts";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
 
 export default function UpgradePage() {
-    const {userData, customerData} = useAuth()
+    const {user, userData, customerData} = useAuth()
     const [isLoading, setIsLoading] = useState(false)
 
     if (!userData) {
@@ -39,7 +39,7 @@ export default function UpgradePage() {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    uid: userData.uid,
+                    uid: user.uid,
                 }),
             })
 
@@ -68,24 +68,15 @@ export default function UpgradePage() {
             <Layout>
 
                 <Helmet>
-                    <title>Subscription | News Engine</title>
+                    <title>Already Premium | News Engine</title>
 
-                    <meta property="og:title" content="Subscription | News Engine"/>
-                    <meta name="twitter:title" content="Subscription | News Engine"/>
+                    <meta property="og:title" content="Already Premium | News Engine"/>
+                    <meta name="twitter:title" content="Already Premium | News Engine"/>
                 </Helmet>
 
-                <div className="min-h-screen bg-background">
+                <div className="min-h-screen">
                     <div className="container mx-auto px-4 py-6">
                         <div className="max-w-2xl mx-auto space-y-6">
-                            <div className="flex items-center gap-4">
-                                <a href="/">
-                                    <Button variant="ghost" size="sm">
-                                        <ArrowLeft className="h-4 w-4 mr-2"/>
-                                        Back to Dashboard
-                                    </Button>
-                                </a>
-                            </div>
-
                             <Card className="border-news-yellow/20 bg-news-yellow/5">
                                 <CardContent className="pt-6">
                                     <div className="text-center space-y-4">
@@ -128,7 +119,7 @@ export default function UpgradePage() {
                 <meta name="twitter:title" content="Upgrade | News Engine"/>
             </Helmet>
 
-            <div className="min-h-screen ">
+            <div className="min-h-screen">
                 <div className="container mx-auto px-4 py-6">
                     <div className="max-w-4xl mx-auto space-y-8">
 
@@ -164,22 +155,22 @@ export default function UpgradePage() {
                                             <span>Sources:</span>
                                             <span
                                                 className={sourcesCount >= limits.maxSources ? "text-news-red font-medium" : ""}>
-                      {sourcesCount} / {limits.maxSources}
-                    </span>
+                                                {sourcesCount} / {limits.maxSources}
+                                            </span>
                                         </div>
                                         <div className="flex justify-between p-3 bg-background/50 rounded-lg">
                                             <span>Keywords:</span>
                                             <span
                                                 className={keywordsCount >= limits.maxKeywords ? "text-news-red font-medium" : ""}>
-                      {keywordsCount} / {limits.maxKeywords}
-                    </span>
+                                                {keywordsCount} / {limits.maxKeywords}
+                                            </span>
                                         </div>
                                         <div className="flex justify-between p-3 bg-background/50 rounded-lg">
                                             <span>Daily Notifications:</span>
                                             <span
                                                 className={dailyCount >= limits.maxNotificationsPerDay ? "text-news-red font-medium" : ""}>
-                      {dailyCount} / {limits.maxNotificationsPerDay}
-                    </span>
+                                                {dailyCount} / {limits.maxNotificationsPerDay}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
@@ -249,7 +240,8 @@ export default function UpgradePage() {
                             {/* Premium Plan */}
                             <Card className="border-2 border-news-yellow relative">
                                 <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                                    <Badge variant="outline" className="bg-news-yellow text-black font-medium px-4 py-1">
+                                    <Badge variant="outline"
+                                           className="bg-news-yellow text-black font-medium px-4 py-1">
                                         <Crown className="h-3 w-3 mr-1"/>
                                         Most Popular
                                     </Badge>
@@ -261,7 +253,8 @@ export default function UpgradePage() {
                                 <CardHeader className="pb-4 relative">
                                     <CardTitle className="flex items-center justify-between">
                                         <span className="text-xl">Premium Plan</span>
-                                        <Badge variant="outline" className="bg-news-yellow/10 text-news-yellow border-news-yellow/20">
+                                        <Badge variant="outline"
+                                               className="bg-news-yellow/10 text-news-yellow border-news-yellow/20">
                                             <Zap className="h-3 w-3 mr-1"/>
                                             Upgrade
                                         </Badge>

@@ -6,7 +6,6 @@ import {database, fetchSources, saveUserSources, addUserKeyword, updateStatistic
 export async function createUserData(firebaseUser: FirebaseUser): Promise<User> {
     const today = new Date().toISOString().split("T")[0];
     const u: User = {
-        uid: firebaseUser.uid,
         isAnonymous: firebaseUser.isAnonymous,
         sources: {},
         keywords: {},

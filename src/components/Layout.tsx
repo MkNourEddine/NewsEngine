@@ -68,10 +68,11 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
     ];
 
     const isUpgradePage = location.pathname === "/upgrade";
+    const isSubscriptionPage = location.pathname === "/subscription";
 
     return (
         <div
-            className={`flex flex-col min-h-screen ${isUpgradePage ? "bg-background" : "bg-gray-50 dark:bg-gray-900"}`}>
+            className={`flex flex-col min-h-screen ${isUpgradePage || isSubscriptionPage ? "bg-background" : "bg-gray-50 dark:bg-gray-900"}`}>
             {/* Header */}
             <header
                 className={`sticky top-0 z-10 bg-white dark:bg-gray-800 ${
@@ -104,9 +105,19 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                             </Link>
                         ))}
 
-                        {customerData?.subscription?.status !== "active" && (
-                            <Link to="/upgrade"
-                                  className="px-3 py-2 rounded-md flex items-center">
+                        {customerData?.subscription?.status === "active" ? (
+                            <Link to="/subscription" className="px-3 py-2 rounded-md flex items-center">
+                                <Button
+                                    variant={isSubscriptionPage ? 'outline' : 'default'}
+                                    size="sm"
+                                    className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                >
+                                    <Crown className="h-8 w-8 text-news-yellow"/>
+                                    <span className="ml-2 text-news-yellow">Subscription</span>
+                                </Button>
+                            </Link>
+                        ) : (
+                            <Link to="/upgrade" className="px-3 py-2 rounded-md flex items-center">
                                 <Button
                                     variant={isUpgradePage ? 'outline' : 'default'}
                                     size="sm"
@@ -117,6 +128,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                 </Button>
                             </Link>
                         )}
+
                     </nav>
 
                     {/* Action Buttons */}
@@ -254,11 +266,29 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     </li>
                                                 ))}
 
-                                                {customerData?.subscription?.status !== "active" && (
+                                                {customerData?.subscription?.status === "active" ? (
+                                                    <li>
+                                                        <Link to="/subscription"
+                                                              className="flex items-center px-4 py-3 rounded-md"
+                                                              onClick={() => setIsMobileMenuOpen(false)}
+                                                        >
+                                                            <Button
+                                                                variant={isSubscriptionPage ? 'outline' : 'default'}
+                                                                size="sm"
+                                                                className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                                            >
+                                                                <Crown className="h-8 w-8 text-news-yellow"/>
+                                                                <span
+                                                                    className="ml-3 text-news-yellow">Subscription</span>
+                                                            </Button>
+                                                        </Link>
+                                                    </li>
+                                                ) : (
                                                     <li>
                                                         <Link to="/upgrade"
                                                               className="flex items-center px-4 py-3 rounded-md"
-                                                              onClick={() => setIsMobileMenuOpen(false)}>
+                                                              onClick={() => setIsMobileMenuOpen(false)}
+                                                        >
                                                             <Button
                                                                 variant={isUpgradePage ? 'outline' : 'default'}
                                                                 size="sm"
@@ -270,6 +300,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                         </Link>
                                                     </li>
                                                 )}
+
                                             </ul>
                                         </nav>
                                         <div className="border-t py-4 space-y-2">

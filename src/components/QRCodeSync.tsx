@@ -2,18 +2,16 @@ import React, {useEffect, useState} from 'react';
 import QRCode from 'qrcode';
 import dayjs from 'dayjs';
 import {getDatabase, ref, set} from 'firebase/database';
-import {getAuth, User} from 'firebase/auth';
+import {useAuth} from "@/contexts/AuthContext.tsx";
 
 const QRCodeSync: React.FC = () => {
     const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
     const [expiresAt, setExpiresAt] = useState<string | null>(null);
 
+    const {user} = useAuth()
+
     useEffect(() => {
         const generateQRCode = async () => {
-            const auth = getAuth();
-            const user: User | null = auth.currentUser;
-            if (!user) return;
-
             const uid: string = user.uid;
             const db = getDatabase();
             const qrRef = ref(db, `users/${uid}/qrCode`);
@@ -33,7 +31,7 @@ const QRCodeSync: React.FC = () => {
         };
 
         generateQRCode();
-    }, []);
+    }, [user.uid]);
 
     return (
         <div style={{textAlign: 'center'}}>
