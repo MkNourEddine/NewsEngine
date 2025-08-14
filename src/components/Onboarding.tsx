@@ -2,7 +2,7 @@ import React, {useState, useEffect} from 'react';
 import {Button} from "@/components/ui/button";
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/ui/card";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
-import {detectBrowserLanguage, detectUserCountry, countries, languages} from '@/lib/countries';
+import {countries, languages} from '@/lib/countries';
 import {useToast} from "@/hooks/use-toast";
 import {Search} from "lucide-react";
 
@@ -17,22 +17,6 @@ const Onboarding: React.FC<OnboardingProps> = ({onComplete}) => {
     const [filteredCountries, setFilteredCountries] = useState(countries);
     const [searchQuery, setSearchQuery] = useState('');
     const {toast} = useToast();
-
-    useEffect(() => {
-        // Detect browser language and country
-        const detectLanguage = async () => {
-            const detectedLanguage = detectBrowserLanguage();
-            setSelectedLanguage(detectedLanguage);
-        };
-
-        const detectCountry = async () => {
-            const detectedCountry = await detectUserCountry();
-            setSelectedCountry(detectedCountry);
-        };
-
-        detectLanguage();
-        detectCountry();
-    }, []);
 
     useEffect(() => {
         if (searchQuery) {

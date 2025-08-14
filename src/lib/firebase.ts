@@ -152,17 +152,6 @@ export const fetchArticles = async (
     return fetchArticles(sourceIds, oldest);
 };
 
-export const subscribeToUserData = (userId: string, callback: (data: any) => void) => {
-    const userRef = ref(database, `${COLLECTIONS.USERS}/${userId}`);
-    return onValue(userRef, (snapshot) => {
-        if (snapshot.exists()) {
-            callback(snapshot.val());
-        } else {
-            callback(null);
-        }
-    });
-};
-
 export const saveUserSources = async (userId: string, sources: any) => {
     try {
         const userSourcesRef = ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.SOURCES}`);

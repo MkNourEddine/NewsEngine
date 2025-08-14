@@ -13,7 +13,7 @@ import InFeedAdGrid from "@/components/GoogleAd/InFeedAdGrid"
 import InFeedAdList from "@/components/GoogleAd/InFeedAdList"
 
 const Index = () => {
-    const {user, userData, isLoading, userPreferences, initializeUserProfile} = useAuth();
+    const {user, userData, isLoading, preferences, initializeUser} = useAuth();
 
     const [articles, setArticles] = useState([]);
     const [sources, setSources] = useState({});
@@ -120,7 +120,7 @@ const Index = () => {
 
     // Handler for onboarding completion
     const handleOnboardingComplete = async (language: string, country: string) => {
-        await initializeUserProfile(language, country)
+        await initializeUser(language, country)
     }
 
     // Function to render articles with ads
@@ -133,7 +133,7 @@ const Index = () => {
             const isLastArticle = articles.length === index + 1
             const articleElement = (
                 <div key={`article-${article.source}-${article.id}`} className="relative">
-                    {userPreferences.cardStyle === "masonry" && (
+                    {preferences.cardStyle === "masonry" && (
                         <span
                             className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded-full z-10">
                           {index + 1}
@@ -142,7 +142,7 @@ const Index = () => {
                     <NewsCard
                         article={article}
                         sourceInfo={sources[article.source]}
-                        variant={userPreferences.cardStyle === "list" ? "compact" : "standard"}
+                        variant={preferences.cardStyle === "list" ? "compact" : "standard"}
                     />
                 </div>
             )
@@ -159,7 +159,7 @@ const Index = () => {
 
             // Add ad after every adInterval articles (but not after the last article)
             if ((index + 1) % adInterval === 0 && index < articles.length - 1) {
-                const AdComponent = userPreferences.cardStyle === "list" ? InFeedAdList : InFeedAdGrid
+                const AdComponent = preferences.cardStyle === "list" ? InFeedAdList : InFeedAdGrid
                 items.push(
                     <div key={`ad-${index}`} className="w-full">
                         <AdComponent/>
@@ -192,7 +192,7 @@ const Index = () => {
                     </div>
 
                     <div
-                        className={userPreferences.cardStyle === 'masonry' ? 'card-masonry' : userPreferences.cardStyle === 'list' ? 'card-list' : 'card-grid'}>
+                        className={preferences.cardStyle === 'masonry' ? 'card-masonry' : preferences.cardStyle === 'list' ? 'card-list' : 'card-grid'}>
                         {Array.from({length: 6}).map((_, i) => (
                             <div key={i} className="news-card">
                                 <Skeleton className="aspect-video w-full"/>
@@ -244,9 +244,9 @@ const Index = () => {
                     <>
                         <div
                             className={
-                                userPreferences.cardStyle === "masonry"
+                                preferences.cardStyle === "masonry"
                                     ? "card-masonry"
-                                    : userPreferences.cardStyle === "list"
+                                    : preferences.cardStyle === "list"
                                         ? "card-list"
                                         : "card-grid"
                             }

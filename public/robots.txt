@@ -1,16 +1,4 @@
 User-agent: *
-
-Disallow: /notifications
-Disallow: /search
-Disallow: /settings
-Disallow: /upgrade
-Disallow: /upgrade/success
-Disallow: /upgrade/cancel
-
 Allow: /
-Allow: /article/
-Allow: /about
-Allow: /contact
-Allow: /privacy
 
 Sitemap: https://www.newsengine.co/sitemap-today.xml

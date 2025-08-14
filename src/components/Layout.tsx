@@ -16,7 +16,7 @@ import {
     LayoutGrid,
     LogOut,
     MoonStar,
-    UserCircle
+    UserCircle, Crown
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Sheet, SheetContent, SheetTrigger} from '@/components/ui/sheet';
@@ -30,7 +30,7 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({children}) => {
     const location = useLocation();
-    const {userPreferences, updateUserPreferences} = useAuth();
+    const {preferences, updatePreferences, customerData} = useAuth();
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -51,12 +51,12 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
     }, [location.pathname]);
 
     const toggleDarkMode = () => {
-        updateUserPreferences({darkMode: !userPreferences.darkMode});
-        trackEvent('toggle_dark_mode', {mode: !userPreferences.darkMode ? 'dark' : 'light'});
+        updatePreferences({darkMode: !preferences.darkMode});
+        trackEvent('toggle_dark_mode', {mode: !preferences.darkMode ? 'dark' : 'light'});
     };
 
     const changeCardStyle = (style: 'grid' | 'list' | 'masonry') => {
-        updateUserPreferences({cardStyle: style});
+        updatePreferences({cardStyle: style});
         trackEvent('change_card_style', {style});
     };
 
@@ -67,8 +67,11 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
         {path: '/about', label: 'About', icon: <Info size={20}/>},
     ];
 
+    const isUpgradePage = location.pathname === "/upgrade";
+
     return (
-        <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div
+            className={`flex flex-col min-h-screen ${isUpgradePage ? "bg-background" : "bg-gray-50 dark:bg-gray-900"}`}>
             {/* Header */}
             <header
                 className={`sticky top-0 z-10 bg-white dark:bg-gray-800 ${
@@ -100,6 +103,20 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                 <span className="ml-2">{link.label}</span>
                             </Link>
                         ))}
+
+                        {customerData?.subscription?.status !== "active" && (
+                            <Link to="/upgrade"
+                                  className="px-3 py-2 rounded-md flex items-center">
+                                <Button
+                                    variant={isUpgradePage ? 'outline' : 'default'}
+                                    size="sm"
+                                    className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                >
+                                    <Crown className="h-8 w-8 text-news-yellow"/>
+                                    <span className="ml-2 text-news-yellow">Upgrade</span>
+                                </Button>
+                            </Link>
+                        )}
                     </nav>
 
                     {/* Action Buttons */}
@@ -114,11 +131,11 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                         onClick={toggleDarkMode}
                                         className="text-gray-700 dark:text-gray-300"
                                     >
-                                        {userPreferences.darkMode ? <Sun size={18}/> : <MoonStar size={18}/>}
+                                        {preferences.darkMode ? <Sun size={18}/> : <MoonStar size={18}/>}
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{userPreferences.darkMode ? 'Light Mode' : 'Dark Mode'}</p>
+                                    <p>{preferences.darkMode ? 'Light Mode' : 'Dark Mode'}</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
@@ -135,9 +152,9 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     size="icon"
                                                     className="text-gray-700 dark:text-gray-300"
                                                 >
-                                                    {userPreferences.cardStyle === 'grid' && <LayoutGrid size={18}/>}
-                                                    {userPreferences.cardStyle === 'list' && <List size={18}/>}
-                                                    {userPreferences.cardStyle === 'masonry' && <Grid3x3 size={18}/>}
+                                                    {preferences.cardStyle === 'grid' && <LayoutGrid size={18}/>}
+                                                    {preferences.cardStyle === 'list' && <List size={18}/>}
+                                                    {preferences.cardStyle === 'masonry' && <Grid3x3 size={18}/>}
                                                 </Button>
                                             </DropdownMenuTrigger>
                                         </TooltipTrigger>
@@ -213,7 +230,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                 <div>
                                                     <p className="font-medium">News Reader</p>
                                                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                        {userPreferences.language} · {userPreferences.country}
+                                                        {preferences.language} · {preferences.country}
                                                     </p>
                                                 </div>
                                             </div>
@@ -236,6 +253,23 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                         </Link>
                                                     </li>
                                                 ))}
+
+                                                {customerData?.subscription?.status !== "active" && (
+                                                    <li>
+                                                        <Link to="/upgrade"
+                                                              className="flex items-center px-4 py-3 rounded-md"
+                                                              onClick={() => setIsMobileMenuOpen(false)}>
+                                                            <Button
+                                                                variant={isUpgradePage ? 'outline' : 'default'}
+                                                                size="sm"
+                                                                className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                                            >
+                                                                <Crown className="h-8 w-8 text-news-yellow"/>
+                                                                <span className="ml-3 text-news-yellow">Upgrade</span>
+                                                            </Button>
+                                                        </Link>
+                                                    </li>
+                                                )}
                                             </ul>
                                         </nav>
                                         <div className="border-t py-4 space-y-2">
@@ -244,30 +278,30 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                 className="w-full justify-start"
                                                 onClick={toggleDarkMode}
                                             >
-                                                {userPreferences.darkMode ? <Sun className="mr-2" size={18}/> :
+                                                {preferences.darkMode ? <Sun className="mr-2" size={18}/> :
                                                     <MoonStar className="mr-2" size={18}/>}
-                                                {userPreferences.darkMode ? 'Light Mode' : 'Dark Mode'}
+                                                {preferences.darkMode ? 'Light Mode' : 'Dark Mode'}
                                             </Button>
                                             {location.pathname === '/' && (
                                                 <div className="px-4 py-2">
                                                     <p className="text-sm font-medium mb-2">View Style</p>
                                                     <div className="flex gap-2">
                                                         <Button
-                                                            variant={userPreferences.cardStyle === 'grid' ? 'default' : 'outline'}
+                                                            variant={preferences.cardStyle === 'grid' ? 'default' : 'outline'}
                                                             size="sm"
                                                             onClick={() => changeCardStyle('grid')}
                                                         >
                                                             <LayoutGrid size={16}/>
                                                         </Button>
                                                         <Button
-                                                            variant={userPreferences.cardStyle === 'list' ? 'default' : 'outline'}
+                                                            variant={preferences.cardStyle === 'list' ? 'default' : 'outline'}
                                                             size="sm"
                                                             onClick={() => changeCardStyle('list')}
                                                         >
                                                             <List size={16}/>
                                                         </Button>
                                                         <Button
-                                                            variant={userPreferences.cardStyle === 'masonry' ? 'default' : 'outline'}
+                                                            variant={preferences.cardStyle === 'masonry' ? 'default' : 'outline'}
                                                             size="sm"
                                                             onClick={() => changeCardStyle('masonry')}
                                                         >

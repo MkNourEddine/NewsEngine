@@ -1,141 +1,161 @@
-import React, {createContext, useContext, useEffect, useState} from 'react';
-import {User} from 'firebase/auth';
-import {
-    signInAnonUser,
-    subscribeToAuthChanges,
-    subscribeToUserData,
-    initializeUser
-} from '@/lib/firebase';
-import {
-    getLocalStorage,
-    setLocalStorage
-} from '@/lib/utils';
+import React, {createContext, useContext, useEffect, useMemo, useState} from "react";
+import type {User as FirebaseUser} from "firebase/auth";
+import type Customer from "@/types/Customer.ts";
+import type User from "@/types/User.ts";
 
-interface UserPreferences {
-    language: string;
-    country: string;
-    darkMode: boolean;
-    fontSize: number;
-    cardStyle: 'grid' | 'list' | 'masonry';
-}
+import {onAuth, signInAnon, linkWithGoogleAccount, signOutUser} from "@/lib/repos/authRepo";
+import {createUserData, fetchUserData, subscribeToUserData, initializeUserProfile} from "@/lib/repos/userRepo";
+import {fetchCustomerData} from "@/lib/repos/customerRepo";
+
+import {getPrefs, setPrefs, type UserPreferences} from "@/lib/storage/preferences";
 
 interface AuthContextType {
-    user: User | null;
-    userData: any;
+    user: FirebaseUser | null;
+    userData: User | null;
+    customerData: Customer | null;
     isLoading: boolean;
-    userPreferences: UserPreferences;
-    updateUserPreferences: (prefs: Partial<UserPreferences>) => void;
-    initializeUserProfile: (language: string, country: string) => Promise<void>;
-}
 
-const defaultPreferences: UserPreferences = {
-    language: 'English',
-    country: 'United States',
-    darkMode: window.matchMedia('(prefers-color-scheme: dark)').matches,
-    fontSize: 16,
-    cardStyle: 'grid'
-};
+    signInAnonymously: () => Promise<void>;
+    linkWithGoogle: () => Promise<void>;
+    signOut: () => Promise<void>;
+    refreshUserData: () => Promise<void>;
+    initializeUser: (language: string, country: string) => Promise<void>;
+
+    preferences: UserPreferences;
+    updatePreferences: (p: Partial<UserPreferences>) => void;
+}
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [userData, setUserData] = useState<any>(null);
+    const [user, setUser] = useState<FirebaseUser | null>(null);
+    const [userData, setUserData] = useState<User | null>(null);
+    const [customerData, setCustomerData] = useState<Customer | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [userPreferences, setUserPreferences] = useState<UserPreferences>(
-        getLocalStorage('userPreferences', defaultPreferences)
-    );
+
+    const [preferences, setPreferences] = useState<UserPreferences>(getPrefs());
 
     useEffect(() => {
-        // Listen for auth state changes
-        const unsubscribeAuth = subscribeToAuthChanges((user) => {
-            setUser(user);
-            if (!user) {
-                // If not signed in, try to sign in anonymously
-                signInAnonUser().catch(error => {
-                    console.error("Error signing in anonymously:", error);
-                    setIsLoading(false);
-                });
+        setPrefs(preferences);
+        document.documentElement.classList.toggle("dark", !!preferences.darkMode);
+        document.documentElement.style.fontSize = `${preferences.fontSize}px`;
+    }, [preferences]);
+
+    useEffect(() => {
+        const unsub = onAuth(async (fbUser) => {
+            setUser(fbUser);
+
+            if (fbUser) {
+                const [u, c] = await Promise.all([
+                    fetchUserData(fbUser.uid),
+                    fetchCustomerData(fbUser.uid),
+                ]);
+
+                if (!u) {
+                    const created = await createUserData(fbUser);
+                    setUserData(created);
+                } else {
+                    setUserData(u);
+                }
+
+                setCustomerData(c);
+                setIsLoading(false);
+            } else {
+                setUserData(null);
+                setCustomerData(null);
+                setIsLoading(false);
             }
         });
-
-        return () => {
-            unsubscribeAuth();
-        };
+        return () => unsub();
     }, []);
 
     useEffect(() => {
-        let unsubscribeUserData: (() => void) | null = null;
-
-        if (user) {
-            // Subscribe to user data in the database
-            unsubscribeUserData = subscribeToUserData(user.uid, (data) => {
-                setUserData(data);
-                setIsLoading(false);
-            });
+        if (!isLoading && !user) {
+            signInAnon().catch((e) => console.error("Anon sign-in failed", e));
         }
+    }, [isLoading, user]);
 
-        return () => {
-            if (unsubscribeUserData) {
-                unsubscribeUserData();
-            }
-        };
+    useEffect(() => {
+        if (!user) return;
+        const unsubUser = subscribeToUserData(user.uid, (u) => setUserData(u));
+        return () => unsubUser();
     }, [user]);
 
-    // Save preferences to localStorage whenever they change
-    useEffect(() => {
-        setLocalStorage('userPreferences', userPreferences);
-
-        // Apply dark mode to the document
-        if (userPreferences.darkMode) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
+    const signInAnonymously = async () => {
+        setIsLoading(true);
+        try {
+            await signInAnon();
+        } finally {
+            setIsLoading(false);
         }
-
-        // Apply font size to the document
-        document.documentElement.style.fontSize = `${userPreferences.fontSize}px`;
-    }, [userPreferences]);
-
-    const updateUserPreferences = (prefs: Partial<UserPreferences>) => {
-        setUserPreferences(prev => ({
-            ...prev,
-            ...prefs
-        }));
     };
 
-    const initializeUserProfile = async (language: string, country: string) => {
-        if (user) {
-            setIsLoading(true);
-            try {
-                await initializeUser(user.uid, language, country);
-                updateUserPreferences({language, country});
-                setIsLoading(false);
-            } catch (error) {
-                console.error("Error initializing user profile:", error);
-                setIsLoading(false);
+    const linkWithGoogle = async () => {
+        if (!user || !user.isAnonymous) return;
+        setIsLoading(true);
+        try {
+            const result = await linkWithGoogleAccount(user);
+
+            if (result?.user) {
+                const fresh = await fetchUserData(result.user.uid);
+                setUserData(fresh);
             }
+        } catch (e) {
+            console.error("Link Google failed", e);
+        } finally {
+            setIsLoading(false);
         }
     };
 
-    return (
-        <AuthContext.Provider value={{
+    const signOut = async () => {
+        await signOutUser();
+    };
+
+    const refreshUserData = async () => {
+        if (!user) return;
+        const [u, c] = await Promise.all([fetchUserData(user.uid), fetchCustomerData(user.uid)]);
+        setUserData(u);
+        setCustomerData(c);
+    };
+
+    const initializeUser = async (language: string, country: string) => {
+        if (!user) return;
+        setIsLoading(true);
+        try {
+            await initializeUserProfile(user.uid, language, country);
+            setPreferences((prev) => ({...prev, language, country}));
+            await refreshUserData();
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const updatePreferences = (p: Partial<UserPreferences>) => {
+        setPreferences((prev) => ({...prev, ...p}));
+    };
+
+    const value = useMemo<AuthContextType>(
+        () => ({
             user,
             userData,
+            customerData,
             isLoading,
-            userPreferences,
-            updateUserPreferences,
-            initializeUserProfile
-        }}>
-            {children}
-        </AuthContext.Provider>
+            signInAnonymously,
+            linkWithGoogle,
+            signOut,
+            refreshUserData,
+            initializeUser,
+            preferences,
+            updatePreferences,
+        }),
+        [user, userData, customerData, isLoading, preferences]
     );
+
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error('useAuth must be used within an AuthProvider');
-    }
-    return context;
-};
+export function useAuth() {
+    const ctx = useContext(AuthContext);
+    if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+    return ctx;
+}

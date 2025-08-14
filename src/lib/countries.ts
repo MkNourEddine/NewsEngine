@@ -212,37 +212,3 @@ export const getLangCodeFromName = (name: string): string => {
 
     return map[name] || "en";
 };
-
-// Helper function to detect user's browser language and map to our supported languages
-export const detectBrowserLanguage = (): string => {
-    const browserLang = navigator.language.split('-')[0].toLowerCase();
-
-    const languageMap: Record<string, string> = {
-        'en': 'English',
-        'es': 'Español',
-        'fr': 'Français',
-        'ar': 'العربية'
-    };
-
-    return languageMap[browserLang] || 'English';
-};
-
-// Helper function to detect user's country from browser
-export const detectUserCountry = async (): Promise<string> => {
-    try {
-        // Default to United States if detection fails
-        const defaultCountry = "United States";
-
-        // Try to get country from browser language
-        const browserLang = navigator.language.split('-')[1]?.toUpperCase();
-        if (browserLang) {
-            const foundCountry = countries.find(country => country.code === browserLang);
-            if (foundCountry) return foundCountry.name;
-        }
-
-        return defaultCountry;
-    } catch (error) {
-        console.error("Error detecting user country:", error);
-        return "United States";
-    }
-};

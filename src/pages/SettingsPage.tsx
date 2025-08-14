@@ -19,7 +19,7 @@ import QRCodeSync from "@/components/QRCodeSync.tsx";
 import {Helmet} from "react-helmet-async";
 
 const SettingsPage = () => {
-    const {user, userData, isLoading, userPreferences, updateUserPreferences} = useAuth();
+    const {user, userData, isLoading, preferences, updatePreferences} = useAuth();
     const [sources, setSources] = useState<any>({});
     const [isLoadingSources, setIsLoadingSources] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -288,8 +288,8 @@ const SettingsPage = () => {
                                     <Label htmlFor="darkMode">Dark Mode</Label>
                                     <Switch
                                         id="darkMode"
-                                        checked={userPreferences.darkMode}
-                                        onCheckedChange={(checked) => updateUserPreferences({darkMode: checked})}
+                                        checked={preferences.darkMode}
+                                        onCheckedChange={(checked) => updatePreferences({darkMode: checked})}
                                     />
                                 </div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -306,8 +306,8 @@ const SettingsPage = () => {
                                         min={12}
                                         max={24}
                                         step={1}
-                                        value={[userPreferences.fontSize]}
-                                        onValueChange={([value]) => updateUserPreferences({fontSize: value})}
+                                        value={[preferences.fontSize]}
+                                        onValueChange={([value]) => updatePreferences({fontSize: value})}
                                         className="flex-grow"
                                     />
                                     <span className="text-lg">A</span>
@@ -320,8 +320,8 @@ const SettingsPage = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="cardStyle">News Card Style</Label>
                                 <Select
-                                    value={userPreferences.cardStyle}
-                                    onValueChange={(value: 'grid' | 'list' | 'masonry') => updateUserPreferences({cardStyle: value})}
+                                    value={preferences.cardStyle}
+                                    onValueChange={(value: 'grid' | 'list' | 'masonry') => updatePreferences({cardStyle: value})}
                                 >
                                     <SelectTrigger id="cardStyle">
                                         <SelectValue placeholder="Select a card style"/>
@@ -340,8 +340,8 @@ const SettingsPage = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="language">Language</Label>
                                 <Select
-                                    value={userPreferences.language}
-                                    onValueChange={(value) => updateUserPreferences({language: value})}
+                                    value={preferences.language}
+                                    onValueChange={(value) => updatePreferences({language: value})}
                                 >
                                     <SelectTrigger id="language">
                                         <SelectValue placeholder="Select a language"/>
@@ -362,8 +362,8 @@ const SettingsPage = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="country">Country</Label>
                                 <Select
-                                    value={userPreferences.country}
-                                    onValueChange={(value) => updateUserPreferences({country: value})}
+                                    value={preferences.country}
+                                    onValueChange={(value) => updatePreferences({country: value})}
                                 >
                                     <SelectTrigger id="country">
                                         <SelectValue placeholder="Select your country"/>

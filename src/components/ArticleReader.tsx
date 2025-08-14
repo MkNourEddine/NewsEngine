@@ -17,8 +17,8 @@ interface ArticleReaderProps {
 
 const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const navigate = useNavigate();
-    const {userPreferences} = useAuth();
-    const [fontSize, setFontSize] = useState(userPreferences.fontSize);
+    const {preferences} = useAuth();
+    const [fontSize, setFontSize] = useState(preferences.fontSize);
 
     // Format the date
     const formattedDate =
