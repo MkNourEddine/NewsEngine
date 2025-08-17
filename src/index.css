@@ -135,7 +135,7 @@
     align-items: center;
     background-color: hsl(var(--background));
     z-index: 9999;
-    transition: opacity 0.5s;
+    transition: opacity 0.3s;
 }
 
 .splash-logo {

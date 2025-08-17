@@ -8,15 +8,21 @@ import {Slider} from '@/components/ui/slider';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {Button} from '@/components/ui/button';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {fetchSources, saveUserSources, addUserKeyword, saveUserKeywords} from '@/lib/firebase';
 import {AlertTriangle, RefreshCw} from 'lucide-react';
 import SourcesGrid from '@/components/SourcesGrid';
 import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
 import {useToast} from '@/hooks/use-toast';
-import {countries, languages} from '@/lib/countries';
 import QRCodeSync from "@/components/QRCodeSync.tsx";
 import {Helmet} from "react-helmet-async";
+import {fetchSources} from "@/lib/repos/sourceRepo.ts";
+import {
+    addUserKeyword,
+    deleteUserKeyword,
+    saveUserSources,
+    updateUserKeywordNotification
+} from "@/lib/repos/userRepo.ts";
+import SplashScreen from "@/components/SplashScreen.tsx";
 
 const SettingsPage = () => {
     const {user, userData, isLoading, preferences, updatePreferences} = useAuth();
@@ -29,6 +35,8 @@ const SettingsPage = () => {
     // Fetch sources
     useEffect(() => {
         const loadSources = async () => {
+            if (!user || !userData) return;
+
             try {
                 const sourcesData = await fetchSources();
                 setSources(sourcesData);
@@ -41,7 +49,7 @@ const SettingsPage = () => {
         };
 
         loadSources();
-    }, []);
+    }, [user, userData]);
 
     // Toggle source active state
     const handleToggleSource = async (sourceId: string, enabled: boolean) => {
@@ -55,10 +63,7 @@ const SettingsPage = () => {
                 // Add source to user's sources
                 updatedSources[sourceId] = {
                     ...sources[sourceId],
-                    pushNotification: true,
-                    clicks: 0,
-                    intColor: parseInt(sources[sourceId].color.replace('#', '0x')),
-                    transparentColor: parseInt(sources[sourceId].color.replace('#', '0xff'))
+                    pushNotification: true
                 };
             } else {
                 // Remove source from user's sources
@@ -66,6 +71,7 @@ const SettingsPage = () => {
             }
 
             await saveUserSources(user.uid, updatedSources);
+
             toast({
                 title: enabled ? "Source Added" : "Source Removed",
                 description: `${sources[sourceId].name} has been ${enabled ? 'added to' : 'removed from'} your sources.`
@@ -98,6 +104,7 @@ const SettingsPage = () => {
             }
 
             await saveUserSources(user.uid, updatedSources);
+
             toast({
                 title: "Notifications Updated",
                 description: `Notifications for ${sources[sourceId].name} have been ${enabled ? 'enabled' : 'disabled'}.`
@@ -130,7 +137,8 @@ const SettingsPage = () => {
             const updatedKeywords = {...userData.keywords};
             delete updatedKeywords[keywordId];
 
-            await saveUserKeywords(user.uid, updatedKeywords);
+            await deleteUserKeyword(user.uid, keywordId);
+
             toast({
                 title: "Keyword Deleted",
                 description: "The keyword has been removed from your list."
@@ -162,7 +170,8 @@ const SettingsPage = () => {
                 };
             }
 
-            await saveUserKeywords(user.uid, updatedKeywords);
+            await updateUserKeywordNotification(user.uid, keywordId, enabled);
+
             toast({
                 title: "Notifications Updated",
                 description: `Notifications for this keyword have been ${enabled ? 'enabled' : 'disabled'}.`
@@ -179,21 +188,9 @@ const SettingsPage = () => {
         }
     };
 
-    // Loading State
+
     if (isLoading) {
-        return (
-            <Layout>
-                <div className="max-w-4xl mx-auto">
-                    <h1 className="text-2xl font-bold mb-6">Settings</h1>
-                    <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded animate-pulse mb-6"></div>
-                    <div className="space-y-4">
-                        {Array.from({length: 6}).map((_, i) => (
-                            <div key={i} className="h-24 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
-                        ))}
-                    </div>
-                </div>
-            </Layout>
-        );
+        return <SplashScreen/>;
     }
 
     return (
@@ -334,52 +331,6 @@ const SettingsPage = () => {
                                 </Select>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                     Choose how news articles appear in your feed
-                                </p>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="language">Language</Label>
-                                <Select
-                                    value={preferences.language}
-                                    onValueChange={(value) => updatePreferences({language: value})}
-                                >
-                                    <SelectTrigger id="language">
-                                        <SelectValue placeholder="Select a language"/>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {languages.map(language => (
-                                            <SelectItem key={language.code} value={language.code}>
-                                                {language.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    Set your preferred language for the interface
-                                </p>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="country">Country</Label>
-                                <Select
-                                    value={preferences.country}
-                                    onValueChange={(value) => updatePreferences({country: value})}
-                                >
-                                    <SelectTrigger id="country">
-                                        <SelectValue placeholder="Select your country"/>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {countries.map(country => (
-                                            <SelectItem key={country.code} value={country.name}>
-                                                <img src={`https://flagcdn.com/16x12/${country.icon}.png`} width="16"
-                                                     height="12" alt={country.name}
-                                                     className='mr-2 inline'/> {country.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    Set your country for region-specific content
                                 </p>
                             </div>
                         </div>

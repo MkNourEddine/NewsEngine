@@ -2,11 +2,9 @@ import React, {createContext, useContext, useEffect, useMemo, useState} from "re
 import type {User as FirebaseUser} from "firebase/auth";
 import type Customer from "@/types/Customer.ts";
 import type User from "@/types/User.ts";
-
 import {onAuth, signInAnon, linkWithGoogleAccount, signOutUser} from "@/lib/repos/authRepo";
 import {createUserData, fetchUserData, subscribeToUserData, initializeUserProfile} from "@/lib/repos/userRepo";
 import {fetchCustomerData} from "@/lib/repos/customerRepo";
-
 import {getPrefs, setPrefs, type UserPreferences} from "@/lib/storage/preferences";
 
 interface AuthContextType {
@@ -19,7 +17,6 @@ interface AuthContextType {
     linkWithGoogle: () => Promise<void>;
     signOut: () => Promise<void>;
     refreshUserData: () => Promise<void>;
-    initializeUser: (language: string, country: string) => Promise<void>;
 
     preferences: UserPreferences;
     updatePreferences: (p: Partial<UserPreferences>) => void;
@@ -52,8 +49,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
                 ]);
 
                 if (!u) {
-                    const created = await createUserData(fbUser);
-                    setUserData(created);
+                    await createUserData(fbUser);
+                    await initializeUserProfile(fbUser.uid);
+
+                    const userCreated = await fetchUserData(fbUser.uid);
+
+                    setUserData(userCreated);
                 } else {
                     setUserData(u);
                 }
@@ -118,18 +119,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
         setCustomerData(c);
     };
 
-    const initializeUser = async (language: string, country: string) => {
-        if (!user) return;
-        setIsLoading(true);
-        try {
-            await initializeUserProfile(user.uid, language, country);
-            setPreferences((prev) => ({...prev, language, country}));
-            await refreshUserData();
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
     const updatePreferences = (p: Partial<UserPreferences>) => {
         setPreferences((prev) => ({...prev, ...p}));
     };
@@ -144,7 +133,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             linkWithGoogle,
             signOut,
             refreshUserData,
-            initializeUser,
             preferences,
             updatePreferences,
         }),

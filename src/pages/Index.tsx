@@ -1,84 +1,57 @@
-import React, {useEffect, useState, useRef, useCallback} from 'react';
+import React, {useEffect, useState, useRef, useCallback, useMemo} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
-import {Skeleton} from '@/components/ui/skeleton';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {fetchArticles, fetchSources} from '@/lib/firebase';
 import {RefreshCw, AlertTriangle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
-import Onboarding from '@/components/Onboarding';
-import InFeedAdGrid from "@/components/GoogleAd/InFeedAdGrid"
-import InFeedAdList from "@/components/GoogleAd/InFeedAdList"
+import {fetchArticles} from "@/lib/repos/articleRepo.ts";
 
 const Index = () => {
-    const {user, userData, isLoading, preferences, initializeUser} = useAuth();
+    const {userData, isLoading, preferences} = useAuth();
 
     const [articles, setArticles] = useState([]);
-    const [sources, setSources] = useState({});
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [hasMore, setHasMore] = useState(true);
-    const [showSplash, setShowSplash] = useState(true);
-    const [isInitialized, setIsInitialized] = useState(false);
     const [lastDateReceived, setLastDateReceived] = useState<number | null>(null);
 
     const observer = useRef<IntersectionObserver | null>(null);
     const lastDateReceivedRef = useRef(lastDateReceived);
     const hasMoreRef = useRef(hasMore);
 
-    // Keep refs updated on state changes to avoid stale closures
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
     }, [lastDateReceived]);
+
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
 
-    // Check if user data is initialized
-    useEffect(() => {
-        if (!isLoading && userData) setIsInitialized(true);
-    }, [isLoading, userData]);
+    const sourcesKey = useMemo(() => {
+        const sources = userData?.sources
+        if (!sources || Object.keys(sources).length === 0) return null
+        return JSON.stringify(Object.keys(sources).sort())
+    }, [userData?.sources])
 
-    // Fetch sources once
-    useEffect(() => {
-        const loadSources = async () => {
-            try {
-                const sourcesData = await fetchSources();
+    const fetchedKeyRef = useRef<string | null>(null)
 
-                // Convert array to object keyed by id
-                const sourcesMap = Array.isArray(sourcesData)
-                    ? sourcesData.reduce((acc, src) => {
-                        acc[src.id] = src;
-                        return acc;
-                    }, {})
-                    : sourcesData;
-
-                setSources(sourcesMap);
-            } catch (error) {
-                console.error('Error fetching sources:', error);
-                setError('Failed to load news sources. Please try again later.');
-            }
-        };
-
-        loadSources();
-    }, []);
-
-    // Unified loadArticles function
     const loadArticles = useCallback(async () => {
+
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
             return;
         }
 
-        if (!hasMoreRef.current) return; // stop if no more articles
+        if (!hasMoreRef.current) return;
 
         setIsLoadingArticles(true);
         setError(null);
 
         try {
             const sourceIds = Object.keys(userData.sources);
+
             const result = await fetchArticles(sourceIds, lastDateReceivedRef.current);
 
             if (result.articles.length === 0) {
@@ -96,14 +69,6 @@ const Index = () => {
         }
     }, [userData]);
 
-    // Initial load when userData & isInitialized changes
-    useEffect(() => {
-        if (userData && isInitialized) {
-            loadArticles();
-        }
-    }, [userData, isInitialized, loadArticles]);
-
-    // Intersection Observer for infinite scroll
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
         if (isLoadingArticles) return;
 
@@ -118,10 +83,26 @@ const Index = () => {
         if (node) observer.current.observe(node);
     }, [isLoadingArticles, loadArticles]);
 
-    // Handler for onboarding completion
-    const handleOnboardingComplete = async (language: string, country: string) => {
-        await initializeUser(language, country)
-    }
+    useEffect(() => {
+        if (isLoading) return
+
+        if (!sourcesKey) {
+            setArticles([])
+            setLastDateReceived(null)
+            return
+        }
+
+        if (fetchedKeyRef.current === sourcesKey) return
+
+        fetchedKeyRef.current = sourcesKey
+
+        setArticles([])
+        setLastDateReceived(null)
+
+        loadArticles()
+    }, [isLoading, sourcesKey]) // note: intentionally NOT depending on loadArticles
+
+    useEffect(() => () => observer.current?.disconnect(), [])
 
     // Function to render articles with ads
     const renderArticlesWithAds = () => {
@@ -141,7 +122,7 @@ const Index = () => {
                     )}
                     <NewsCard
                         article={article}
-                        sourceInfo={sources[article.source]}
+                        sourceInfo={userData.sources[article.source]}
                         variant={preferences.cardStyle === "list" ? "compact" : "standard"}
                     />
                 </div>
@@ -156,60 +137,23 @@ const Index = () => {
             } else {
                 items.push(articleElement)
             }
-
-            // Add ad after every adInterval articles (but not after the last article)
-            if ((index + 1) % adInterval === 0 && index < articles.length - 1) {
-                const AdComponent = preferences.cardStyle === "list" ? InFeedAdList : InFeedAdGrid
-                items.push(
-                    <div key={`ad-${index}`} className="w-full">
-                        <AdComponent/>
-                    </div>,
-                )
-            }
+            /*
+                        // Add ad after every adInterval articles (but not after the last article)
+                        if ((index + 1) % adInterval === 0 && index < articles.length - 1) {
+                            const AdComponent = preferences.cardStyle === "list" ? InFeedAdList : InFeedAdGrid
+                            items.push(
+                                <div key={`ad-${index}`} className="w-full">
+                                    <AdComponent/>
+                                </div>,
+                            )
+                        }*/
         })
 
         return items
     }
 
-    // Loading State
-    if (showSplash) {
-        return <SplashScreen onFinish={() => setShowSplash(false)}/>;
-    }
-
-    // Show onboarding if user data is not initialized
-    if (!isInitialized && !isLoading && user) {
-        return <Onboarding onComplete={handleOnboardingComplete}/>;
-    }
-
-    // Loading State
     if (isLoading) {
-        return (
-            <Layout>
-                <div className="space-y-6">
-                    <div className="flex justify-between items-center">
-                        <Skeleton className="h-10 w-1/3"/>
-                        <Skeleton className="h-10 w-24"/>
-                    </div>
-
-                    <div
-                        className={preferences.cardStyle === 'masonry' ? 'card-masonry' : preferences.cardStyle === 'list' ? 'card-list' : 'card-grid'}>
-                        {Array.from({length: 6}).map((_, i) => (
-                            <div key={i} className="news-card">
-                                <Skeleton className="aspect-video w-full"/>
-                                <div className="p-4 space-y-3">
-                                    <Skeleton className="h-6 w-full"/>
-                                    <Skeleton className="h-4 w-3/4"/>
-                                    <div className="flex justify-between">
-                                        <Skeleton className="h-4 w-1/4"/>
-                                        <Skeleton className="h-4 w-1/4"/>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </Layout>
-        );
+        return <SplashScreen/>;
     }
 
     return (

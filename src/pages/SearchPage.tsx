@@ -5,18 +5,17 @@ import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 import {Search as SearchIcon, X, RefreshCw} from 'lucide-react';
 import NewsCard from '@/components/NewsCard';
-import {fetchArticles, fetchSources} from '@/lib/firebase'; // Ensure fetchArticles does NOT take a query now
 import {articleContainsKeyword} from '@/lib/utils';
 import {trackEvent} from '@/lib/firebase';
-import {Skeleton} from '@/components/ui/skeleton';
-import {Helmet} from "react-helmet-async"; // Added Skeleton for loading states
+import {Helmet} from "react-helmet-async";
+import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import SplashScreen from "@/components/SplashScreen.tsx"; // Added Skeleton for loading states
 
 const SearchPage = () => {
     const {userData, isLoading} = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [articles, setArticles] = useState<any[]>([]); // All articles fetched (unfiltered)
     const [searchResults, setSearchResults] = useState<any[]>([]); // Articles filtered by search query
-    const [sources, setSources] = useState<any>({});
     const [isLoadingArticles, setIsLoadingArticles] = useState(true); // Renamed for clarity, indicates general article loading
     const [hasSearched, setHasSearched] = useState(false);
     const [lastDateReceived, setLastDateReceived] = useState<number | null>(null);
@@ -35,26 +34,6 @@ const SearchPage = () => {
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
-
-
-    // Fetch sources once on component mount
-    useEffect(() => {
-        const loadSources = async () => {
-            try {
-                const sourcesData = await fetchSources();
-                const sourcesMap = Array.isArray(sourcesData)
-                    ? sourcesData.reduce((acc, src) => {
-                        acc[src.id] = src;
-                        return acc;
-                    }, {})
-                    : sourcesData;
-                setSources(sourcesMap);
-            } catch (error) {
-                console.error('Error fetching sources:', error);
-            }
-        };
-        loadSources();
-    }, []);
 
     // loadArticles: Fetches all articles from selected sources with pagination (no search query passed)
     const loadArticles = useCallback(async () => {
@@ -171,24 +150,9 @@ const SearchPage = () => {
         setIsLoadingArticles(true); // Reset loading state for general articles
     };
 
-    // Loading State for initial app load
+
     if (isLoading) {
-        return (
-            <Layout>
-                <div className="space-y-6">
-                    <div className="flex justify-between items-center">
-                        <Skeleton className="h-10 w-1/3"/>
-                        <Skeleton className="h-10 w-24"/>
-                    </div>
-                    <Skeleton className="h-12 w-full"/>
-                    <div className="space-y-4">
-                        {Array.from({length: 4}).map((_, i) => (
-                            <Skeleton key={i} className="h-24 w-full"/>
-                        ))}
-                    </div>
-                </div>
-            </Layout>
-        );
+        return <SplashScreen/>;
     }
 
     return (
@@ -260,10 +224,10 @@ const SearchPage = () => {
                         ) : (
                             <div className="space-y-4">
                                 {searchResults.map(article => (
-                                    <div key={`${article.source || article.source}-${article.id}`}>
+                                    <div key={`${article.source}-${article.id}`}>
                                         <NewsCard
                                             article={article}
-                                            sourceInfo={sources[article.source || article.source]}
+                                            sourceInfo={userData.sources[article.source]}
                                             variant="compact"
                                             highlightKeyword={searchQuery}
                                         />

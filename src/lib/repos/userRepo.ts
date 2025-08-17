@@ -1,26 +1,51 @@
-import {ref, get, set, onValue, Unsubscribe} from "firebase/database";
+import {ref, get, set, onValue, Unsubscribe, remove, update} from "firebase/database";
 import type {User as FirebaseUser} from "firebase/auth";
 import type User from "@/types/User.ts";
-import {database, fetchSources, saveUserSources, addUserKeyword, updateStatistics} from "@/lib/firebase";
+import {database} from "@/lib/firebase";
+import {COLLECTIONS, USER} from "@/constants/dbSchema.ts";
+import {updateLanguageStatistics} from "@/lib/repos/statisticsRepo.ts";
+import {fetchDefaultSources} from "@/lib/repos/sourceRepo.ts";
+import {detectBrowserLanguage} from "@/lib/utils.ts";
+import md5 from "md5";
 
-export async function createUserData(firebaseUser: FirebaseUser): Promise<User> {
+export async function createUserData(firebaseUser: FirebaseUser) {
     const today = new Date().toISOString().split("T")[0];
-    const u: User = {
+
+    const user: User = {
         isAnonymous: firebaseUser.isAnonymous,
-        sources: {},
-        keywords: {},
         dailyCount: {count: 0, date: today},
     };
-    if (firebaseUser.email) u.email = firebaseUser.email;
-    if (firebaseUser.displayName) u.displayName = firebaseUser.displayName;
-    if (firebaseUser.photoURL) u.photoURL = firebaseUser.photoURL;
 
-    await set(ref(database, `users/${firebaseUser.uid}`), u);
-    return u;
+    if (firebaseUser.email) user.email = firebaseUser.email;
+    if (firebaseUser.displayName) user.displayName = firebaseUser.displayName;
+    if (firebaseUser.photoURL) user.photoURL = firebaseUser.photoURL;
+
+    await set(ref(database, `${COLLECTIONS.USERS}/${firebaseUser.uid}`), user);
+}
+
+export async function initializeUserProfile(uid: string) {
+    const defaultSources = await fetchDefaultSources();
+
+    const language = detectBrowserLanguage();
+
+    const userSources = Object.values(defaultSources)
+        .filter((src: any) => src.lang === language)
+        .reduce((acc: any, src: any) => {
+            acc[src.id] = {
+                ...src,
+                pushNotification: true
+            };
+            return acc;
+        }, {});
+
+    const userSourcesRef = ref(database, `${COLLECTIONS.USERS}/${uid}/${USER.SOURCES}`);
+    await set(userSourcesRef, userSources);
+
+    await updateLanguageStatistics(language);
 }
 
 export async function fetchUserData(uid: string): Promise<User | null> {
-    const snap = await get(ref(database, `users/${uid}`));
+    const snap = await get(ref(database, `${COLLECTIONS.USERS}/${uid}`));
     return snap.exists() ? (snap.val() as User) : null;
 }
 
@@ -32,22 +57,77 @@ export function subscribeToUserData(
     return onValue(r, (snap) => callback(snap.exists() ? (snap.val() as User) : null));
 }
 
-export async function initializeUserProfile(uid: string, language: string, country: string) {
-    const allSources = await fetchSources();
-    const defaultSources = Object.values(allSources)
-        .filter((s: any) => s.priority === 2 && s.lang === language)
-        .reduce((acc: any, s: any) => {
-            acc[s.id] = {
-                ...s,
-                pushNotification: true,
-                clicks: 0,
-                intColor: parseInt(s.color.replace("#", "0x")),
-                transparentColor: parseInt(s.color.replace("#", "0xff")),
-            };
-            return acc;
-        }, {});
+export const saveUserSources = async (userId: string, sources: any) => {
+    try {
+        const userSourcesRef = ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.SOURCES}`);
+        await set(userSourcesRef, sources);
+        return true;
+    } catch (error) {
+        console.error("Error saving user sources:", error);
+        throw error;
+    }
+};
 
-    await saveUserSources(uid, defaultSources);
-    await addUserKeyword(uid, country);
-    await updateStatistics(language, country);
-}
+export const addUserKeyword = async (
+    userId: string,
+    keyword: string,
+    pushNotification = true
+) => {
+    try {
+        const keywordId = md5(keyword.toLowerCase().trim());
+
+        const keywordRef = ref(
+            database,
+            `${COLLECTIONS.USERS}/${userId}/${USER.KEYWORDS}/${keywordId}`
+        );
+
+        const snapshot = await get(keywordRef);
+
+        if (snapshot.exists()) {
+            return;
+        }
+
+        const newKeyword = {
+            keyword,
+            pushNotification,
+            createdAt: Date.now()
+        };
+
+        await set(keywordRef, newKeyword);
+    } catch (error) {
+        console.error("Error adding user keyword:", error);
+        throw error;
+    }
+};
+
+export const deleteUserKeyword = async (userId: string, keywordId: string) => {
+    try {
+        const keywordRef = ref(
+            database,
+            `${COLLECTIONS.USERS}/${userId}/${USER.KEYWORDS}/${keywordId}`
+        );
+
+        await remove(keywordRef);
+    } catch (error) {
+        console.error("Error deleting user keyword:", error);
+        throw error;
+    }
+};
+
+export const updateUserKeywordNotification = async (
+    userId: string,
+    keywordId: string,
+    pushNotification: boolean
+) => {
+    try {
+        const keywordRef = ref(
+            database,
+            `${COLLECTIONS.USERS}/${userId}/${USER.KEYWORDS}/${keywordId}`
+        );
+
+        await update(keywordRef, {pushNotification});
+    } catch (error) {
+        console.error("Error updating pushNotification for keyword:", error);
+        throw error;
+    }
+};

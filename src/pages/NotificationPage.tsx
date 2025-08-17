@@ -2,21 +2,19 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
-import {Skeleton} from '@/components/ui/skeleton';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {fetchArticles, fetchSources} from '@/lib/firebase';
 import {AlertTriangle, RefreshCw, Bell} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {articleContainsKeyword} from '@/lib/utils';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
-import InFeedAdList from "@/components/GoogleAd/InFeedAdList"
 import {Helmet} from "react-helmet-async";
+import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import SplashScreen from "@/components/SplashScreen.tsx";
 
 const NotificationPage = () => {
     const {userData, isLoading} = useAuth();
     const [articles, setArticles] = useState<any[]>([]);
     const [filteredArticles, setFilteredArticles] = useState<Record<string, any[]>>({});
-    const [sources, setSources] = useState<any>({});
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeKeyword, setActiveKeyword] = useState<string | 'all'>('all');
@@ -71,32 +69,10 @@ const NotificationPage = () => {
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
     }, [lastDateReceived]); // Updates lastDateReceivedRef when lastDateReceived changes
+
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]); // Updates hasMoreRef when hasMore changes
-
-    // Fetch sources
-    useEffect(() => {
-        const loadSources = async () => {
-            try {
-                const sourcesData = await fetchSources();
-
-                const sourcesMap = Array.isArray(sourcesData)
-                    ? sourcesData.reduce((acc, src) => {
-                        acc[src.id] = src;
-                        return acc;
-                    }, {})
-                    : sourcesData;
-
-                setSources(sourcesMap);
-            } catch (error) {
-                console.error('Error fetching sources:', error);
-                setError('Failed to load news sources. Please try again later.');
-            }
-        };
-
-        loadSources();
-    }, []); // Empty dependency array means this runs once on mount
 
     // Fetch articles when userData changes
     useEffect(() => {
@@ -166,7 +142,7 @@ const NotificationPage = () => {
                     {activeKeyword !== "all" ? (
                         <NewsCard
                             article={article}
-                            sourceInfo={sources[article.source]}
+                            sourceInfo={userData.sources[article.source]}
                             variant="compact"
                             highlightKeyword={userData?.keywords[activeKeyword]?.keyword}
                         />
@@ -186,7 +162,7 @@ const NotificationPage = () => {
                                         </span>
                                     ))}
                             </div>
-                            <NewsCard article={article} sourceInfo={sources[article.source]} variant="compact"/>
+                            <NewsCard article={article} sourceInfo={userData.sources[article.source]} variant="compact"/>
                         </div>
                     )}
                 </div>
@@ -202,7 +178,7 @@ const NotificationPage = () => {
             } else {
                 items.push(articleElement)
             }
-
+/*
             // Add ad after every adInterval articles (but not after the last article)
             if ((index + 1) % adInterval === 0 && index < articlesToRender.length - 1) {
                 items.push(
@@ -210,32 +186,15 @@ const NotificationPage = () => {
                         <InFeedAdList/>
                     </div>,
                 )
-            }
+            }*/
         })
 
         return items
     }
 
-    // Loading State
+
     if (isLoading) {
-        return (
-            <Layout>
-                <div className="space-y-6">
-                    <div className="flex justify-between items-center">
-                        <Skeleton className="h-10 w-1/3"/>
-                        <Skeleton className="h-10 w-24"/>
-                    </div>
-
-                    <Skeleton className="h-12 w-full"/>
-
-                    <div className="space-y-4">
-                        {Array.from({length: 4}).map((_, i) => (
-                            <Skeleton key={i} className="h-24 w-full"/>
-                        ))}
-                    </div>
-                </div>
-            </Layout>
-        );
+        return <SplashScreen/>;
     }
 
     // Check if user has keywords

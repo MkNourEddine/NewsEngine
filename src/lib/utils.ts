@@ -1,5 +1,6 @@
 import {clsx, type ClassValue} from "clsx";
 import {twMerge} from "tailwind-merge";
+import {LANGUAGE, LANGUAGE_MAP} from "@/constants/dbSchema.ts";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -152,3 +153,8 @@ export function hexToRgba(hex: string, opacity: number = 1): string {
     // Return as rgba
     return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
+
+export const detectBrowserLanguage = (): string => {
+    const browserLang = navigator.language.split("-")[0].toLowerCase();
+    return LANGUAGE_MAP[browserLang] || LANGUAGE.English;
+};

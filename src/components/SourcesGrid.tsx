@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from "@/components/ui/card";
 import {Switch} from "@/components/ui/switch";
 import {Label} from "@/components/ui/label";
@@ -37,27 +37,42 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
     // Get unique languages
     const languages = Array.from(new Set(Object.values(sources).map(source => source.lang)));
 
-    // Filter sources based on search and language
-    const filteredSources = Object.values(sources)
-        .filter(source => source.priority > 0) // Only show sources with priority > 0
-        .filter(source => {
-            const matchesSearch = searchTerm === '' ||
-                source.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                source.lang.toLowerCase().includes(searchTerm.toLowerCase());
+    // One-time initial order (computed on first render only)
+    const initialOrderRef = useRef<string[] | null>(null);
 
-            const matchesLanguage = languageFilter === null || source.lang === languageFilter;
+// Helper to keep the original order; new/late sources go to the end
+    const orderIndex = (id: string) => {
+        const idx = initialOrderRef.current?.indexOf(id) ?? -1;
+        return idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+    };
 
-            return matchesSearch && matchesLanguage;
-        })
-        .sort((a, b) => {
-            // Sort by activation status, then by priority, then by name
-            const aActive = userSources[a.id] !== undefined;
-            const bActive = userSources[b.id] !== undefined;
+    if (!initialOrderRef.current && Object.keys(sources).length) {
+        initialOrderRef.current = Object.values(sources)
+            .sort((a, b) => {
+                const aActive = userSources[a.id] !== undefined;
+                const bActive = userSources[b.id] !== undefined;
+                if (aActive !== bActive) return bActive ? 1 : -1;
+                if (a.priority !== b.priority) return b.priority - a.priority;
+                return a.name.localeCompare(b.name);
+            })
+            .map(s => s.id);
+    }
 
-            if (aActive !== bActive) return bActive ? 1 : -1;
-            if (a.priority !== b.priority) return b.priority - a.priority;
-            return a.name.localeCompare(b.name);
-        });
+    const filteredSources = useMemo(() => {
+        return Object.values(sources)
+            .filter(source => {
+                const matchesSearch =
+                    searchTerm === '' ||
+                    source.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    source.lang.toLowerCase().includes(searchTerm.toLowerCase());
+
+                const matchesLanguage = languageFilter === null || source.lang === languageFilter;
+                return matchesSearch && matchesLanguage;
+            })
+            // stable: keeps the first-load order
+            .sort((a, b) => orderIndex(a.id) - orderIndex(b.id));
+        // Intentionally NOT depending on userSources so toggling doesn't reshuffle
+    }, [sources, searchTerm, languageFilter]);
 
     return (
         <div className="space-y-6">
@@ -113,7 +128,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                             <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
                                 <div className="flex items-center space-x-3">
                                     <div
-                                        className="w-10 h-10 flex items-center justify-center overflow-hidden bg-gray-100 dark:bg-gray-700 rounded">
+                                        className="w-16 h-9 flex items-center justify-center overflow-hidden bg-gray-100 dark:bg-gray-700 rounded">
                                         {source.icon ? (
                                             <img
                                                 src={source.icon}

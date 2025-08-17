@@ -52,21 +52,37 @@ export const USER_KEYWORD = {
 };
 
 export const USER_SOURCE = {
-    CLICKS: "clicks",
+    ID: "id",
+    NAME: "name",
     COLOR: "color",
     HOST: "host",
     ICON: "icon",
-    ID: "id",
-    INT_COLOR: "intColor",
     LANG: "lang",
-    NAME: "name",
     PRIORITY: "priority",
     PUSH_NOTIFICATION: "pushNotification",
-    TRANSPARENT_COLOR: "transparentColor",
     URL: "url"
 };
 
 export const STATISTICS = {
     COUNTRY: "country",
     LANGUAGE: "language"
+};
+
+export enum Priority {
+    PUBLIC = 1,
+    DEFAULT = 2
+}
+
+export enum LANGUAGE {
+    English = "English",
+    Spanish = "Español",
+    French = "Français",
+    Arabic = "العربية"
+}
+
+export const LANGUAGE_MAP: Record<string, string> = {
+    en: LANGUAGE.English,
+    es: LANGUAGE.Spanish,
+    fr: LANGUAGE.French,
+    ar: LANGUAGE.Arabic
 };

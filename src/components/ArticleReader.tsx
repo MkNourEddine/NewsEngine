@@ -7,7 +7,6 @@ import {Link, useNavigate} from "react-router-dom";
 import {useAuth} from "@/contexts/AuthContext";
 import {formatDate} from "@/lib/utils";
 import {toast} from "@/hooks/use-toast";
-import InArticleAd from "@/components/GoogleAd/InArticleAd.tsx";
 import type Article from "@/types/Article.ts";
 
 interface ArticleReaderProps {
@@ -168,9 +167,11 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                     </div>
                 )}
 
+                {/*
                 <Separator className="my-6"/>
 
                 <InArticleAd/>
+                */}
 
                 <Separator className="my-6"/>
 
