@@ -8,33 +8,36 @@ import NewsCard from '@/components/NewsCard';
 import {articleContainsKeyword} from '@/lib/utils';
 import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
-import {fetchArticles} from "@/lib/repos/articleRepo.ts";
 import SplashScreen from "@/components/SplashScreen.tsx";
-import {useLocation} from "react-router-dom"; // Added Skeleton for loading states
+import {useLocation, useSearchParams} from "react-router-dom";
+import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import {useDispatch} from "react-redux";
+import type {AppDispatch} from "@/store";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
 const SearchPage = () => {
-
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const {userData, isLoading} = useAuth();
+    const dispatch = useDispatch<AppDispatch>();
+
     const [searchQuery, setSearchQuery] = useState('');
-    const [articles, setArticles] = useState<any[]>([]); // All articles fetched (unfiltered)
-    const [searchResults, setSearchResults] = useState<any[]>([]); // Articles filtered by search query
-    const [isLoadingArticles, setIsLoadingArticles] = useState(true); // Renamed for clarity, indicates general article loading
+    const [articles, setArticles] = useState<any[]>([]);      // master list (unfiltered)
+    const [searchResults, setSearchResults] = useState<any[]>([]);
+    const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [hasSearched, setHasSearched] = useState(false);
     const [lastDateReceived, setLastDateReceived] = useState<number | null>(null);
     const [hasMore, setHasMore] = useState(true);
 
-    // Refs for stable access within useCallback/useEffect
+    // Stable refs for callbacks/effects
     const lastDateReceivedRef = useRef(lastDateReceived);
     const hasMoreRef = useRef(hasMore);
 
     const observer = useRef<IntersectionObserver | null>(null);
 
-    // Keep refs updated on state changes to avoid stale closures
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
     }, [lastDateReceived]);
@@ -42,91 +45,87 @@ const SearchPage = () => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
 
-    // loadArticles: Fetches all articles from selected sources with pagination (no search query passed)
+    // Load more general articles (thunk pages until it finds ≥1 or reaches end)
     const loadArticles = useCallback(async () => {
-        // Stop if no user sources are available
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
             return;
         }
-
-        // Stop if there are no more general articles to fetch
         if (!hasMoreRef.current) return;
 
         setIsLoadingArticles(true);
-
         try {
             const sourceIds = Object.keys(userData.sources);
-            // IMPORTANT: fetchArticles no longer receives searchQuery here for backend filtering
-            const result = await fetchArticles(
-                sourceIds,
-                lastDateReceivedRef.current
-            );
+            const res = await dispatch(
+                fetchArticles({sourceIds, lastDateReceived: lastDateReceivedRef.current ?? null})
+            ).unwrap();
 
-            if (result.articles.length === 0) {
-                setHasMore(false); // No more general articles to load
-            } else {
-                setArticles(prev => [...prev, ...result.articles]); // Add to the master list of all articles
-                setLastDateReceived(result.lastDateReceived);
+            if (res.articles.length > 0) {
+                setArticles(prev => [...prev, ...res.articles]);
+                setLastDateReceived(res.lastDateReceived);
             }
+
+            setHasMore(!res.reachedEnd);
             setIsLoadingArticles(false);
         } catch (e) {
             console.error('Error loading articles:', e);
-            // You can add an error state here if you have one
             setIsLoadingArticles(false);
         }
-    }, [userData]);
+    }, [dispatch, userData]);
 
+    // Initialize from URL ?q=...
+    useEffect(() => {
+        const q = (searchParams.get("q") || "").trim();
+        if (q) {
+            setSearchQuery(q);
+            setHasSearched(true);
+        } else {
+            // If q is removed, reset search UI (keep fetched articles)
+            setHasSearched(false);
+            setSearchResults([]);
+        }
+    }, [searchParams]);
 
-    // Initial load of articles when userData is available
+    // Initial load/reset when user is ready
     useEffect(() => {
         if (userData && !isLoading) {
             loadArticles();
         }
     }, [userData, isLoading, loadArticles]);
 
-
-    // Client-side filtering of articles based on searchQuery
+    // Client-side filtering
     useEffect(() => {
-        // Only filter if a search query exists or if a search has been performed
+        // If no search yet and no query, no results section
         if (!hasSearched && !searchQuery.trim()) {
-            setSearchResults([]); // No search performed or query, so no search results
+            setSearchResults([]);
             return;
         }
 
-        const query = searchQuery.trim();
-        if (!query) {
-            setSearchResults([]); // Clear results if query is empty after search was initiated
+        const q = searchQuery.trim();
+        if (!q) {
+            setSearchResults([]);
             return;
         }
 
-        const filtered = articles.filter(article =>
-            articleContainsKeyword(article, query)
-        );
-
-        // Sort by dateReceived (newest first)
-        filtered.sort((a, b) => b.dateReceived - a.dateReceived);
+        const filtered = articles
+            .filter(a => articleContainsKeyword(a, q))
+            .sort((a, b) => b.dateReceived - a.dateReceived);
 
         setSearchResults(filtered);
 
-        // --- Logic from NotificationPage to load more if current results are empty ---
-        // If after filtering, no articles are found for the current query,
-        // and we are not currently loading more articles,
-        // and there might be more general articles to fetch, then load more.
+        // If nothing matched and we might have more, pull more
         if (filtered.length === 0 && !isLoadingArticles && hasMoreRef.current) {
-            loadArticles(); // Trigger loading of more general articles
+            loadArticles();
         }
-    }, [articles, searchQuery, isLoadingArticles, hasMore, hasSearched, loadArticles]);
+    }, [articles, searchQuery, hasSearched, isLoadingArticles, loadArticles]);
 
-
-    // Intersection Observer for infinite scroll (on the general articles)
+    // Infinite scroll sentinel
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
-        if (isLoadingArticles) return; // Don't observe if already loading
+        if (isLoadingArticles) return;
 
         if (observer.current) observer.current.disconnect();
 
         observer.current = new IntersectionObserver(entries => {
-            // Trigger load when the observer target is visible and there's more general articles to fetch
             if (entries[0].isIntersecting && hasMoreRef.current) {
                 loadArticles();
             }
@@ -135,28 +134,39 @@ const SearchPage = () => {
         if (node) observer.current.observe(node);
     }, [isLoadingArticles, loadArticles]);
 
-
-    // Handle the actual search initiation (sets hasSearched and triggers filtering via useEffect)
+    // Handlers
     const handleSearch = () => {
-        if (!searchQuery.trim()) return;
+        const q = searchQuery.trim();
+        if (!q) return;
 
-        setHasSearched(true); // Indicate that a search has been performed
-        // The useEffect above will handle filtering based on the updated searchQuery
+        setHasSearched(true);
+        trackEvent('search', {search_term: q});
 
-        // Track search event
-        trackEvent('search', {search_term: searchQuery});
+        // Reflect in URL
+        setSearchParams({q}, {replace: true});
     };
 
     const clearSearch = () => {
         setSearchQuery('');
         setSearchResults([]);
         setHasSearched(false);
-        setArticles([]); // Clear all fetched articles
-        setLastDateReceived(null); // Reset pagination for general articles
-        setHasMore(true); // Assume more articles available
-        setIsLoadingArticles(true); // Reset loading state for general articles
-    };
 
+        // Reset pagination and list
+        setArticles([]);
+        setLastDateReceived(null);
+        setHasMore(true);
+        setIsLoadingArticles(true);
+
+        // Remove ?q from URL
+        setSearchParams((prev) => {
+            const sp = new URLSearchParams(prev);
+            sp.delete('q');
+            return sp;
+        }, {replace: true});
+
+        // Start loading baseline again
+        loadArticles();
+    };
 
     if (isLoading) {
         return <SplashScreen/>;
@@ -180,7 +190,6 @@ const SearchPage = () => {
                 <meta name="twitter:description"
                       content="Find breaking news and explore trending topics across the globe."/>
             </Helmet>
-
 
             <div className="max-w-4xl mx-auto">
                 <h1 className="text-2xl font-bold mb-6">Search News</h1>
@@ -209,7 +218,7 @@ const SearchPage = () => {
                             )}
                         </div>
                         <Button onClick={handleSearch} disabled={!searchQuery.trim()}>
-                            {isLoadingArticles ? 'Loading...' : 'Search'} {/* Show loading if general articles are being fetched */}
+                            {isLoadingArticles ? 'Loading...' : 'Search'}
                         </Button>
                     </div>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
@@ -217,15 +226,14 @@ const SearchPage = () => {
                     </p>
                 </div>
 
-                {hasSearched && (
+                {hasSearched ? (
                     <div className="space-y-6">
                         <h2 className="text-lg font-semibold">
                             {searchResults.length} {searchResults.length === 1 ? 'result' : 'results'} for
                             "{searchQuery}"
                         </h2>
 
-                        {/* Display search results or no results message */}
-                        {searchResults.length === 0 && !isLoadingArticles && !hasMore ? ( // No search results, and no more general articles to load
+                        {searchResults.length === 0 && !isLoadingArticles && !hasMore ? (
                             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
                                 <h3 className="text-xl font-medium mb-2">No results found</h3>
                                 <p className="text-gray-600 dark:text-gray-400">
@@ -238,39 +246,38 @@ const SearchPage = () => {
                                     <div key={`${article.source}-${article.id}`}>
                                         <NewsCard
                                             article={article}
-                                            sourceInfo={userData.sources[article.source]}
+                                            sourceInfo={userData!.sources[article.source]}
                                             variant="compact"
                                             highlightKeyword={searchQuery}
                                         />
                                     </div>
                                 ))}
-                                {/* Intersection Observer target for infinite scroll */}
-                                {/* Show spinner if still loading general articles AND there might be more general articles */}
+
+                                {/* spinner while loading more general articles */}
                                 {isLoadingArticles && hasMore && (
                                     <div className="h-4 w-full flex justify-center items-center py-4">
                                         <RefreshCw className="animate-spin text-gray-400" size={24}/>
                                     </div>
                                 )}
-                                {/* Reference the last displayed article for the observer */}
+
+                                {/* sentinel for infinite scroll */}
                                 <div ref={lastArticleRef} className="h-4 w-full"></div>
 
-                                {!hasMore && searchResults.length > 0 && ( // Display "end of results" only if results exist and no more general articles
+                                {!hasMore && searchResults.length > 0 && (
                                     <div className="text-center py-4 text-gray-500 dark:text-gray-400">
                                         You've reached the end of the search results
                                     </div>
                                 )}
                             </div>
                         )}
-                        {/* Show initial loading spinner when a search is active and no results have loaded yet */}
+
                         {isLoadingArticles && searchResults.length === 0 && hasMore && (
                             <div className="flex justify-center py-4">
                                 <RefreshCw className="animate-spin text-gray-400" size={24}/>
                             </div>
                         )}
                     </div>
-                )}
-
-                {!hasSearched && (
+                ) : (
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
                         <h3 className="text-xl font-medium mb-2">Start searching</h3>
                         <p className="text-gray-600 dark:text-gray-400">

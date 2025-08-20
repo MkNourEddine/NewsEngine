@@ -21,6 +21,8 @@ import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
 import {Helmet, HelmetProvider} from "react-helmet-async";
 import SubscriptionPage from "@/pages/SubscriptionPage.tsx";
 import HeadHardReset from "@/components/HeadHardReset.tsx";
+import {Provider} from "react-redux";
+import {store} from "@/store.ts";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -90,20 +92,22 @@ const App = () => {
     }, []);
 
     return (
-        <QueryClientProvider client={queryClient}>
-            <AuthProvider>
-                <TooltipProvider>
-                    <Toaster/>
-                    <Sonner/>
-                    <HelmetProvider>
-                        <BrowserRouter>
-                            <HeadHardReset/>
-                            <AppRoutes/>
-                        </BrowserRouter>
-                    </HelmetProvider>
-                </TooltipProvider>
-            </AuthProvider>
-        </QueryClientProvider>
+        <Provider store={store}>
+            <QueryClientProvider client={queryClient}>
+                <AuthProvider>
+                    <TooltipProvider>
+                        <Toaster/>
+                        <Sonner/>
+                        <HelmetProvider>
+                            <BrowserRouter>
+                                <HeadHardReset/>
+                                <AppRoutes/>
+                            </BrowserRouter>
+                        </HelmetProvider>
+                    </TooltipProvider>
+                </AuthProvider>
+            </QueryClientProvider>
+        </Provider>
     );
 };
 

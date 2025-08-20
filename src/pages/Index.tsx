@@ -6,12 +6,17 @@ import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {RefreshCw, AlertTriangle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
+import {useDispatch} from 'react-redux';
+import type {AppDispatch} from '@/store';
 import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import Article from "@/types/Article.ts";
 
 const Index = () => {
     const {userData, isLoading, preferences} = useAuth();
 
-    const [articles, setArticles] = useState([]);
+    const dispatch = useDispatch<AppDispatch>();
+
+    const [articles, setArticles] = useState<Article[]>([]);
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [hasMore, setHasMore] = useState(true);
@@ -30,12 +35,12 @@ const Index = () => {
     }, [hasMore]);
 
     const sourcesKey = useMemo(() => {
-        const sources = userData?.sources
-        if (!sources || Object.keys(sources).length === 0) return null
-        return JSON.stringify(Object.keys(sources).sort())
-    }, [userData?.sources])
+        const sources = userData?.sources;
+        if (!sources || Object.keys(sources).length === 0) return null;
+        return JSON.stringify(Object.keys(sources).sort());
+    }, [userData?.sources]);
 
-    const fetchedKeyRef = useRef<string | null>(null)
+    const fetchedKeyRef = useRef<string | null>(null);
 
     const loadArticles = useCallback(async () => {
 
@@ -52,22 +57,25 @@ const Index = () => {
         try {
             const sourceIds = Object.keys(userData.sources);
 
-            const result = await fetchArticles(sourceIds, lastDateReceivedRef.current);
+            // ⬇️ call the thunk; it will keep paging until it finds >=1 article or reaches the end
+            const result = await dispatch(
+                fetchArticles({sourceIds, lastDateReceived: lastDateReceivedRef.current ?? null})
+            ).unwrap();
 
-            if (result.articles.length === 0) {
-                setHasMore(false);
-            } else {
+            if (result.articles.length > 0) {
                 setArticles(prev => [...prev, ...result.articles]);
                 setLastDateReceived(result.lastDateReceived);
             }
 
+            // rely on reachedEnd from the thunk
+            setHasMore(!result.reachedEnd);
             setIsLoadingArticles(false);
         } catch (e) {
             console.error('Error loading articles:', e);
             setError('Failed to load articles. Please try again later.');
             setIsLoadingArticles(false);
         }
-    }, [userData]);
+    }, [dispatch, userData]);
 
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
         if (isLoadingArticles) return;
@@ -84,34 +92,33 @@ const Index = () => {
     }, [isLoadingArticles, loadArticles]);
 
     useEffect(() => {
-        if (isLoading) return
+        if (isLoading) return;
 
         if (!sourcesKey) {
-            setArticles([])
-            setLastDateReceived(null)
-            return
+            setArticles([]);
+            setLastDateReceived(null);
+            return;
         }
 
-        if (fetchedKeyRef.current === sourcesKey) return
+        if (fetchedKeyRef.current === sourcesKey) return;
 
-        fetchedKeyRef.current = sourcesKey
+        fetchedKeyRef.current = sourcesKey;
 
-        setArticles([])
-        setLastDateReceived(null)
+        setArticles([]);
+        setLastDateReceived(null);
 
-        loadArticles()
-    }, [isLoading, sourcesKey]) // note: intentionally NOT depending on loadArticles
+        loadArticles();
+    }, [isLoading, sourcesKey]); // intentionally NOT depending on loadArticles
 
-    useEffect(() => () => observer.current?.disconnect(), [])
+    useEffect(() => () => observer.current?.disconnect(), []);
 
-    // Function to render articles with ads
+    // Function to render articles with ads (unchanged)
     const renderArticlesWithAds = () => {
-        const items = []
-        const adInterval = 6 // Show ad every 6 articles
+        const items: React.ReactNode[] = [];
+        const adInterval = 6;
 
         articles.forEach((article, index) => {
-            // Add article
-            const isLastArticle = articles.length === index + 1
+            const isLastArticle = articles.length === index + 1;
             const articleElement = (
                 <div key={`article-${article.source}-${article.id}`} className="relative">
                     {preferences.cardStyle === "masonry" && (
@@ -122,20 +129,20 @@ const Index = () => {
                     )}
                     <NewsCard
                         article={article}
-                        sourceInfo={userData.sources[article.source]}
+                        sourceInfo={userData!.sources[article.source]}
                         variant={preferences.cardStyle === "list" ? "compact" : "standard"}
                     />
                 </div>
-            )
+            );
 
             if (isLastArticle) {
                 items.push(
                     <div key={`last-article-${index}`} ref={lastArticleRef}>
                         {articleElement}
-                    </div>,
-                )
+                    </div>
+                );
             } else {
-                items.push(articleElement)
+                items.push(articleElement);
             }
             /*
                         // Add ad after every adInterval articles (but not after the last article)
@@ -147,10 +154,10 @@ const Index = () => {
                                 </div>,
                             )
                         }*/
-        })
+        });
 
-        return items
-    }
+        return items;
+    };
 
     if (isLoading) {
         return <SplashScreen/>;

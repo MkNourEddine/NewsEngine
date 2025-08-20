@@ -11,6 +11,8 @@ import {Helmet} from "react-helmet-async";
 import {fetchArticles} from "@/lib/repos/articleRepo.ts";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation} from "react-router-dom";
+import {useDispatch} from "react-redux";
+import type {AppDispatch} from "@/store";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -19,6 +21,8 @@ const NotificationPage = () => {
     const canonical = `${appUrl}${pathname}`;
 
     const {userData, isLoading} = useAuth();
+    const dispatch = useDispatch<AppDispatch>();
+
     const [articles, setArticles] = useState<any[]>([]);
     const [filteredArticles, setFilteredArticles] = useState<Record<string, any[]>>({});
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
@@ -30,6 +34,14 @@ const NotificationPage = () => {
     const hasMoreRef = useRef(hasMore);
 
     const observer = useRef<IntersectionObserver | null>(null);
+
+    // keep refs in sync
+    useEffect(() => {
+        lastDateReceivedRef.current = lastDateReceived;
+    }, [lastDateReceived]);
+    useEffect(() => {
+        hasMoreRef.current = hasMore;
+    }, [hasMore]);
 
     const loadArticles = useCallback(async () => {
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
@@ -43,20 +55,24 @@ const NotificationPage = () => {
 
         try {
             const sourceIds = Object.keys(userData.sources);
-            const result = await fetchArticles(sourceIds, lastDateReceivedRef.current);
 
-            if (result.articles.length === 0) {
-                setHasMore(false);
-            } else {
-                setArticles(prev => [...prev, ...result.articles]);
-                setLastDateReceived(result.lastDateReceived);
+            // The thunk keeps paging internally until it finds ≥1 article or reaches the end.
+            const res = await dispatch(
+                fetchArticles({sourceIds, lastDateReceived: lastDateReceivedRef.current ?? null})
+            ).unwrap();
+
+            if (res.articles.length > 0) {
+                setArticles(prev => [...prev, ...res.articles]);
+                setLastDateReceived(res.lastDateReceived);
             }
+
+            setHasMore(!res.reachedEnd);
             setIsLoadingArticles(false);
         } catch (e) {
             setError('Failed to load articles. Please try again later.');
             setIsLoadingArticles(false);
         }
-    }, [userData]); // userData is a dependency for loadArticles
+    }, [dispatch, userData]);
 
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
         if (isLoadingArticles) return;
@@ -70,91 +86,71 @@ const NotificationPage = () => {
         });
 
         if (node) observer.current.observe(node);
-    }, [isLoadingArticles, loadArticles]); // isLoadingArticles and loadArticles are dependencies for lastArticleRef
+    }, [isLoadingArticles, loadArticles]);
 
-    useEffect(() => {
-        lastDateReceivedRef.current = lastDateReceived;
-    }, [lastDateReceived]); // Updates lastDateReceivedRef when lastDateReceived changes
-
-    useEffect(() => {
-        hasMoreRef.current = hasMore;
-    }, [hasMore]); // Updates hasMoreRef when hasMore changes
-
-    // Fetch articles when userData changes
+    // initial fetch once user is ready
     useEffect(() => {
         if (userData && !isLoading) {
             loadArticles();
         }
-    }, [userData, isLoading, loadArticles]); // userData, isLoading, and loadArticles are dependencies
+    }, [userData, isLoading, loadArticles]);
 
-    // Filter articles by keywords when articles or userData changes
+    // Filter by keywords; if current tab has nothing, try to load more (until end)
     useEffect(() => {
-        // If no keywords are set for the user, or no articles have been fetched yet,
-        // and we are not currently loading articles, and there might be more to fetch,
-        // and the user actually has keywords defined, try to load more.
-        if (!userData?.keywords || !articles.length) { // Checks for keywords and articles
-            if (!isLoadingArticles && hasMoreRef.current && userData?.keywords && Object.keys(userData.keywords).length > 0) { // Conditions to recall loadArticles
-                loadArticles(); // Recalls loadArticles
+        if (!userData?.keywords || !articles.length) {
+            if (!isLoadingArticles && hasMoreRef.current && userData?.keywords && Object.keys(userData.keywords).length > 0) {
+                loadArticles();
             }
             return;
         }
 
-        const keywordFilters: Record<string, any[]> = {all: []}; // Initializes keywordFilters
+        const keywordFilters: Record<string, any[]> = {all: []};
 
-        // For each keyword, filter articles that contain it
         Object.entries(userData.keywords).forEach(([keywordId, keywordData]: [string, any]) => {
-            const matchingArticles = articles.filter(article =>
+            const matches = articles.filter(article =>
                 articleContainsKeyword(article, keywordData.keyword)
             );
-
-            keywordFilters[keywordId] = matchingArticles;
-            keywordFilters.all = [...keywordFilters.all, ...matchingArticles];
+            keywordFilters[keywordId] = matches;
+            keywordFilters.all = [...keywordFilters.all, ...matches];
         });
 
-        // Remove duplicates from 'all' category
+        // dedupe 'all'
         keywordFilters.all = Array.from(new Map(
-            keywordFilters.all.map(article => [`${article.source}-${article.id}`, article])
+            keywordFilters.all.map(a => [`${a.source}-${a.id}`, a])
         ).values());
 
-        // Sort by dateReceived
-        Object.keys(keywordFilters).forEach(key => {
-            keywordFilters[key].sort((a, b) => b.dateReceived - a.dateReceived);
+        // sort by newest
+        Object.keys(keywordFilters).forEach(k => {
+            keywordFilters[k].sort((a, b) => b.dateReceived - a.dateReceived);
         });
 
-        setFilteredArticles(keywordFilters); // Sets the filtered articles state
+        setFilteredArticles(keywordFilters);
 
-        // After filtering, if the currently active tab has no articles
-        // and we are not currently loading articles from the database
-        // and there's a possibility of more articles (hasMoreRef.current is true),
-        // then trigger another load.
-        const currentDisplayArticles = activeKeyword === "all" ? keywordFilters.all : keywordFilters[activeKeyword]
-
-        if (currentDisplayArticles.length === 0 && !isLoadingArticles && hasMoreRef.current) {
-            loadArticles()
+        const current = activeKeyword === "all" ? keywordFilters.all : keywordFilters[activeKeyword];
+        if ((current?.length ?? 0) === 0 && !isLoadingArticles && hasMoreRef.current) {
+            loadArticles();
         }
-    }, [articles, userData?.keywords, isLoadingArticles, hasMore, activeKeyword, loadArticles])
+    }, [articles, userData?.keywords, isLoadingArticles, hasMore, activeKeyword, loadArticles]);
 
-    // Function to render articles with ads
+    // Render helpers (unchanged, minus ads)
     const renderArticlesWithAds = (articlesToRender: any[]) => {
-        const items = []
+        const items: React.ReactNode[] = [];
         const adInterval = 5 // Show ad every 5 articles for notifications (slightly more frequent)
 
         articlesToRender.forEach((article, index) => {
-            const isLastArticle = articlesToRender.length === index + 1
+            const isLastArticle = articlesToRender.length === index + 1;
 
-            // Create the article element
             const articleElement = (
                 <div key={`article-${article.source}-${article.id}`}>
                     {activeKeyword !== "all" ? (
                         <NewsCard
                             article={article}
-                            sourceInfo={userData.sources[article.source]}
+                            sourceInfo={userData!.sources[article.source]}
                             variant="compact"
                             highlightKeyword={userData?.keywords[activeKeyword]?.keyword}
                         />
                     ) : (
                         <div>
-                            {/* Find which keyword(s) matched this article */}
                             <div className="mb-1 px-3 text-sm">
                                 <span className="font-medium">Matched keywords: </span>
                                 {Object.entries(userData?.keywords || {})
@@ -168,50 +164,48 @@ const NotificationPage = () => {
                                         </span>
                                     ))}
                             </div>
-                            <NewsCard article={article} sourceInfo={userData.sources[article.source]} variant="compact"/>
+                            <NewsCard article={article}
+                                      sourceInfo={userData!.sources[article.source]}
+                                      variant="compact"/>
                         </div>
                     )}
                 </div>
-            )
+            );
 
-            // Add the article (with ref if it's the last one)
             if (isLastArticle) {
                 items.push(
                     <div key={`last-article-${index}`} ref={lastArticleRef}>
                         {articleElement}
-                    </div>,
-                )
+                    </div>
+                );
             } else {
-                items.push(articleElement)
+                items.push(articleElement);
             }
-/*
-            // Add ad after every adInterval articles (but not after the last article)
-            if ((index + 1) % adInterval === 0 && index < articlesToRender.length - 1) {
-                items.push(
-                    <div key={`ad-${index}`} className="w-full my-4">
-                        <InFeedAdList/>
-                    </div>,
-                )
-            }*/
-        })
+            /*
+                        // Add ad after every adInterval articles (but not after the last article)
+                        if ((index + 1) % adInterval === 0 && index < articlesToRender.length - 1) {
+                            items.push(
+                                <div key={`ad-${index}`} className="w-full my-4">
+                                    <InFeedAdList/>
+                                </div>,
+                            )
+                        }*/
+        });
 
-        return items
-    }
-
+        return items;
+    };
 
     if (isLoading) {
         return <SplashScreen/>;
     }
 
-    // Check if user has keywords
     const hasKeywords = userData?.keywords && Object.keys(userData.keywords).length > 0;
     const displayArticles = activeKeyword === 'all'
-        ? filteredArticles.all || []
-        : filteredArticles[activeKeyword] || [];
+        ? (filteredArticles.all || [])
+        : (filteredArticles[activeKeyword] || []);
 
     return (
         <Layout>
-
             <Helmet>
                 <title>Notifications | News Engine</title>
 
@@ -229,8 +223,7 @@ const NotificationPage = () => {
             <div className="space-y-6">
                 <div className="flex justify-between items-center">
                     <h1 className="text-2xl font-bold flex items-center">
-                        <Bell className="mr-2" size={20}/>
-                        Notifications
+                        <Bell className="mr-2" size={20}/> Notifications
                     </h1>
                     {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
                 </div>
@@ -250,31 +243,24 @@ const NotificationPage = () => {
                             You don't have any keywords set up. Add keywords to receive notifications about specific
                             topics.
                         </p>
-                        <Button asChild>
-                            <a href="/settings">Add Keywords</a>
-                        </Button>
+                        <Button asChild><a href="/settings">Add Keywords</a></Button>
                     </div>
                 ) : (
                     <>
-                        <Tabs defaultValue="all" value={activeKeyword}
-                              onValueChange={(value) => setActiveKeyword(value)}>
+                        <Tabs defaultValue="all" value={activeKeyword} onValueChange={(v) => setActiveKeyword(v)}>
                             <TabsList className="mb-4 w-full overflow-x-auto flex-nowrap">
                                 <TabsTrigger value="all">All Notifications</TabsTrigger>
                                 {userData?.keywords && Object.entries(userData.keywords).map(([id, data]: [string, any]) => (
-                                    <TabsTrigger key={id} value={id}>
-                                        {data.keyword}
-                                    </TabsTrigger>
+                                    <TabsTrigger key={id} value={id}>{data.keyword}</TabsTrigger>
                                 ))}
                             </TabsList>
 
                             <TabsContent value={activeKeyword}>
-                                {displayArticles.length === 0 && hasMore ? ( // Shows loading message if no articles but more can be fetched
+                                {displayArticles.length === 0 && hasMore ? (
                                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 text-center">
-                                        <p className="text-gray-600 dark:text-gray-400">
-                                            Loading more articles...
-                                        </p>
+                                        <p className="text-gray-600 dark:text-gray-400">Loading more articles...</p>
                                     </div>
-                                ) : displayArticles.length === 0 ? ( // Shows no articles found if no articles and no more can be fetched
+                                ) : displayArticles.length === 0 ? (
                                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 text-center">
                                         <p className="text-gray-600 dark:text-gray-400">
                                             No articles found
