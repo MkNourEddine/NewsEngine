@@ -10,8 +10,14 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {Helmet} from "react-helmet-async";
 import {fetchArticles} from "@/lib/repos/articleRepo.ts";
 import SplashScreen from "@/components/SplashScreen.tsx";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const NotificationPage = () => {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     const {userData, isLoading} = useAuth();
     const [articles, setArticles] = useState<any[]>([]);
     const [filteredArticles, setFilteredArticles] = useState<Record<string, any[]>>({});
@@ -208,6 +214,16 @@ const NotificationPage = () => {
 
             <Helmet>
                 <title>Notifications | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+
+                <meta property="og:title" content="Notifications | News Engine"/>
+                <meta name="twitter:title" content="Notifications | News Engine"/>
+
+                <meta name="description" content="Get the latest alerts and updates on topics you follow."/>
+                <meta property="og:description" content="Get the latest alerts and updates on topics you follow."/>
+                <meta name="twitter:description" content="Get the latest alerts and updates on topics you follow."/>
             </Helmet>
 
             <div className="space-y-6">

@@ -23,8 +23,15 @@ import {
     updateUserKeywordNotification
 } from "@/lib/repos/userRepo.ts";
 import SplashScreen from "@/components/SplashScreen.tsx";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const SettingsPage = () => {
+
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     const {user, userData, isLoading, preferences, updatePreferences} = useAuth();
     const [sources, setSources] = useState<any>({});
     const [isLoadingSources, setIsLoadingSources] = useState(true);
@@ -198,6 +205,18 @@ const SettingsPage = () => {
 
             <Helmet>
                 <title>Settings | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+
+                <meta property="og:title" content="Settings | News Engine"/>
+                <meta name="twitter:title" content="Settings | News Engine"/>
+
+                <meta name="description" content="Manage your preferences, language, and notification settings."/>
+                <meta property="og:description"
+                      content="Manage your preferences, language, and notification settings."/>
+                <meta name="twitter:description"
+                      content="Manage your preferences, language, and notification settings."/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

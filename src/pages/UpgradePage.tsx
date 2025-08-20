@@ -8,8 +8,14 @@ import {useAuth} from "@/contexts/AuthContext.tsx";
 import {getSubscriptionLimits} from "@/lib/subscription.ts";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 export default function UpgradePage() {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     const {user, userData, customerData} = useAuth()
     const [isLoading, setIsLoading] = useState(false)
 
@@ -69,6 +75,12 @@ export default function UpgradePage() {
 
                 <Helmet>
                     <title>Already Premium | News Engine</title>
+
+                    <link rel="canonical" href={canonical}/>
+                    <meta property="og:url" content={canonical}/>
+
+                    <meta property="og:title" content="Already Premium | News Engine"/>
+                    <meta name="twitter:title" content="Already Premium | News Engine"/>
                 </Helmet>
 
                 <div className="min-h-screen">
@@ -111,6 +123,12 @@ export default function UpgradePage() {
 
             <Helmet>
                 <title>Upgrade | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+
+                <meta property="og:title" content="Upgrade | News Engine"/>
+                <meta name="twitter:title" content="Upgrade | News Engine"/>
             </Helmet>
 
             <div className="min-h-screen">

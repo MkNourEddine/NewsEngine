@@ -3,20 +3,28 @@ import React, {useEffect} from "react";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
 
+const appUrl = import.meta.env.VITE_APP_URL;
+
 const NotFound = () => {
-    const location = useLocation();
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
 
     useEffect(() => {
         console.error(
             "404 Error: User attempted to access non-existent route:",
-            location.pathname
+            pathname
         );
-    }, [location.pathname]);
+    }, [pathname]);
 
     return (
         <Layout>
             <Helmet>
                 <title>Page Not Found | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+                <meta property="og:title" content="Page Not Found | News Engine"/>
+                <meta name="twitter:title" content="Page Not Found | News Engine"/>
             </Helmet>
 
             <div className="min-h-screen flex items-center justify-center prose dark:prose-invert">

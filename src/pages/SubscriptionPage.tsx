@@ -7,8 +7,14 @@ import {Crown, ExternalLink, Loader2} from "lucide-react";
 import {Badge} from "@/components/ui/badge.tsx";
 import {Separator} from "@/components/ui/separator.tsx";
 import {Button} from "@/components/ui/button.tsx";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 export default function SubscriptionPage() {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     const {userData, customerData} = useAuth()
     const [isLoading, setIsLoading] = useState(false)
 
@@ -55,6 +61,12 @@ export default function SubscriptionPage() {
             <Layout>
                 <Helmet>
                     <title>Upgrade to Premium | News Engine</title>
+
+                    <link rel="canonical" href={canonical}/>
+                    <meta property="og:url" content={canonical}/>
+
+                    <meta property="og:title" content="Upgrade to Premium | News Engine"/>
+                    <meta name="twitter:title" content="Upgrade to Premium | News Engine"/>
                 </Helmet>
 
                 <div className="min-h-screen">
@@ -95,6 +107,12 @@ export default function SubscriptionPage() {
 
             <Helmet>
                 <title>Subscription | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+
+                <meta property="og:title" content="Subscription | News Engine"/>
+                <meta name="twitter:title" content="Subscription | News Engine"/>
             </Helmet>
 
             <div className="min-h-screen">

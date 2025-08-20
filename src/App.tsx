@@ -2,7 +2,7 @@ import {Toaster} from "@/components/ui/toaster";
 import {Toaster as Sonner} from "@/components/ui/sonner";
 import {TooltipProvider} from "@/components/ui/tooltip";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import {BrowserRouter, Routes, Route} from "react-router-dom";
+import {BrowserRouter, Routes, Route, useLocation} from "react-router-dom";
 import {AuthProvider} from "@/contexts/AuthContext";
 import {useEffect} from "react";
 import Index from "./pages/Index";
@@ -18,8 +18,11 @@ import {trackEvent} from "./lib/firebase";
 import UpgradePage from "@/pages/UpgradePage.tsx";
 import UpgradeCancel from "@/pages/UpgradeCancel.tsx";
 import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
-import {HelmetProvider} from "react-helmet-async";
+import {Helmet, HelmetProvider} from "react-helmet-async";
 import SubscriptionPage from "@/pages/SubscriptionPage.tsx";
+import HeadHardReset from "@/components/HeadHardReset.tsx";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const queryClient = new QueryClient();
 
@@ -28,22 +31,56 @@ const initGA = () => {
 };
 
 const AppRoutes = () => {
+
+    const title = "News Engine - Global News Aggregator";
+    const description =
+        "News Engine is a modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests.";
+    const ogImage = `${appUrl}/cover.png`;
+
     return (
-        <Routes>
-            <Route path="/" element={<Index/>}/>
-            <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
-            <Route path="/notifications" element={<NotificationPage/>}/>
-            <Route path="/settings" element={<SettingsPage/>}/>
-            <Route path="/search" element={<SearchPage/>}/>
-            <Route path="/about" element={<AboutPage/>}/>
-            <Route path="/contact" element={<ContactPage/>}/>
-            <Route path="/privacy" element={<PrivacyPage/>}/>
-            <Route path="/subscription" element={<SubscriptionPage/>}/>
-            <Route path="/upgrade" element={<UpgradePage/>}/>
-            <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
-            <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
-            <Route path="*" element={<NotFound/>}/>
-        </Routes>
+        <>
+            <Helmet prioritizeSeoTags>
+                <title>{title}</title>
+
+                <meta name="description" content={description}/>
+                <meta name="author" content="News Engine"/>
+                <link rel="canonical" href={appUrl}/>
+
+                {/* Open Graph */}
+                <meta property="og:title" content={title}/>
+                <meta property="og:description" content={description}/>
+                <meta property="og:type" content="website"/>
+                <meta property="og:image" content={ogImage}/>
+                <meta property="og:image:width" content="1536"/>
+                <meta property="og:image:height" content="1024"/>
+                <meta property="og:image:alt" content="News Engine — latest global headlines"/>
+                <meta property="og:url" content={appUrl}/>
+                <meta property="og:site_name" content="News Engine"/>
+                <meta property="og:locale" content="en_US"/>
+
+                {/* Twitter */}
+                <meta name="twitter:card" content="summary_large_image"/>
+                <meta name="twitter:title" content={title}/>
+                <meta name="twitter:description" content={description}/>
+                <meta name="twitter:image" content={ogImage}/>
+            </Helmet>
+
+            <Routes>
+                <Route path="/" element={<Index/>}/>
+                <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
+                <Route path="/notifications" element={<NotificationPage/>}/>
+                <Route path="/settings" element={<SettingsPage/>}/>
+                <Route path="/search" element={<SearchPage/>}/>
+                <Route path="/about" element={<AboutPage/>}/>
+                <Route path="/contact" element={<ContactPage/>}/>
+                <Route path="/privacy" element={<PrivacyPage/>}/>
+                <Route path="/subscription" element={<SubscriptionPage/>}/>
+                <Route path="/upgrade" element={<UpgradePage/>}/>
+                <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
+                <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
+                <Route path="*" element={<NotFound/>}/>
+            </Routes>
+        </>
     );
 };
 
@@ -60,6 +97,7 @@ const App = () => {
                     <Sonner/>
                     <HelmetProvider>
                         <BrowserRouter>
+                            <HeadHardReset/>
                             <AppRoutes/>
                         </BrowserRouter>
                     </HelmetProvider>

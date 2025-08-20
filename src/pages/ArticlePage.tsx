@@ -11,6 +11,9 @@ import type Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {Buffer} from "buffer";
 
+const appUrl = import.meta.env.VITE_APP_URL;
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
     const [article, setArticle] = useState<Article | null>(null);
@@ -19,9 +22,6 @@ const ArticlePage = () => {
     const [error, setError] = useState<string | null>(null);
     const [countdown, setCountdown] = useState<number | null>(null);
     const [originalUrl, setOriginalUrl] = useState<string>("");
-
-    const appUrl = import.meta.env.VITE_APP_URL;
-    const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
     function decodeBase64Url(input: string): string {
         // Convert base64url to base64
@@ -124,6 +124,25 @@ const ArticlePage = () => {
             {article && sourceInfo && (
                 <Helmet>
                     <title>{`${article.title} | ${sourceInfo.name} | News Engine`}</title>
+                    <meta name="description" content={`${article.text?.slice(0, 300).trim()}...`}/>
+
+                    {/* OpenGraph (used by Facebook, LinkedIn, etc.) */}
+                    <meta property="og:type" content="article"/>
+                    <meta property="og:title" content={article.title}/>
+                    <meta property="og:description" content={`${article.text?.slice(0, 300).trim()}...`}/>
+                    <meta property="og:image" content={article.thumbnail || sourceInfo.icon}/>
+                    <meta property="og:url"
+                          content={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
+                    <meta property="article:published_time" content={article.datePub}/>
+
+                    {/* Twitter Card */}
+                    <meta name="twitter:card" content="summary_large_image"/>
+                    <meta name="twitter:title" content={article.title}/>
+                    <meta name="twitter:description" content={`${article.text?.slice(0, 300).trim()}...`}/>
+                    <meta name="twitter:image" content={article.thumbnail || sourceInfo.icon}/>
+
+                    {/* Canonical Link (SEO best practice) */}
+                    <link rel="canonical" href={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
 
                     <script type="application/ld+json">
                         {JSON.stringify({

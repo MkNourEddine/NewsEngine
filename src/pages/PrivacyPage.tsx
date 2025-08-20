@@ -1,13 +1,24 @@
 import React from 'react';
 import Layout from '@/components/Layout';
 import {Helmet} from "react-helmet-async";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const PrivacyPage = () => {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     return (
         <Layout>
 
             <Helmet>
                 <title>Privacy Policy | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+                <meta property="og:title" content="Privacy Policy | News Engine"/>
+                <meta name="twitter:title" content="Privacy Policy | News Engine"/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto prose dark:prose-invert">

@@ -9,9 +9,16 @@ import {articleContainsKeyword} from '@/lib/utils';
 import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
 import {fetchArticles} from "@/lib/repos/articleRepo.ts";
-import SplashScreen from "@/components/SplashScreen.tsx"; // Added Skeleton for loading states
+import SplashScreen from "@/components/SplashScreen.tsx";
+import {useLocation} from "react-router-dom"; // Added Skeleton for loading states
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const SearchPage = () => {
+
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     const {userData, isLoading} = useAuth();
     const [searchQuery, setSearchQuery] = useState('');
     const [articles, setArticles] = useState<any[]>([]); // All articles fetched (unfiltered)
@@ -160,6 +167,18 @@ const SearchPage = () => {
 
             <Helmet>
                 <title>Search News | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+
+                <meta property="og:title" content="Search News | News Engine"/>
+                <meta name="twitter:title" content="Search News | News Engine"/>
+
+                <meta name="description" content="Find breaking news and explore trending topics across the globe."/>
+                <meta property="og:description"
+                      content="Find breaking news and explore trending topics across the globe."/>
+                <meta name="twitter:description"
+                      content="Find breaking news and explore trending topics across the globe."/>
             </Helmet>
 
 

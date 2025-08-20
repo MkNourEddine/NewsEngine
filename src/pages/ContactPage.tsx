@@ -2,14 +2,25 @@ import React from 'react';
 import Layout from '@/components/Layout';
 import ContactForm from '@/components/ContactForm';
 import { Mail, MapPin, MessageCircle } from 'lucide-react';
-import {Helmet} from "react-helmet-async"; // Changed Phone to MessageCircle
+import {Helmet} from "react-helmet-async";
+import {useLocation} from "react-router-dom"; // Changed Phone to MessageCircle
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const ContactPage = () => {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     return (
         <Layout>
 
             <Helmet>
                 <title>Contact Us | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+                <meta property="og:title" content="Contact Us | News Engine"/>
+                <meta name="twitter:title" content="Contact Us | News Engine"/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

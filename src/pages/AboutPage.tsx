@@ -2,13 +2,24 @@ import Layout from "@/components/Layout"
 import {Newspaper, Globe, Bell, Search, Clock, Zap, Smartphone, Download, Star} from "lucide-react"
 import {Helmet} from "react-helmet-async";
 import React from "react";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const AboutPage = () => {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
     return (
         <Layout>
 
             <Helmet>
                 <title>About Us | News Engine</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+                <meta property="og:title" content="About Us | News Engine"/>
+                <meta name="twitter:title" content="About Us | News Engine"/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">
