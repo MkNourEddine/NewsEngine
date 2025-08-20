@@ -1,7 +1,15 @@
 import {createAsyncThunk} from "@reduxjs/toolkit";
 import {RootState} from "@/store.ts";
-import {upsertArticle, upsertArticles, articlesSelectors} from "./articlesSlice";
-import {ref, get, query, orderByChild, limitToLast, endBefore, Query} from "firebase/database";
+import {upsertArticles, articlesSelectors} from "./articlesSlice";
+import {
+    ref,
+    get,
+    query,
+    orderByChild,
+    limitToLast,
+    endBefore,
+    Query,
+} from "firebase/database";
 import {ARTICLE, COLLECTIONS} from "@/constants/dbSchema.ts";
 import {database} from "@/lib/firebase.ts";
 import ArticleGlobal from "@/types/ArticleGlobal.ts";
@@ -10,7 +18,7 @@ import Article from "@/types/Article.ts";
 type LoadArgs = {
     sourceIds: string[];
     lastDateReceived?: number | null;
-    limit?: number;
+    limit?: number; // initial page size
 };
 
 export const fetchArticles = createAsyncThunk<
@@ -20,10 +28,15 @@ export const fetchArticles = createAsyncThunk<
 >(
     "articles/fetchArticles",
     async ({sourceIds, lastDateReceived = null, limit = 20}, {getState, dispatch}) => {
+
+        const MAX_PAGE_SIZE = 200;   // cap the growth to avoid huge reads
+        const GROW_FACTOR = 2;       // double page size when we found nothing
+
         const aggregated = new Map<string, Article>();
         let cursor = lastDateReceived;
         let reachedEnd = false;
         let nextCursor: number | null = cursor;
+        let pageSize = Math.max(1, limit);
 
         while (aggregated.size === 0 && !reachedEnd) {
             const q: Query =
@@ -32,12 +45,12 @@ export const fetchArticles = createAsyncThunk<
                         ref(database, COLLECTIONS.ARTICLES_GLOBAL),
                         orderByChild(ARTICLE.DATE_RECEIVED),
                         endBefore(cursor),
-                        limitToLast(limit)
+                        limitToLast(pageSize)
                     )
                     : query(
                         ref(database, COLLECTIONS.ARTICLES_GLOBAL),
                         orderByChild(ARTICLE.DATE_RECEIVED),
-                        limitToLast(limit)
+                        limitToLast(pageSize)
                     );
 
             const snap = await get(q);
@@ -72,40 +85,59 @@ export const fetchArticles = createAsyncThunk<
                 break;
             }
 
-            // Update cursor to page-older
+            // Update cursor to older side of this page
             nextCursor = oldestInPage!;
             cursor = oldestInPage!;
 
-            // Cache-first hydrate
+            // Cache-first hydrate (concurrent for speed)
             const state = getState();
 
-            for (const {id, sourceId, dateReceived} of page) {
-                if (!sourceIds.includes(sourceId)) continue;
-                if (aggregated.has(id)) continue;
+            const toConsider = page.filter((p) => sourceIds.includes(p.sourceId) && !aggregated.has(p.id));
 
+            // First, include cached hits
+            const uncached: Array<ArticleGlobal> = [];
+
+            for (const {id, sourceId, dateReceived} of toConsider) {
                 const cached = articlesSelectors.selectById(state, id);
-
                 if (cached) {
-                    aggregated.set(id, cached);
-                    continue;
+                    aggregated.set(id, cached as Article);
+                } else {
+                    uncached.push({id, sourceId, dateReceived});
                 }
-
-                const fullSnap = await get(ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${id}`));
-
-                const full = (fullSnap.exists() ? fullSnap.val() : {}) as Partial<Article>;
-                const article: Article = {id, sourceId, dateReceived, ...(full as any)};
-                dispatch(upsertArticle(article));
-                aggregated.set(id, article);
             }
 
-            // If still nothing from this page and it wasn't full, we've hit the beginning
-            if (aggregated.size === 0 && count < limit) {
-                reachedEnd = true;
+            if (uncached.length > 0) {
+                const fetched = await Promise.all(
+                    uncached.map(async ({id, sourceId, dateReceived}) => {
+                        const fullSnap = await get(ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${id}`));
+                        const full = (fullSnap.exists() ? fullSnap.val() : {}) as Partial<Article>;
+
+                        return {id, sourceId, dateReceived, ...(full as any)} as Article;
+                    })
+                );
+
+                if (fetched.length > 0) {
+                    // upsert into cache for subsequent iterations
+                    dispatch(upsertArticles(fetched));
+                    for (const a of fetched) aggregated.set(a.id, a);
+                }
+            }
+
+            // If still nothing from this page:
+            // - If page wasn't full, we've reached the beginning.
+            // - Otherwise, grow the page size for the next loop to skip faster.
+            if (aggregated.size === 0) {
+                if (count < pageSize) {
+                    reachedEnd = true;
+                } else {
+                    pageSize = Math.min(pageSize * GROW_FACTOR, MAX_PAGE_SIZE);
+                }
             }
         }
 
         const list = [...aggregated.values()].sort((a, b) => b.dateReceived - a.dateReceived);
 
+        // Keep final cache in sync (no harm if we already upserted per page)
         if (list.length > 0) {
             dispatch(upsertArticles(list));
         }

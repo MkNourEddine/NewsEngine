@@ -9,13 +9,11 @@ const articlesSlice = createSlice({
     name: "articles",
     initialState: articlesAdapter.getInitialState(),
     reducers: {
-        upsertArticle: articlesAdapter.upsertOne,
         upsertArticles: articlesAdapter.upsertMany
     },
 });
 
 export const {
-    upsertArticle,
     upsertArticles
 } = articlesSlice.actions;
 
