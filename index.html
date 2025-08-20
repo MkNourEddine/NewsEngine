@@ -1,27 +1,83 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 
+    <title>News Engine - Global News Aggregator</title>
+    <meta name="description"
+          content="News Engine is a modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+    <meta name="author" content="News Engine"/>
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"/>
+    <link rel="canonical" href="https://newsengine.co/"/>
+
+    <!-- Favicons & PWA -->
     <link rel="icon" type="image/png" href="/logo.png"/>
     <link rel="apple-touch-icon" href="/logo.png"/>
+    <meta name="theme-color" content="#111827"/>
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="News Engine - Global News Aggregator"/>
+    <meta property="og:description"
+          content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:image" content="https://newsengine.co/logo.png"/>
+    <meta property="og:url" content="https://newsengine.co/"/>
+    <meta property="og:site_name" content="News Engine"/>
+    <meta property="og:locale" content="en_US"/>
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content="News Engine - Global News Aggregator"/>
+    <meta name="twitter:description"
+          content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+    <meta name="twitter:image" content="https://newsengine.co/logo.png"/>
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet">
+          rel="stylesheet"/>
 
-    <script
-            async
-            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000"
-            crossOrigin="anonymous"
-    ></script>
+    <!-- Structured Data: Organization + WebSite with SearchAction -->
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Organization",
+                    "name": "News Engine",
+                    "url": "https://newsengine.co/",
+                    "logo": "https://newsengine.co/logo.png"
+                },
+                {
+                    "@type": "WebSite",
+                    "name": "News Engine",
+                    "url": "https://newsengine.co/",
+                    "inLanguage": "en",
+                    "potentialAction": {
+                        "@type": "SearchAction",
+                        "target": "https://newsengine.co/search?q={search_term_string}",
+                        "query-input": "required name=search_term_string"
+                    }
+                }
+            ]
+        }
+    </script>
+
+    <!-- Google AdSense -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000"
+            crossorigin="anonymous"></script>
 </head>
-
 <body>
+
 <div id="root"></div>
+
+<noscript>
+    <p>News Engine works best with JavaScript enabled. Explore the latest headlines across World, Business, Technology,
+        Sports, and more.</p>
+</noscript>
+
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

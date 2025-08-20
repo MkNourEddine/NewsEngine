@@ -160,14 +160,6 @@ const SearchPage = () => {
 
             <Helmet>
                 <title>Search News | News Engine</title>
-                <meta property="og:title" content="Search News | News Engine"/>
-                <meta name="twitter:title" content="Search News | News Engine"/>
-
-                <meta name="description" content="Find breaking news and explore trending topics across the globe."/>
-                <meta property="og:description"
-                      content="Find breaking news and explore trending topics across the globe."/>
-                <meta name="twitter:description"
-                      content="Find breaking news and explore trending topics across the globe."/>
             </Helmet>
 
 

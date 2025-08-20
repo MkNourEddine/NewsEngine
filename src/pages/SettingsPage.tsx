@@ -198,15 +198,6 @@ const SettingsPage = () => {
 
             <Helmet>
                 <title>Settings | News Engine</title>
-
-                <meta property="og:title" content="Settings | News Engine"/>
-                <meta name="twitter:title" content="Settings | News Engine"/>
-
-                <meta name="description" content="Manage your preferences, language, and notification settings."/>
-                <meta property="og:description"
-                      content="Manage your preferences, language, and notification settings."/>
-                <meta name="twitter:description"
-                      content="Manage your preferences, language, and notification settings."/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

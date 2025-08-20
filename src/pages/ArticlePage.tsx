@@ -124,26 +124,6 @@ const ArticlePage = () => {
             {article && sourceInfo && (
                 <Helmet>
                     <title>{`${article.title} | ${sourceInfo.name} | News Engine`}</title>
-                    <meta name="description" content={`${article.text?.slice(0, 300)}...`}/>
-
-                    {/* OpenGraph (used by Facebook, LinkedIn, etc.) */}
-                    <meta property="og:type" content="article"/>
-                    <meta property="og:title" content={article.title}/>
-                    <meta property="og:description" content={`${article.text?.slice(0, 300)}...`}/>
-                    <meta property="og:image" content={article.thumbnail || sourceInfo.icon}/>
-                    <meta property="og:url"
-                          content={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
-                    <meta property="og:site_name" content="News Engine"/>
-                    <meta property="article:published_time" content={article.datePub}/>
-
-                    {/* Twitter Card */}
-                    <meta name="twitter:card" content="summary_large_image"/>
-                    <meta name="twitter:title" content={article.title}/>
-                    <meta name="twitter:description" content={`${article.text?.slice(0, 300)}...`}/>
-                    <meta name="twitter:image" content={article.thumbnail || sourceInfo.icon}/>
-
-                    {/* Canonical Link (SEO best practice) */}
-                    <link rel="canonical" href={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
 
                     <script type="application/ld+json">
                         {JSON.stringify({
@@ -153,7 +133,7 @@ const ArticlePage = () => {
                             "datePublished": article.datePub,
                             "author": {
                                 "@type": "Organization",
-                                "name": sourceInfo.name || "Unknown Source"
+                                "name": sourceInfo.name
                             },
                             "publisher": {
                                 "@type": "Organization",

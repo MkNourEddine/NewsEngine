@@ -38,11 +38,11 @@ export default function SubscriptionPage() {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({session_id}),
-            })
+            });
 
-            if (response.ok) {
-                window.location.href = response.url
-            }
+            const {url} = await response.json();
+
+            window.location.assign(url);
         } catch (error) {
             console.error("Error accessing billing portal:", error)
         } finally {
@@ -55,9 +55,6 @@ export default function SubscriptionPage() {
             <Layout>
                 <Helmet>
                     <title>Upgrade to Premium | News Engine</title>
-
-                    <meta property="og:title" content="Upgrade to Premium | News Engine"/>
-                    <meta name="twitter:title" content="Upgrade to Premium | News Engine"/>
                 </Helmet>
 
                 <div className="min-h-screen">
@@ -98,9 +95,6 @@ export default function SubscriptionPage() {
 
             <Helmet>
                 <title>Subscription | News Engine</title>
-
-                <meta property="og:title" content="Subscription | News Engine"/>
-                <meta name="twitter:title" content="Subscription | News Engine"/>
             </Helmet>
 
             <div className="min-h-screen">

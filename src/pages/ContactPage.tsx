@@ -10,9 +10,6 @@ const ContactPage = () => {
 
             <Helmet>
                 <title>Contact Us | News Engine</title>
-
-                <meta property="og:title" content="Contact Us | News Engine"/>
-                <meta name="twitter:title" content="Contact Us | News Engine"/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

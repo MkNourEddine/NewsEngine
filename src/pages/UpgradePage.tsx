@@ -69,9 +69,6 @@ export default function UpgradePage() {
 
                 <Helmet>
                     <title>Already Premium | News Engine</title>
-
-                    <meta property="og:title" content="Already Premium | News Engine"/>
-                    <meta name="twitter:title" content="Already Premium | News Engine"/>
                 </Helmet>
 
                 <div className="min-h-screen">
@@ -114,9 +111,6 @@ export default function UpgradePage() {
 
             <Helmet>
                 <title>Upgrade | News Engine</title>
-
-                <meta property="og:title" content="Upgrade | News Engine"/>
-                <meta name="twitter:title" content="Upgrade | News Engine"/>
             </Helmet>
 
             <div className="min-h-screen">

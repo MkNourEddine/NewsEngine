@@ -9,9 +9,6 @@ const AboutPage = () => {
 
             <Helmet>
                 <title>About Us | News Engine</title>
-
-                <meta property="og:title" content="About Us | News Engine"/>
-                <meta name="twitter:title" content="About Us | News Engine"/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

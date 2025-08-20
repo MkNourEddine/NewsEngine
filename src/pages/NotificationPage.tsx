@@ -153,7 +153,7 @@ const NotificationPage = () => {
                                 <span className="font-medium">Matched keywords: </span>
                                 {Object.entries(userData?.keywords || {})
                                     .filter(([, data]: [string, any]) => articleContainsKeyword(article, (data as any).keyword))
-                                    .map(([, data]: [string, any], index, arr) => (
+                                    .map(([, data]: [string, any]) => (
                                         <span
                                             key={(data as any).keyword}
                                             className="inline-block bg-blue-100 dark:bg-blue-900 rounded px-2 py-0.5 text-xs mx-1"
@@ -208,12 +208,6 @@ const NotificationPage = () => {
 
             <Helmet>
                 <title>Notifications | News Engine</title>
-                <meta property="og:title" content="Notifications | News Engine"/>
-                <meta name="twitter:title" content="Notifications | News Engine"/>
-
-                <meta name="description" content="Get the latest alerts and updates on topics you follow."/>
-                <meta property="og:description" content="Get the latest alerts and updates on topics you follow."/>
-                <meta name="twitter:description" content="Get the latest alerts and updates on topics you follow."/>
             </Helmet>
 
             <div className="space-y-6">

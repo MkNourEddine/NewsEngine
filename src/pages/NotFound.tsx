@@ -17,9 +17,6 @@ const NotFound = () => {
         <Layout>
             <Helmet>
                 <title>Page Not Found | News Engine</title>
-
-                <meta property="og:title" content="Page Not Found | News Engine"/>
-                <meta name="twitter:title" content="Page Not Found | News Engine"/>
             </Helmet>
 
             <div className="min-h-screen flex items-center justify-center prose dark:prose-invert">

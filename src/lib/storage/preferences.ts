@@ -1,16 +1,12 @@
 export type CardStyle = "grid" | "list" | "masonry";
 
 export interface UserPreferences {
-    language: string;
-    country: string;
     darkMode: boolean;
     fontSize: number;
     cardStyle: CardStyle;
 }
 
 export const DEFAULT_PREFERENCES = (): UserPreferences => ({
-    language: "English",
-    country: "United States",
     darkMode: window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false,
     fontSize: 16,
     cardStyle: "grid",

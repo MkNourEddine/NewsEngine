@@ -8,9 +8,6 @@ const PrivacyPage = () => {
 
             <Helmet>
                 <title>Privacy Policy | News Engine</title>
-
-                <meta property="og:title" content="Privacy Policy | News Engine"/>
-                <meta name="twitter:title" content="Privacy Policy | News Engine"/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto prose dark:prose-invert">

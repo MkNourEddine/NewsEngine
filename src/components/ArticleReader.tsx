@@ -19,6 +19,9 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const {preferences} = useAuth();
     const [fontSize, setFontSize] = useState(preferences.fontSize);
 
+    const appUrl = import.meta.env.VITE_APP_URL;
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
     // Format the date
     const formattedDate =
         article.datePub && article.datePub !== "0001-01-01T00:00:00+00:00" ? formatDate(article.datePub) : article.date;
@@ -45,12 +48,14 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
             url: window.location.href,
         };
 
+        shareData.url = shareData.url.replace(appUrl, backendUrl);
+
         try {
             if (navigator.share) {
                 await navigator.share(shareData);
             } else {
                 // Fallback to copying the URL
-                await navigator.clipboard.writeText(window.location.href);
+                await navigator.clipboard.writeText(shareData.url);
                 toast({
                     title: "Link Copied!",
                     description: "Article link copied to clipboard",

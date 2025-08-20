@@ -18,10 +18,8 @@ import {trackEvent} from "./lib/firebase";
 import UpgradePage from "@/pages/UpgradePage.tsx";
 import UpgradeCancel from "@/pages/UpgradeCancel.tsx";
 import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
-import {Helmet, HelmetProvider} from "react-helmet-async";
+import {HelmetProvider} from "react-helmet-async";
 import SubscriptionPage from "@/pages/SubscriptionPage.tsx";
-
-const appUrl = import.meta.env.VITE_APP_URL;
 
 const queryClient = new QueryClient();
 
@@ -31,46 +29,21 @@ const initGA = () => {
 
 const AppRoutes = () => {
     return (
-        <>
-            <Helmet>
-                <title>News Engine - Global News Aggregator</title>
-                <meta name="description"
-                      content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
-                <meta name="author" content="News Engine"/>
-
-                {/* Open Graph (Facebook, LinkedIn) */}
-                <meta property="og:title" content="News Engine - Global News Aggregator"/>
-                <meta property="og:description"
-                      content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
-                <meta property="og:type" content="website"/>
-                <meta property="og:image" content={`${appUrl}/logo.png`}/>
-                <meta property="og:url" content={appUrl}/>
-                <meta property="og:site_name" content="News Engine"/>
-
-                {/* Twitter */}
-                <meta name="twitter:card" content="summary_large_image"/>
-                <meta name="twitter:title" content="News Engine - Global News Aggregator"/>
-                <meta name="twitter:description"
-                      content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
-                <meta name="twitter:image" content={`${appUrl}/logo.png`}/>
-            </Helmet>
-
-            <Routes>
-                <Route path="/" element={<Index/>}/>
-                <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
-                <Route path="/notifications" element={<NotificationPage/>}/>
-                <Route path="/settings" element={<SettingsPage/>}/>
-                <Route path="/search" element={<SearchPage/>}/>
-                <Route path="/about" element={<AboutPage/>}/>
-                <Route path="/contact" element={<ContactPage/>}/>
-                <Route path="/privacy" element={<PrivacyPage/>}/>
-                <Route path="/subscription" element={<SubscriptionPage/>}/>
-                <Route path="/upgrade" element={<UpgradePage/>}/>
-                <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
-                <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
-                <Route path="*" element={<NotFound/>}/>
-            </Routes>
-        </>
+        <Routes>
+            <Route path="/" element={<Index/>}/>
+            <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
+            <Route path="/notifications" element={<NotificationPage/>}/>
+            <Route path="/settings" element={<SettingsPage/>}/>
+            <Route path="/search" element={<SearchPage/>}/>
+            <Route path="/about" element={<AboutPage/>}/>
+            <Route path="/contact" element={<ContactPage/>}/>
+            <Route path="/privacy" element={<PrivacyPage/>}/>
+            <Route path="/subscription" element={<SubscriptionPage/>}/>
+            <Route path="/upgrade" element={<UpgradePage/>}/>
+            <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
+            <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
+            <Route path="*" element={<NotFound/>}/>
+        </Routes>
     );
 };
 

@@ -105,7 +105,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                             </Link>
                         ))}
 
-                        {customerData?.subscription?.status === "active" ? (
+                        {/*customerData?.subscription?.status === "active" ? (
                             <Link to="/subscription" className="px-3 py-2 rounded-md flex items-center">
                                 <Button
                                     variant={isSubscriptionPage ? 'outline' : 'default'}
@@ -127,7 +127,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                     <span className="ml-2 text-news-yellow">Upgrade</span>
                                 </Button>
                             </Link>
-                        )}
+                        )*/}
 
                     </nav>
 
@@ -237,15 +237,6 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     <X size={18}/>
                                                 </Button>
                                             </div>
-                                            <div className="flex items-center gap-2 px-1">
-                                                <UserCircle size={40} className="text-gray-400"/>
-                                                <div>
-                                                    <p className="font-medium">News Reader</p>
-                                                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                        {preferences.language} · {preferences.country}
-                                                    </p>
-                                                </div>
-                                            </div>
                                         </div>
                                         <nav className="flex-grow py-4">
                                             <ul className="space-y-1">
@@ -266,7 +257,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     </li>
                                                 ))}
 
-                                                {customerData?.subscription?.status === "active" ? (
+                                                {/*customerData?.subscription?.status === "active" ? (
                                                     <li>
                                                         <Link to="/subscription"
                                                               className="flex items-center px-4 py-3 rounded-md"
@@ -299,7 +290,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                             </Button>
                                                         </Link>
                                                     </li>
-                                                )}
+                                                )*/}
 
                                             </ul>
                                         </nav>
