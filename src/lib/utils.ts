@@ -118,34 +118,6 @@ export function articleContainsKeyword(article: Article, keyword: string): boole
     return false;
 }
 
-// Filter articles by keywords
-export function filterArticlesByKeywords(articles: any[], keywords: string[]): any[] {
-    if (!keywords.length) return articles;
-
-    return articles.filter(article => {
-        return keywords.some(keyword => articleContainsKeyword(article, keyword));
-    });
-}
-
-// Local storage helpers
-export const setLocalStorage = (key: string, value: any) => {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-        console.error(`Error setting localStorage key "${key}":`, error);
-    }
-};
-
-export const getLocalStorage = (key: string, defaultValue: any = null) => {
-    try {
-        const item = localStorage.getItem(key);
-        return item ? JSON.parse(item) : defaultValue;
-    } catch (error) {
-        console.error(`Error getting localStorage key "${key}":`, error);
-        return defaultValue;
-    }
-};
-
 // Generate a hex color with specific opacity
 export function hexToRgba(hex: string, opacity: number = 1): string {
     // Remove the hash if it exists

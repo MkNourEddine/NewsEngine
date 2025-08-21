@@ -39,8 +39,6 @@ export const trackEvent = (eventName: string, params?: object) => {
 };
 
 export {
-    app,
-    analytics,
     database,
     auth
 };

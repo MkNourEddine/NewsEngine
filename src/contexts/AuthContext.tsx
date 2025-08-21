@@ -6,6 +6,8 @@ import {onAuth, signInAnon, linkWithGoogleAccount, signOutUser} from "@/lib/repo
 import {createUserData, fetchUserData, subscribeToUserData, initializeUserProfile} from "@/lib/repos/userRepo";
 import {fetchCustomerData} from "@/lib/repos/customerRepo";
 import {getPrefs, setPrefs, type UserPreferences} from "@/lib/storage/preferences";
+import {trackEvent} from "@/lib/firebase.ts";
+import {browserName, deviceType} from "react-device-detect";
 
 interface AuthContextType {
     user: FirebaseUser | null;
@@ -55,6 +57,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
                     const userCreated = await fetchUserData(fbUser.uid);
 
                     setUserData(userCreated);
+
+                    trackEvent('create_user', {
+                        language: navigator.language,
+                        deviceType,
+                        browserName
+                    });
                 } else {
                     setUserData(u);
                 }

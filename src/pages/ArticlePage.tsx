@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {useParams} from 'react-router-dom';
 import {get, ref} from 'firebase/database';
-import {database} from '@/lib/firebase';
+import {database, trackEvent} from '@/lib/firebase';
 import Layout from '@/components/Layout';
 import ArticleReader from '@/components/ArticleReader';
 import {Skeleton} from '@/components/ui/skeleton';
@@ -57,6 +57,13 @@ const ArticlePage = () => {
                     setError("Article not found");
                     setCountdown(5);
                     setIsLoading(false);
+
+                    trackEvent('article_redirected', {
+                        source: sourceId,
+                        title: decodedUrl,
+                        page_location: window.location.href
+                    });
+
                     return;
                 }
 
@@ -67,11 +74,22 @@ const ArticlePage = () => {
                 const sourceRef = ref(database, `sources/${sourceId}`);
                 const sourceSnapshot = await get(sourceRef);
 
-                if (sourceSnapshot.exists()) {
-                    setSourceInfo(sourceSnapshot.val());
+                if (!sourceSnapshot.exists()) {
+                    setIsLoading(false);
+                    return;
                 }
 
+                const sourceData = sourceSnapshot.val();
+                setSourceInfo(sourceData);
+
                 setIsLoading(false);
+
+                trackEvent('article_read', {
+                    source: sourceData.name,
+                    title: articleData.title,
+                    language: sourceData.lang,
+                    page_location: window.location.href
+                });
             } catch (error) {
                 console.error('Error fetching article:', error);
                 setError('Failed to load article. Please try again later.');
@@ -108,28 +126,17 @@ const ArticlePage = () => {
         }
     }
 
-    useEffect(() => {
-        if (window.gtag && article && sourceInfo) {
-            window.gtag('event', 'article_read', {
-                source: sourceInfo.name,
-                title: article.title,
-                language: sourceInfo.lang,
-                page_location: window.location.href
-            });
-        }
-    }, [article, sourceInfo]);
-
     return (
         <Layout>
             {article && sourceInfo && (
                 <Helmet>
                     <title>{`${article.title} | ${sourceInfo.name} | News Engine`}</title>
-                    <meta name="description" content={`${article.text?.slice(0, 300).trim()}...`}/>
+                    <meta name="description" content={`...${article.text?.slice(10, 300).trim()}...`}/>
 
                     {/* OpenGraph (used by Facebook, LinkedIn, etc.) */}
                     <meta property="og:type" content="article"/>
                     <meta property="og:title" content={article.title}/>
-                    <meta property="og:description" content={`${article.text?.slice(0, 300).trim()}...`}/>
+                    <meta property="og:description" content={`...${article.text?.slice(10, 300).trim()}...`}/>
                     <meta property="og:image" content={article.thumbnail || sourceInfo.icon}/>
                     <meta property="og:url"
                           content={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
@@ -138,7 +145,7 @@ const ArticlePage = () => {
                     {/* Twitter Card */}
                     <meta name="twitter:card" content="summary_large_image"/>
                     <meta name="twitter:title" content={article.title}/>
-                    <meta name="twitter:description" content={`${article.text?.slice(0, 300).trim()}...`}/>
+                    <meta name="twitter:description" content={`...${article.text?.slice(10, 300).trim()}...`}/>
                     <meta name="twitter:image" content={article.thumbnail || sourceInfo.icon}/>
 
                     {/* Canonical Link (SEO best practice) */}

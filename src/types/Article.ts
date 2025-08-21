@@ -1,5 +1,5 @@
 export default interface Article {
-    id?: string;
+    id: string;
     title: string;
     trailText?: string;
     text?: string;

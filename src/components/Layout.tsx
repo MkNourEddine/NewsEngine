@@ -10,13 +10,10 @@ import {
     X,
     Search,
     Sun,
-    Moon,
     Grid3x3,
     List,
     LayoutGrid,
-    LogOut,
     MoonStar,
-    UserCircle, Crown
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Sheet, SheetContent, SheetTrigger} from '@/components/ui/sheet';
@@ -44,11 +41,6 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
             window.removeEventListener('scroll', handleScroll);
         };
     }, []);
-
-    useEffect(() => {
-        // Track page view for analytics
-        trackEvent('page_view', {page_path: location.pathname});
-    }, [location.pathname]);
 
     const toggleDarkMode = () => {
         updatePreferences({darkMode: !preferences.darkMode});
