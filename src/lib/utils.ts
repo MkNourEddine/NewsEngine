@@ -1,6 +1,7 @@
 import {clsx, type ClassValue} from "clsx";
 import {twMerge} from "tailwind-merge";
 import {LANGUAGE, LANGUAGE_MAP} from "@/constants/dbSchema.ts";
+import Article from "@/types/Article.ts";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -86,16 +87,11 @@ export function getRelativeTime(dateString: string | number): string {
 }
 
 // Check if an article contains a keyword
-export function articleContainsKeyword(article: any, keyword: string): boolean {
+export function articleContainsKeyword(article: Article, keyword: string): boolean {
     const searchText = keyword.toLowerCase();
 
     // Check title
     if (article.title && article.title.toLowerCase().includes(searchText)) {
-        return true;
-    }
-
-    // Check text content
-    if (article.text && article.text.toLowerCase().includes(searchText)) {
         return true;
     }
 
@@ -106,6 +102,16 @@ export function articleContainsKeyword(article: any, keyword: string): boolean {
 
     // Check author
     if (article.author && article.author.toLowerCase().includes(searchText)) {
+        return true;
+    }
+
+    // Check text content
+    if (article.trailText && article.trailText.toLowerCase().includes(searchText)) {
+        return true;
+    }
+
+    // Check text content
+    if (article.text && article.text.toLowerCase().includes(searchText)) {
         return true;
     }
 

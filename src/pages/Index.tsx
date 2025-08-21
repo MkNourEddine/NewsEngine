@@ -42,7 +42,7 @@ const Index = () => {
 
     const fetchedKeyRef = useRef<string | null>(null);
 
-    const loadArticles = useCallback(async () => {
+    const loadArticles = useCallback(async (firstLoad = false) => {
 
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
@@ -59,7 +59,7 @@ const Index = () => {
 
             // ⬇️ call the thunk; it will keep paging until it finds >=1 article or reaches the end
             const result = await dispatch(
-                fetchArticles({sourceIds, lastDateReceived: lastDateReceivedRef.current ?? null})
+                fetchArticles({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
             ).unwrap();
 
             if (result.articles.length > 0) {
@@ -107,7 +107,7 @@ const Index = () => {
         setArticles([]);
         setLastDateReceived(null);
 
-        loadArticles();
+        loadArticles(true);
     }, [isLoading, sourcesKey]); // intentionally NOT depending on loadArticles
 
     useEffect(() => () => observer.current?.disconnect(), []);

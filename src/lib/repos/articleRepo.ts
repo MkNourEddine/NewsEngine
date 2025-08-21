@@ -14,11 +14,13 @@ import {ARTICLE, COLLECTIONS} from "@/constants/dbSchema.ts";
 import {database} from "@/lib/firebase.ts";
 import ArticleGlobal from "@/types/ArticleGlobal.ts";
 import Article from "@/types/Article.ts";
+import {articleContainsKeyword} from '@/lib/utils';
 
 type LoadArgs = {
     sourceIds: string[];
     lastDateReceived?: number | null;
     limit?: number; // initial page size
+    keyword?: string | string[];
 };
 
 export const fetchArticles = createAsyncThunk<
@@ -27,10 +29,17 @@ export const fetchArticles = createAsyncThunk<
     { state: RootState }
 >(
     "articles/fetchArticles",
-    async ({sourceIds, lastDateReceived = null, limit = 20}, {getState, dispatch}) => {
+    async ({sourceIds, lastDateReceived = null, limit = 20, keyword}, {getState, dispatch}) => {
+        const MAX_PAGE_SIZE = 200;
+        const GROW_FACTOR = 2;
 
-        const MAX_PAGE_SIZE = 200;   // cap the growth to avoid huge reads
-        const GROW_FACTOR = 2;       // double page size when we found nothing
+        // helper to test keyword(s); if none provided, always true
+        const matchesKeyword = (a: Article): boolean => {
+            if (!keyword || (Array.isArray(keyword) && keyword.length === 0)) return true;
+            return Array.isArray(keyword)
+                ? keyword.some(k => articleContainsKeyword(a, k))
+                : articleContainsKeyword(a, keyword);
+        };
 
         const aggregated = new Map<string, Article>();
         let cursor = lastDateReceived;
@@ -85,7 +94,7 @@ export const fetchArticles = createAsyncThunk<
                 break;
             }
 
-            // Update cursor to older side of this page
+            // Move cursor towards older items
             nextCursor = oldestInPage!;
             cursor = oldestInPage!;
 
@@ -94,13 +103,15 @@ export const fetchArticles = createAsyncThunk<
 
             const toConsider = page.filter((p) => sourceIds.includes(p.sourceId) && !aggregated.has(p.id));
 
-            // First, include cached hits
             const uncached: Array<ArticleGlobal> = [];
 
             for (const {id, sourceId, dateReceived} of toConsider) {
                 const cached = articlesSelectors.selectById(state, id);
                 if (cached) {
-                    aggregated.set(id, cached as Article);
+                    // Only collect if it matches keyword(s)
+                    if (matchesKeyword(cached as Article)) {
+                        aggregated.set(id, cached as Article);
+                    }
                 } else {
                     uncached.push({id, sourceId, dateReceived});
                 }
@@ -117,9 +128,15 @@ export const fetchArticles = createAsyncThunk<
                 );
 
                 if (fetched.length > 0) {
-                    // upsert into cache for subsequent iterations
+                    // Keep cache warmed
                     dispatch(upsertArticles(fetched));
-                    for (const a of fetched) aggregated.set(a.id, a);
+
+                    // Only aggregate *matching* results
+                    for (const a of fetched) {
+                        if (matchesKeyword(a)) {
+                            aggregated.set(a.id, a);
+                        }
+                    }
                 }
             }
 
@@ -137,7 +154,6 @@ export const fetchArticles = createAsyncThunk<
 
         const list = [...aggregated.values()].sort((a, b) => b.dateReceived - a.dateReceived);
 
-        // Keep final cache in sync (no harm if we already upserted per page)
         if (list.length > 0) {
             dispatch(upsertArticles(list));
         }

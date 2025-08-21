@@ -1,18 +1,17 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {AlertTriangle, RefreshCw, Bell} from 'lucide-react';
 import {Button} from '@/components/ui/button';
-import {articleContainsKeyword} from '@/lib/utils';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
-import {Helmet} from "react-helmet-async";
-import {fetchArticles} from "@/lib/repos/articleRepo.ts";
-import SplashScreen from "@/components/SplashScreen.tsx";
-import {useLocation} from "react-router-dom";
-import {useDispatch} from "react-redux";
-import type {AppDispatch} from "@/store";
+import {Helmet} from 'react-helmet-async';
+import {fetchArticles} from '@/lib/repos/articleRepo.ts';
+import SplashScreen from '@/components/SplashScreen.tsx';
+import {useLocation} from 'react-router-dom';
+import {useDispatch} from 'react-redux';
+import type {AppDispatch} from '@/store';
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -23,8 +22,8 @@ const NotificationPage = () => {
     const {userData, isLoading} = useAuth();
     const dispatch = useDispatch<AppDispatch>();
 
+    // Articles for the CURRENT tab only (no local keyword filtering)
     const [articles, setArticles] = useState<any[]>([]);
-    const [filteredArticles, setFilteredArticles] = useState<Record<string, any[]>>({});
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeKeyword, setActiveKeyword] = useState<string | 'all'>('all');
@@ -39,11 +38,34 @@ const NotificationPage = () => {
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
     }, [lastDateReceived]);
+
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
 
-    const loadArticles = useCallback(async () => {
+    const keywordsKey = useMemo(() => {
+        const keywords = userData?.keywords;
+        if (!keywords || Object.keys(keywords).length === 0) return null;
+        return activeKeyword + JSON.stringify(Object.keys(keywords).sort());
+    }, [activeKeyword, userData?.keywords]);
+
+    const fetchedKeyRef = useRef<string | null>(null);
+
+    // Derive the keyword arg for articleRepo from the active tab
+    const getKeywordArg = useCallback((): string | string[] | undefined => {
+        const hasKeywords = userData?.keywords && Object.keys(userData.keywords).length > 0;
+        if (!hasKeywords) return undefined;
+
+        if (activeKeyword === 'all') {
+            // Union of all user keywords
+            return Object.values(userData!.keywords).map((k: any) => k.keyword);
+        }
+
+        return userData!.keywords[activeKeyword]?.keyword;
+    }, [userData?.keywords, activeKeyword]);
+
+    const loadArticles = useCallback(async (firstLoad = false) => {
+
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
             return;
@@ -55,10 +77,15 @@ const NotificationPage = () => {
 
         try {
             const sourceIds = Object.keys(userData.sources);
+            const keyword = getKeywordArg();
 
-            // The thunk keeps paging internally until it finds ≥1 article or reaches the end.
+            // The thunk keeps paging internally until it finds ≥1 matching article or reaches the end.
             const res = await dispatch(
-                fetchArticles({sourceIds, lastDateReceived: lastDateReceivedRef.current ?? null})
+                fetchArticles({
+                    sourceIds,
+                    lastDateReceived: firstLoad ? null : lastDateReceivedRef.current,
+                    keyword,
+                })
             ).unwrap();
 
             if (res.articles.length > 0) {
@@ -72,67 +99,50 @@ const NotificationPage = () => {
             setError('Failed to load articles. Please try again later.');
             setIsLoadingArticles(false);
         }
-    }, [dispatch, userData]);
+    }, [dispatch, userData, getKeywordArg]);
 
-    const lastArticleRef = useCallback((node: HTMLDivElement) => {
-        if (isLoadingArticles) return;
+    const lastArticleRef = useCallback(
+        (node: HTMLDivElement) => {
+            if (isLoadingArticles) return;
 
-        if (observer.current) observer.current.disconnect();
+            if (observer.current) observer.current.disconnect();
 
-        observer.current = new IntersectionObserver(entries => {
-            if (entries[0].isIntersecting && hasMoreRef.current) {
-                loadArticles();
-            }
-        });
+            observer.current = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting && hasMoreRef.current) {
+                    loadArticles();
+                }
+            });
 
-        if (node) observer.current.observe(node);
-    }, [isLoadingArticles, loadArticles]);
+            if (node) observer.current.observe(node);
+        },
+        [isLoadingArticles, loadArticles]
+    );
 
-    // initial fetch once user is ready
+    // When the active keyword tab changes, reset pagination and data and refetch using repo-level filtering
     useEffect(() => {
-        if (userData && !isLoading) {
-            loadArticles();
-        }
-    }, [userData, isLoading, loadArticles]);
+        // Skip on first render where articles are already being loaded
+        if (isLoading) return;
 
-    // Filter by keywords; if current tab has nothing, try to load more (until end)
-    useEffect(() => {
-        if (!userData?.keywords || !articles.length) {
-            if (!isLoadingArticles && hasMoreRef.current && userData?.keywords && Object.keys(userData.keywords).length > 0) {
-                loadArticles();
-            }
-            return;
+        if (!keywordsKey) {
+            setArticles([]);
+            setLastDateReceived(null);
+            setHasMore(true);
         }
 
-        const keywordFilters: Record<string, any[]> = {all: []};
+        if (fetchedKeyRef.current === keywordsKey) return;
 
-        Object.entries(userData.keywords).forEach(([keywordId, keywordData]: [string, any]) => {
-            const matches = articles.filter(article =>
-                articleContainsKeyword(article, keywordData.keyword)
-            );
-            keywordFilters[keywordId] = matches;
-            keywordFilters.all = [...keywordFilters.all, ...matches];
-        });
+        fetchedKeyRef.current = keywordsKey;
 
-        // dedupe 'all'
-        keywordFilters.all = Array.from(new Map(
-            keywordFilters.all.map(a => [`${a.source}-${a.id}`, a])
-        ).values());
+        setArticles([]);
+        setLastDateReceived(null);
+        setHasMore(true);
 
-        // sort by newest
-        Object.keys(keywordFilters).forEach(k => {
-            keywordFilters[k].sort((a, b) => b.dateReceived - a.dateReceived);
-        });
+        loadArticles(true);
+    }, [isLoading, keywordsKey]); // intentionally NOT depending on loadArticles
 
-        setFilteredArticles(keywordFilters);
+    useEffect(() => () => observer.current?.disconnect(), []);
 
-        const current = activeKeyword === "all" ? keywordFilters.all : keywordFilters[activeKeyword];
-        if ((current?.length ?? 0) === 0 && !isLoadingArticles && hasMoreRef.current) {
-            loadArticles();
-        }
-    }, [articles, userData?.keywords, isLoadingArticles, hasMore, activeKeyword, loadArticles]);
-
-    // Render helpers (unchanged, minus ads)
+    // Render helpers (ads removed — unchanged pattern)
     const renderArticlesWithAds = (articlesToRender: any[]) => {
         const items: React.ReactNode[] = [];
         const adInterval = 5 // Show ad every 5 articles for notifications (slightly more frequent)
@@ -142,33 +152,13 @@ const NotificationPage = () => {
 
             const articleElement = (
                 <div key={`article-${article.source}-${article.id}`}>
-                    {activeKeyword !== "all" ? (
-                        <NewsCard
-                            article={article}
-                            sourceInfo={userData!.sources[article.source]}
-                            variant="compact"
-                            highlightKeyword={userData?.keywords[activeKeyword]?.keyword}
-                        />
-                    ) : (
-                        <div>
-                            <div className="mb-1 px-3 text-sm">
-                                <span className="font-medium">Matched keywords: </span>
-                                {Object.entries(userData?.keywords || {})
-                                    .filter(([, data]: [string, any]) => articleContainsKeyword(article, (data as any).keyword))
-                                    .map(([, data]: [string, any]) => (
-                                        <span
-                                            key={(data as any).keyword}
-                                            className="inline-block bg-blue-100 dark:bg-blue-900 rounded px-2 py-0.5 text-xs mx-1"
-                                        >
-                                          {(data as any).keyword}
-                                        </span>
-                                    ))}
-                            </div>
-                            <NewsCard article={article}
-                                      sourceInfo={userData!.sources[article.source]}
-                                      variant="compact"/>
-                        </div>
-                    )}
+                    <NewsCard
+                        article={article}
+                        sourceInfo={userData!.sources[article.source]}
+                        variant="compact"
+                        // We can still highlight the current keyword in the card (purely presentational)
+                        highlightKeyword={activeKeyword !== 'all' ? userData?.keywords[activeKeyword]?.keyword : undefined}
+                    />
                 </div>
             );
 
@@ -200,9 +190,6 @@ const NotificationPage = () => {
     }
 
     const hasKeywords = userData?.keywords && Object.keys(userData.keywords).length > 0;
-    const displayArticles = activeKeyword === 'all'
-        ? (filteredArticles.all || [])
-        : (filteredArticles[activeKeyword] || []);
 
     return (
         <Layout>
@@ -256,11 +243,11 @@ const NotificationPage = () => {
                             </TabsList>
 
                             <TabsContent value={activeKeyword}>
-                                {displayArticles.length === 0 && hasMore ? (
+                                {articles.length === 0 && hasMore ? (
                                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 text-center">
                                         <p className="text-gray-600 dark:text-gray-400">Loading more articles...</p>
                                     </div>
-                                ) : displayArticles.length === 0 ? (
+                                ) : articles.length === 0 ? (
                                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 text-center">
                                         <p className="text-gray-600 dark:text-gray-400">
                                             No articles found
@@ -268,7 +255,7 @@ const NotificationPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-4">{renderArticlesWithAds(displayArticles)}</div>
+                                    <div className="space-y-4">{renderArticlesWithAds(articles)}</div>
                                 )}
                             </TabsContent>
                         </Tabs>

@@ -1,7 +1,8 @@
 export default interface Article {
-    id: string;
+    id?: string;
     title: string;
-    text: string;
+    trailText?: string;
+    text?: string;
     thumbnail?: string;
     date?: string;
     datePub?: string;
