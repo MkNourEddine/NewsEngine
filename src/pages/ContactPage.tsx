@@ -1,9 +1,9 @@
 import React from 'react';
 import Layout from '@/components/Layout';
 import ContactForm from '@/components/ContactForm';
-import { Mail, MapPin, MessageCircle } from 'lucide-react';
+import {Mail, MessageCircle, MessageSquare} from 'lucide-react';
 import {Helmet} from "react-helmet-async";
-import {useLocation} from "react-router-dom"; // Changed Phone to MessageCircle
+import {useLocation} from "react-router-dom";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -52,47 +52,21 @@ const ContactPage = () => {
                                 </div>
 
                                 <div className="flex items-start">
-                                    <MessageCircle className="text-blue-600 mr-3 mt-1 flex-shrink-0" size={18}/> {/* Icon changed to MessageCircle */}
+                                    <MessageCircle className="text-blue-600 mr-3 mt-1 flex-shrink-0" size={18}/>
                                     <div>
-                                        <h3 className="font-medium">WhatsApp</h3> {/* Text changed to WhatsApp */}
-                                        <p className="text-gray-600 dark:text-gray-400">+1 (253) 453-6747</p> {/* Number updated */}
+                                        <h3 className="font-medium">WhatsApp</h3>
+                                        <p className="text-gray-600 dark:text-gray-400">+1 (253) 453-6747</p>
                                     </div>
                                 </div>
 
                                 <div className="flex items-start">
-                                    <MapPin className="text-blue-600 mr-3 mt-1 flex-shrink-0" size={18}/>
+                                    <MessageSquare className="text-blue-600 mr-3 mt-1 flex-shrink-0" size={18}/>
                                     <div>
-                                        <h3 className="font-medium">Address</h3>
-                                        <p className="text-gray-600 dark:text-gray-400">
-                                            News Engine Headquarters<br/>
-                                            123 Media Street<br/>
-                                            New York, NY 10001<br/>
-                                            United States
-                                        </p>
+                                        <h3 className="font-medium">Telegram</h3>
+                                        <p className="text-gray-600 dark:text-gray-400">+1 (253) 453-6747</p>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <h2 className="text-xl font-semibold mb-4">Office Hours</h2>
-                            <div className="space-y-2">
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Monday - Friday:</span>
-                                    <span>9:00 AM - 6:00 PM</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Saturday:</span>
-                                    <span>10:00 AM - 2:00 PM</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Sunday:</span>
-                                    <span>Closed</span>
-                                </div>
-                            </div>
-                            <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
-                                All times are in Eastern Time (ET).
-                            </p>
                         </div>
                     </div>
                 </div>

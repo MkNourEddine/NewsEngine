@@ -3,11 +3,11 @@ import {useAuth} from "@/contexts/AuthContext.tsx";
 import React, {useState} from "react";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
-import {Crown, ExternalLink, Loader2} from "lucide-react";
+import {ArrowLeft, ArrowRight, Crown, ExternalLink, Loader2} from "lucide-react";
 import {Badge} from "@/components/ui/badge.tsx";
 import {Separator} from "@/components/ui/separator.tsx";
 import {Button} from "@/components/ui/button.tsx";
-import {useLocation} from "react-router-dom";
+import {Link, useLocation} from "react-router-dom";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -85,12 +85,22 @@ export default function SubscriptionPage() {
                                             </p>
                                         </div>
                                         <div className="flex gap-2 justify-center">
-                                            <a href="/upgrade">
-                                                <Button>Upgrade Now</Button>
-                                            </a>
-                                            <a href="/">
-                                                <Button variant="outline">Go to Dashboard</Button>
-                                            </a>
+                                            <Link to="/">
+                                                <Button
+                                                    variant="outline"
+                                                    size="lg">
+                                                    <ArrowLeft className="h-4 w-4 mr-2"/>
+                                                    Go to Dashboard
+                                                </Button>
+                                            </Link>
+                                            <Link to="/upgrade">
+                                                <Button
+                                                    size="lg"
+                                                    className="inline-flex items-center bg-news-blue hover:bg-news-blue/90">
+                                                    Upgrade Now
+                                                    <ArrowRight className="h-4 w-4 ml-2"/>
+                                                </Button>
+                                            </Link>
                                         </div>
                                     </div>
                                 </CardContent>
@@ -173,6 +183,7 @@ export default function SubscriptionPage() {
                                             disabled={isLoading}
                                             variant="outline"
                                             className="w-full bg-transparent"
+                                            title="Open Billing Portal"
                                         >
                                             {isLoading ? (
                                                 <>

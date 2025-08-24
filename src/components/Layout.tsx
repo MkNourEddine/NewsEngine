@@ -13,7 +13,7 @@ import {
     Grid3x3,
     List,
     LayoutGrid,
-    MoonStar,
+    MoonStar, Crown,
 } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Sheet, SheetContent, SheetTrigger} from '@/components/ui/sheet';
@@ -97,7 +97,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                             </Link>
                         ))}
 
-                        {/*customerData?.subscription?.status === "active" ? (
+                        {customerData?.subscription?.status === "active" ? (
                             <Link to="/subscription" className="px-3 py-2 rounded-md flex items-center">
                                 <Button
                                     variant={isSubscriptionPage ? 'outline' : 'default'}
@@ -119,7 +119,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                     <span className="ml-2 text-news-yellow">Upgrade</span>
                                 </Button>
                             </Link>
-                        )*/}
+                        )}
 
                     </nav>
 
@@ -249,7 +249,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     </li>
                                                 ))}
 
-                                                {/*customerData?.subscription?.status === "active" ? (
+                                                {customerData?.subscription?.status === "active" ? (
                                                     <li>
                                                         <Link to="/subscription"
                                                               className="flex items-center px-4 py-3 rounded-md"
@@ -282,7 +282,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                             </Button>
                                                         </Link>
                                                     </li>
-                                                )*/}
+                                                )}
 
                                             </ul>
                                         </nav>

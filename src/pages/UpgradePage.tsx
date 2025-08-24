@@ -3,12 +3,12 @@ import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card"
 import {Button} from "@/components/ui/button"
 import {Badge} from "@/components/ui/badge"
 import {Separator} from "@/components/ui/separator"
-import {Crown, Check, Loader2, Zap} from "lucide-react"
+import {Crown, Check, Loader2, Zap, ArrowRight, ArrowLeft} from "lucide-react"
 import {useAuth} from "@/contexts/AuthContext.tsx";
 import {getSubscriptionLimits} from "@/lib/subscription.ts";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
-import {useLocation} from "react-router-dom";
+import {Link, useLocation} from "react-router-dom";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -101,12 +101,22 @@ export default function UpgradePage() {
                                             </p>
                                         </div>
                                         <div className="flex gap-2 justify-center">
-                                            <a href="/subscription">
-                                                <Button>Manage Subscription</Button>
-                                            </a>
-                                            <a href="/">
-                                                <Button variant="outline">Go to Dashboard</Button>
-                                            </a>
+                                            <Link to="/">
+                                                <Button
+                                                    variant="outline"
+                                                    size="lg">
+                                                    <ArrowLeft className="h-4 w-4 mr-2"/>
+                                                    Go to Dashboard
+                                                </Button>
+                                            </Link>
+                                            <Link to="/subscription">
+                                                <Button
+                                                    size="lg"
+                                                    className="inline-flex items-center bg-news-blue hover:bg-news-blue/90">
+                                                    Manage Subscription
+                                                    <ArrowRight className="h-4 w-4 ml-2"/>
+                                                </Button>
+                                            </Link>
                                         </div>
                                     </div>
                                 </CardContent>
