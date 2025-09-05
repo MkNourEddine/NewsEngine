@@ -8,17 +8,16 @@ import {Slider} from '@/components/ui/slider';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {Button} from '@/components/ui/button';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle, RefreshCw} from 'lucide-react';
+import {AlertTriangle, ExternalLink, Loader2, RefreshCw} from 'lucide-react';
 import SourcesGrid from '@/components/SourcesGrid';
 import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
 import {useToast} from '@/hooks/use-toast';
-import QRCodeSync from "@/components/QRCodeSync.tsx";
 import {Helmet} from "react-helmet-async";
 import {fetchSources} from "@/lib/repos/sourceRepo.ts";
 import {
     addUserKeyword,
-    deleteUserKeyword,
+    deleteUserKeyword, resetUserData,
     saveUserSources,
     updateUserKeywordNotification
 } from "@/lib/repos/userRepo.ts";
@@ -32,11 +31,13 @@ const SettingsPage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
 
-    const {user, userData, isLoading, preferences, updatePreferences} = useAuth();
+    const {user, userData, customerData, isLoading, preferences, updatePreferences} = useAuth();
     const [sources, setSources] = useState<any>({});
     const [isLoadingSources, setIsLoadingSources] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
+
     const {toast} = useToast();
 
     // Fetch sources
@@ -195,6 +196,34 @@ const SettingsPage = () => {
         }
     };
 
+    const handleResetPreferences = async () => {
+        if (!user) return;
+
+        const confirmed = window.confirm("Are you sure? This will delete all your data and reset your account.");
+        if (!confirmed) return;
+
+        try {
+            setIsResetting(true);
+            await resetUserData(user.uid);
+            toast({
+                title: "Preferences Reset",
+                description: "Your account has been reset successfully.",
+            });
+        } catch (err) {
+            toast({
+                title: "Error",
+                description: "Failed to reset account. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsResetting(false);
+        }
+    };
+
+    const handleManageSubscription = () => {
+        const url = import.meta.env.VITE_STRIPE_PORTAL_URL;
+        if (url) window.open(url, "_blank");
+    };
 
     if (isLoading) {
         return <SplashScreen/>;
@@ -348,17 +377,9 @@ const SettingsPage = () => {
 
                     <TabsContent value="account">
                         <h2 className="text-xl font-semibold mb-4">Account Information</h2>
-                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 space-y-6">
+
                             <div className="space-y-4">
-                                <div>
-                                    <Label className="block text-sm font-medium mb-1">User ID</Label>
-                                    <p className="text-gray-600 dark:text-gray-400 text-sm">
-                                        {user?.uid}
-                                    </p>
-                                </div>
-
-                                <QRCodeSync/>
-
                                 <div>
                                     <Label className="block text-sm font-medium mb-1">Account Type</Label>
                                     <p className="text-gray-600 dark:text-gray-400 text-sm">
@@ -381,8 +402,37 @@ const SettingsPage = () => {
                                 </div>
                             </div>
 
-                            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                                <Button variant="destructive">
+                            {/* Subscription info */}
+                            {customerData?.subscription?.status === "active" ? (
+                                <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                                    <h3 className="font-medium mb-2">Subscription</h3>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                                        Premium - Active
+                                    </p>
+                                    <Button
+                                        variant="outline"
+                                        onClick={handleManageSubscription}
+                                        className="inline-flex items-center"
+                                    >
+                                        <ExternalLink className="h-4 w-4 mr-2"/>
+                                        Manage Subscription
+                                    </Button>
+                                </div>
+                            ) : (
+                                <p className="text-sm text-gray-500 dark:text-gray-400">
+                                    No active subscription
+                                </p>
+                            )}
+
+                            {/* Reset preferences */}
+                            <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                                <Button
+                                    variant="destructive"
+                                    onClick={handleResetPreferences}
+                                    disabled={isResetting}
+                                    className="inline-flex items-center"
+                                >
+                                    {isResetting && <Loader2 className="h-4 w-4 mr-2 animate-spin"/>}
                                     Reset Preferences
                                 </Button>
                                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
@@ -391,6 +441,7 @@ const SettingsPage = () => {
                             </div>
                         </div>
                     </TabsContent>
+
                 </Tabs>
             </div>
         </Layout>

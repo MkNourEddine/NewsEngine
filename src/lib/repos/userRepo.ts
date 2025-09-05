@@ -44,6 +44,18 @@ export async function initializeUserProfile(uid: string) {
     await updateLanguageStatistics(language);
 }
 
+export async function resetUserData(userId: string) {
+    try {
+        await remove(ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.SOURCES}`));
+        await remove(ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.KEYWORDS}`));
+
+        return true;
+    } catch (err) {
+        console.error("Error resetting user data:", err);
+        throw err;
+    }
+}
+
 export async function fetchUserData(uid: string): Promise<User | null> {
     const snap = await get(ref(database, `${COLLECTIONS.USERS}/${uid}`));
     return snap.exists() ? (snap.val() as User) : null;
@@ -53,7 +65,7 @@ export function subscribeToUserData(
     uid: string,
     callback: (u: User | null) => void
 ): Unsubscribe {
-    const r = ref(database, `users/${uid}`);
+    const r = ref(database, `${COLLECTIONS.USERS}/${uid}`);
     return onValue(r, (snap) => callback(snap.exists() ? (snap.val() as User) : null));
 }
 
