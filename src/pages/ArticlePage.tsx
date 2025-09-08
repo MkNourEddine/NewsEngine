@@ -45,9 +45,14 @@ const ArticlePage = () => {
             setError(null);
 
             try {
-                // Fetch article data
                 const articleRef = ref(database, `articles/${sourceId}/${articleId}`);
-                const articleSnapshot = await get(articleRef);
+                let articleSnapshot = await get(articleRef);
+
+                // Fallback to "articles_archive" if not found
+                if (!articleSnapshot.exists()) {
+                    const archiveRef = ref(database, `articles_archive/${sourceId}/${articleId}`);
+                    articleSnapshot = await get(archiveRef);
+                }
 
                 if (!articleSnapshot.exists()) {
                     // Decode the articleId to get the original URL
@@ -221,7 +226,7 @@ const ArticlePage = () => {
 
                             <div className="text-sm text-gray-500 dark:text-gray-400">
                                 <p className="mb-2">Original URL:</p>
-                                <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">{originalUrl}</p>
+                                <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">{decodeURIComponent(originalUrl)}</p>
                             </div>
                         </div>
                     </div>

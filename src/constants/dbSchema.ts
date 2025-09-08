@@ -1,6 +1,7 @@
 export const COLLECTIONS = {
     ARTICLES: "articles",
     ARTICLES_GLOBAL: "articles_global",
+    ARTICLES_ARCHIVE: "articles_archive",
     CUSTOMERS: "customers",
     SOURCES: "sources",
     STATISTICS: "statistics",
