@@ -1,9 +1,15 @@
-import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card"
+import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
 import {useAuth} from "@/contexts/AuthContext.tsx";
 import React, {useState} from "react";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
-import {ArrowLeft, ArrowRight, Crown, ExternalLink, Loader2} from "lucide-react";
+import {
+    ArrowLeft,
+    ArrowRight,
+    Crown,
+    ExternalLink,
+    Loader2,
+} from "lucide-react";
 import {Badge} from "@/components/ui/badge.tsx";
 import {Separator} from "@/components/ui/separator.tsx";
 import {Button} from "@/components/ui/button.tsx";
@@ -15,10 +21,69 @@ export default function SubscriptionPage() {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
 
-    const {userData, customerData} = useAuth()
-    const [isLoading, setIsLoading] = useState(false)
+    const {userData, customerData} = useAuth();
+    const [isLoading, setIsLoading] = useState(false);
 
-    const isPremium = customerData?.subscription?.status === "active";
+    const hasStripeCustomer = !!customerData?.stripeCustomerId;
+
+    // 🧠 Define subscription status info
+    const subscriptionStatusInfo: Record<
+        string,
+        { label: string; color: string; description: string }
+    > = {
+        incomplete: {
+            label: "Incomplete",
+            color: "text-yellow-500 border-yellow-300 bg-yellow-50",
+            description:
+                "Your subscription was created but the first payment hasn’t been completed yet.",
+        },
+        incomplete_expired: {
+            label: "Incomplete (Expired)",
+            color: "text-gray-500 border-gray-300 bg-gray-50",
+            description:
+                "The first payment wasn’t completed in time. Please try subscribing again.",
+        },
+        trialing: {
+            label: "Trialing",
+            color: "text-blue-600 border-blue-300 bg-blue-50",
+            description:
+                "You’re currently enjoying a free trial period. You’ll be charged once it ends.",
+        },
+        active: {
+            label: "Active",
+            color: "text-green-600 border-green-300 bg-green-50",
+            description:
+                "Your subscription is active and all premium features are available.",
+        },
+        past_due: {
+            label: "Past Due",
+            color: "text-orange-600 border-orange-300 bg-orange-50",
+            description:
+                "A recent payment failed. Please update your payment method to avoid interruption.",
+        },
+        unpaid: {
+            label: "Unpaid",
+            color: "text-red-600 border-red-300 bg-red-50",
+            description:
+                "Your subscription is unpaid and has been suspended. Update payment to reactivate.",
+        },
+        canceled: {
+            label: "Canceled",
+            color: "text-gray-600 border-gray-300 bg-gray-50",
+            description: "Your subscription has been canceled and will not renew.",
+        },
+        paused: {
+            label: "Paused",
+            color: "text-yellow-600 border-yellow-300 bg-yellow-50",
+            description:
+                "Your subscription is currently paused. You can resume it anytime.",
+        },
+    };
+
+    const currentStatus = customerData?.subscription?.status || null;
+    const statusInfo = currentStatus
+        ? subscriptionStatusInfo[currentStatus]
+        : null;
 
     if (!userData) {
         return (
@@ -34,29 +99,34 @@ export default function SubscriptionPage() {
 
         if (!customerData?.checkoutSessions) return;
 
-        const session_id = Object.entries(customerData.checkoutSessions).sort(([, a], [, b]) => b.updatedAt - a.updatedAt)[0]?.[0];
+        const session_id = Object.entries(customerData.checkoutSessions).sort(
+            ([, a], [, b]) => b.updatedAt - a.updatedAt
+        )[0]?.[0];
 
-        setIsLoading(true)
+        setIsLoading(true);
         try {
-            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/create-portal-session`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({session_id}),
-            });
+            const response = await fetch(
+                `${import.meta.env.VITE_BACKEND_URL}/create-portal-session`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({session_id}),
+                }
+            );
 
             const {url} = await response.json();
-
             window.location.assign(url);
         } catch (error) {
-            console.error("Error accessing billing portal:", error)
+            console.error("Error accessing billing portal:", error);
         } finally {
-            setIsLoading(false)
+            setIsLoading(false);
         }
-    }
+    };
 
-    if (!isPremium) {
+    // 🟡 If no Stripe customer — show Go Premium prompt
+    if (!hasStripeCustomer) {
         return (
             <Layout>
                 <Helmet>
@@ -112,9 +182,9 @@ export default function SubscriptionPage() {
         );
     }
 
+    // 🟢 Otherwise show subscription info
     return (
         <Layout>
-
             <Helmet>
                 <title>Subscription | News Engine</title>
 
@@ -132,42 +202,79 @@ export default function SubscriptionPage() {
                         <div className="flex items-center gap-4">
                             <div>
                                 <h1 className="text-3xl font-bold">Subscription Management</h1>
-                                <p className="text-muted-foreground">Manage your News Engine subscription</p>
+                                <p className="text-muted-foreground">
+                                    Manage your News Engine subscription
+                                </p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <Card className="overflow-hidden">
+                                {/* 🔹 Status banner */}
+                                {statusInfo && (
+                                    <div
+                                        className={`px-4 py-2 text-sm font-medium ${
+                                            currentStatus === "active"
+                                                ? "bg-green-50 text-green-700 border-b border-green-200"
+                                                : currentStatus === "trialing"
+                                                    ? "bg-blue-50 text-blue-700 border-b border-blue-200"
+                                                    : currentStatus === "past_due"
+                                                        ? "bg-orange-50 text-orange-700 border-b border-orange-200"
+                                                        : currentStatus === "unpaid"
+                                                            ? "bg-red-50 text-red-700 border-b border-red-200"
+                                                            : currentStatus === "paused"
+                                                                ? "bg-yellow-50 text-yellow-700 border-b border-yellow-200"
+                                                                : currentStatus === "canceled"
+                                                                    ? "bg-gray-50 text-gray-700 border-b border-gray-200"
+                                                                    : "bg-neutral-50 text-neutral-600 border-b border-neutral-200"
+                                        }`}
+                                    >
+                                        {statusInfo.description}
+                                    </div>
+                                )}
 
-                            <Card>
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Crown className="h-5 w-5 text-news-yellow"/>
                                         Premium Subscription
                                     </CardTitle>
                                 </CardHeader>
+
                                 <CardContent className="space-y-4">
                                     <div className="space-y-4">
+                                        {/* Status */}
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm text-muted-foreground">Status</span>
-                                            <Badge variant="outline"
-                                                   className="bg-news-green/10 text-news-green border-news-green/20">Active</Badge>
+                                            <span className="text-sm text-muted-foreground">
+                                                Status
+                                            </span>
+                                            <Badge variant="outline" className={statusInfo?.color || ""}>
+                                                {statusInfo?.label || "Unknown"}
+                                            </Badge>
                                         </div>
 
+                                        {/* Plan */}
                                         <div className="flex items-center justify-between">
                                             <span className="text-sm text-muted-foreground">Plan</span>
                                             <span className="font-medium">Premium - $1/month</span>
                                         </div>
 
+                                        {/* Last Updated */}
                                         {customerData?.subscription?.updatedAt && (
                                             <div className="flex items-center justify-between">
-                                                <span className="text-sm text-muted-foreground">Last Updated</span>
-                                                <span
-                                                    className="text-sm">{new Date(customerData.subscription.updatedAt).toLocaleDateString()}</span>
+                                                <span className="text-sm text-muted-foreground">
+                                                  Last Updated
+                                                </span>
+                                                <span className="text-sm">
+                                                  {new Date(
+                                                      customerData.subscription.updatedAt
+                                                  ).toLocaleDateString()}
+                                                </span>
                                             </div>
                                         )}
 
                                         <Separator/>
 
+                                        {/* Benefits */}
                                         <div className="space-y-2">
                                             <h4 className="font-medium text-sm">Premium Benefits</h4>
                                             <ul className="text-sm text-muted-foreground space-y-1">
@@ -178,33 +285,107 @@ export default function SubscriptionPage() {
                                             </ul>
                                         </div>
 
-                                        <Button
-                                            onClick={handleManageSubscription}
-                                            disabled={isLoading}
-                                            variant="outline"
-                                            className="w-full bg-transparent"
-                                            title="Open Billing Portal"
-                                        >
-                                            {isLoading ? (
-                                                <>
-                                                    <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
-                                                    Loading...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <ExternalLink className="h-4 w-4 mr-2"/>
-                                                    Manage Subscription
-                                                </>
+                                        <Separator/>
+
+                                        {/* 🟢 Conditional Action Buttons */}
+                                        <div className="flex flex-col gap-3">
+                                            {currentStatus === "past_due" && (
+                                                <Button
+                                                    onClick={handleManageSubscription}
+                                                    disabled={isLoading}
+                                                    className="bg-orange-500 hover:bg-orange-600 text-white"
+                                                >
+                                                    {isLoading ? (
+                                                        <>
+                                                            <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
+                                                            Processing...
+                                                        </>
+                                                    ) : (
+                                                        "Retry Payment"
+                                                    )}
+                                                </Button>
                                             )}
-                                        </Button>
+
+                                            {currentStatus === "unpaid" && (
+                                                <Button
+                                                    onClick={handleManageSubscription}
+                                                    disabled={isLoading}
+                                                    className="bg-red-500 hover:bg-red-600 text-white"
+                                                >
+                                                    {isLoading ? (
+                                                        <>
+                                                            <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
+                                                            Processing...
+                                                        </>
+                                                    ) : (
+                                                        "Reactivate Subscription"
+                                                    )}
+                                                </Button>
+                                            )}
+
+                                            {currentStatus === "paused" && (
+                                                <Button
+                                                    onClick={handleManageSubscription}
+                                                    disabled={isLoading}
+                                                    className="bg-yellow-500 hover:bg-yellow-600 text-white"
+                                                >
+                                                    {isLoading ? (
+                                                        <>
+                                                            <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
+                                                            Processing...
+                                                        </>
+                                                    ) : (
+                                                        "Resume Subscription"
+                                                    )}
+                                                </Button>
+                                            )}
+
+                                            {currentStatus === "canceled" && (
+                                                <Link to="/upgrade">
+                                                    <Button
+                                                        disabled={isLoading}
+                                                        className="bg-news-blue hover:bg-news-blue/90 text-white w-full"
+                                                    >
+                                                        {isLoading ? (
+                                                            <>
+                                                                <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
+                                                                Processing...
+                                                            </>
+                                                        ) : (
+                                                            "Renew Subscription"
+                                                        )}
+                                                    </Button>
+                                                </Link>
+                                            )}
+
+                                            {/* Default Manage Subscription */}
+                                            <Button
+                                                onClick={handleManageSubscription}
+                                                disabled={isLoading}
+                                                variant="outline"
+                                                className="w-full bg-transparent"
+                                                title="Open Billing Portal"
+                                            >
+                                                {isLoading ? (
+                                                    <>
+                                                        <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
+                                                        Loading...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <ExternalLink className="h-4 w-4 mr-2"/>
+                                                        Manage Subscription
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </div>
                                     </div>
                                 </CardContent>
                             </Card>
-
                         </div>
                     </div>
                 </div>
             </div>
         </Layout>
-    )
+    );
 }

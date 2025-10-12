@@ -59,6 +59,8 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
         {path: '/about', label: 'About', icon: <Info size={20}/>},
     ];
 
+    const hasStripeCustomer = !!customerData?.stripeCustomerId;
+
     const isUpgradePage = location.pathname === "/upgrade";
     const isSubscriptionPage = location.pathname === "/subscription";
 
@@ -97,7 +99,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                             </Link>
                         ))}
 
-                        {customerData?.subscription?.status === "active" ? (
+                        {hasStripeCustomer ? (
                             <Link to="/subscription" className="px-3 py-2 rounded-md flex items-center">
                                 <Button
                                     variant={isSubscriptionPage ? 'outline' : 'default'}
@@ -249,7 +251,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     </li>
                                                 ))}
 
-                                                {customerData?.subscription?.status === "active" ? (
+                                                {hasStripeCustomer ? (
                                                     <li>
                                                         <Link to="/subscription"
                                                               className="flex items-center px-4 py-3 rounded-md"

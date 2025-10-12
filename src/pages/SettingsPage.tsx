@@ -403,26 +403,20 @@ const SettingsPage = () => {
                             </div>
 
                             {/* Subscription info */}
-                            {customerData?.subscription?.status === "active" ? (
-                                <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                                    <h3 className="font-medium mb-2">Subscription</h3>
-                                    <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                                        Premium - Active
-                                    </p>
-                                    <Button
-                                        variant="outline"
-                                        onClick={handleManageSubscription}
-                                        className="inline-flex items-center"
-                                    >
-                                        <ExternalLink className="h-4 w-4 mr-2"/>
-                                        Manage Subscription
-                                    </Button>
-                                </div>
-                            ) : (
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    No active subscription
+                            <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                                <h3 className="font-medium mb-2">Subscription</h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                                    {customerData?.subscription?.status === "active" ? "Premium - Active" : "No active subscription"}
                                 </p>
-                            )}
+                                <Button
+                                    variant="outline"
+                                    onClick={handleManageSubscription}
+                                    className="inline-flex items-center"
+                                >
+                                    <ExternalLink className="h-4 w-4 mr-2"/>
+                                    Manage Subscription by Email
+                                </Button>
+                            </div>
 
                             {/* Reset preferences */}
                             <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
