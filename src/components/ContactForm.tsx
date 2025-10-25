@@ -4,6 +4,7 @@ import {Input} from "@/components/ui/input";
 import {Textarea} from "@/components/ui/textarea";
 import {useToast} from "@/hooks/use-toast";
 import {Label} from "@/components/ui/label";
+import {useAuth} from "@/contexts/AuthContext.tsx";
 
 const ContactForm: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -14,6 +15,8 @@ const ContactForm: React.FC = () => {
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const {toast} = useToast();
+
+    const {user} = useAuth();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const {name, value} = e.target;
@@ -50,28 +53,39 @@ const ContactForm: React.FC = () => {
         setIsSubmitting(true);
 
         try {
-            // In a real implementation, you would send this data to your server
-            // For now, just simulate a network request
-            await new Promise(resolve => setTimeout(resolve, 1000));
-
-            // Success!
-            toast({
-                title: "Message Sent!",
-                description: "Thank you for contacting us. We'll get back to you soon.",
+            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/contact`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    ...formData,
+                    uid: user.uid,
+                    userAgent: navigator.userAgent,
+                    platform: navigator.platform,
+                    language: navigator.language,
+                }),
             });
 
-            // Clear form
+            if (!response.ok) throw new Error("Network response was not ok");
+
+            toast({
+                title: "Message Sent!",
+                description:
+                    "Thank you for contacting us. We’ve received your message and will reply soon.",
+            });
+
             setFormData({
-                name: '',
-                email: '',
-                subject: '',
-                message: ''
+                name: "",
+                email: "",
+                subject: "",
+                message: "",
             });
         } catch (error) {
             toast({
                 title: "Error",
                 description: "There was a problem sending your message. Please try again.",
-                variant: "destructive"
+                variant: "destructive",
             });
         } finally {
             setIsSubmitting(false);
