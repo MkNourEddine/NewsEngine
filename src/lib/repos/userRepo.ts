@@ -16,10 +16,6 @@ export async function createUserData(firebaseUser: FirebaseUser) {
         dailyCount: {count: 0, date: today},
     };
 
-    if (firebaseUser.email) user.email = firebaseUser.email;
-    if (firebaseUser.displayName) user.displayName = firebaseUser.displayName;
-    if (firebaseUser.photoURL) user.photoURL = firebaseUser.photoURL;
-
     await set(ref(database, `${COLLECTIONS.USERS}/${firebaseUser.uid}`), user);
 }
 
@@ -42,6 +38,28 @@ export async function initializeUserProfile(uid: string) {
     await set(userSourcesRef, userSources);
 
     await updateLanguageStatistics(language);
+}
+
+export async function updateUserData(firebaseUser: FirebaseUser) {
+
+    const providerData = firebaseUser.providerData[0];
+
+    if (!providerData) return;
+
+    const userData = {
+        isAnonymous: firebaseUser.isAnonymous,
+        providerId: providerData.providerId,
+        displayName: providerData.displayName || firebaseUser.displayName || "Anonymous",
+        email: providerData.email || firebaseUser.email || null,
+        photoURL: providerData.photoURL || firebaseUser.photoURL || null,
+        phoneNumber: providerData.phoneNumber || null,
+        emailVerified: firebaseUser.emailVerified,
+        lastLogin: new Date().toISOString(),
+    };
+
+    const userRef = ref(database, `${COLLECTIONS.USERS}/${firebaseUser.uid}`);
+
+    await update(userRef, userData);
 }
 
 export async function resetUserData(userId: string) {

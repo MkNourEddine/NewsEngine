@@ -3,11 +3,16 @@ import type {User as FirebaseUser} from "firebase/auth";
 import type Customer from "@/types/Customer.ts";
 import type User from "@/types/User.ts";
 import {onAuth, signInAnon, linkWithGoogleAccount, signOutUser} from "@/lib/repos/authRepo";
-import {createUserData, fetchUserData, subscribeToUserData, initializeUserProfile} from "@/lib/repos/userRepo";
+import {
+    createUserData,
+    fetchUserData,
+    subscribeToUserData,
+    initializeUserProfile,
+    updateUserData
+} from "@/lib/repos/userRepo";
 import {fetchCustomerData} from "@/lib/repos/customerRepo";
 import {getPrefs, setPrefs, type UserPreferences} from "@/lib/storage/preferences";
 import {trackEvent} from "@/lib/firebase.ts";
-import {browserName, deviceType} from "react-device-detect";
 
 interface AuthContextType {
     user: FirebaseUser | null;
@@ -58,11 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
 
                     setUserData(userCreated);
 
-                    trackEvent('create_user', {
-                        language: navigator.language,
-                        deviceType,
-                        browserName
-                    });
+                    trackEvent('create_user');
                 } else {
                     setUserData(u);
                 }
@@ -106,8 +107,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             const result = await linkWithGoogleAccount(user);
 
             if (result?.user) {
-                const fresh = await fetchUserData(result.user.uid);
-                setUserData(fresh);
+                await updateUserData(result.user);
+                trackEvent('google_link');
             }
         } catch (e) {
             console.error("Link Google failed", e);
