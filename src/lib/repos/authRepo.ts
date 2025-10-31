@@ -1,6 +1,7 @@
 import {
     getAuth,
     signInAnonymously,
+    signInWithPopup,
     onAuthStateChanged,
     GoogleAuthProvider,
     linkWithPopup,
@@ -15,6 +16,11 @@ export async function linkWithGoogleAccount(user: ReturnType<typeof getAuth>["cu
     if (!user || !user.isAnonymous) return null;
     const provider = new GoogleAuthProvider();
     return linkWithPopup(user, provider);
+}
+
+export async function signInWithGoogleAccount() {
+    const provider = new GoogleAuthProvider();
+    return signInWithPopup(auth, provider);
 }
 
 export const signOutUser = () => signOut(auth);

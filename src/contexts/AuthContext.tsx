@@ -2,7 +2,7 @@ import React, {createContext, useContext, useEffect, useMemo, useState} from "re
 import type {User as FirebaseUser} from "firebase/auth";
 import type Customer from "@/types/Customer.ts";
 import type User from "@/types/User.ts";
-import {onAuth, signInAnon, linkWithGoogleAccount, signOutUser} from "@/lib/repos/authRepo";
+import {onAuth, signInAnon, linkWithGoogleAccount, signOutUser, signInWithGoogleAccount} from "@/lib/repos/authRepo";
 import {
     createUserData,
     fetchUserData,
@@ -21,7 +21,7 @@ interface AuthContextType {
     isLoading: boolean;
 
     signInAnonymously: () => Promise<void>;
-    linkWithGoogle: () => Promise<void>;
+    linkOrSignInWithGoogle: () => Promise<void>;
     signOut: () => Promise<void>;
     refreshUserData: () => Promise<void>;
 
@@ -100,9 +100,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
         }
     };
 
-    const linkWithGoogle = async () => {
+    const linkOrSignInWithGoogle = async () => {
         if (!user || !user.isAnonymous) return;
         setIsLoading(true);
+
         try {
             const result = await linkWithGoogleAccount(user);
 
@@ -110,8 +111,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
                 await updateUserData(result.user);
                 trackEvent('google_link');
             }
-        } catch (e) {
-            console.error("Link Google failed", e);
+        } catch (error) {
+            if (error.code === "auth/credential-already-in-use") {
+                console.warn("⚠️ Google account already linked elsewhere");
+
+                try {
+
+                    await signOutUser();
+
+                    const result = await signInWithGoogleAccount();
+
+                    if (result?.user) {
+                        await updateUserData(result.user);
+                        trackEvent('google_signIn');
+                    }
+                } catch (error2) {
+                    console.error("❌ Unexpected error during Google sign-in:", error2);
+                }
+            } else {
+                console.error("❌ Unexpected error linking Google:", error);
+            }
         } finally {
             setIsLoading(false);
         }
@@ -139,7 +158,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             customerData,
             isLoading,
             signInAnonymously,
-            linkWithGoogle,
+            linkOrSignInWithGoogle,
             signOut,
             refreshUserData,
             preferences,

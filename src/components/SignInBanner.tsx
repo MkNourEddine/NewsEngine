@@ -6,7 +6,7 @@ import {Button} from "@/components/ui/button.tsx";
 
 export function SignInBanner() {
     const [isDismissed, setIsDismissed] = useState(true)
-    const {user, linkWithGoogle, isLoading} = useAuth()
+    const {user, linkOrSignInWithGoogle, isLoading} = useAuth()
 
     // Load dismissal state from sessionStorage
     useEffect(() => {
@@ -44,7 +44,7 @@ export function SignInBanner() {
 
                 <div className="flex items-center gap-2">
                     <Button
-                        onClick={linkWithGoogle}
+                        onClick={linkOrSignInWithGoogle}
                         disabled={isLoading}
                         size="sm"
                         className="bg-news-blue hover:bg-news-blue/90"
