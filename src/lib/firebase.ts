@@ -9,7 +9,7 @@ import {
 
 const firebaseConfig = {
     apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-    authDomain: "your-firebase-project.firebaseapp.com",
+    authDomain: "auth.newsengine.co",
     databaseURL: "https://your-project-default-rtdb.firebaseio.com",
     projectId: "your-firebase-project",
     storageBucket: "your-firebase-project.appspot.com",
