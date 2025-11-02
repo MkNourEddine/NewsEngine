@@ -47,7 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
 
     useEffect(() => {
         const unsub = onAuth(async (fbUser) => {
-            setUser(fbUser);
+            setIsLoading(true);
 
             if (fbUser) {
                 const [u, c] = await Promise.all([
@@ -69,21 +69,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
                 }
 
                 setCustomerData(c);
-                setIsLoading(false);
+                setUser(fbUser);
             } else {
+                setUser(null);
                 setUserData(null);
                 setCustomerData(null);
-                setIsLoading(false);
+
+                await signInAnonymously();
             }
+
+            setIsLoading(false);
         });
         return () => unsub();
     }, []);
-
-    useEffect(() => {
-        if (!isLoading && !user) {
-            signInAnon().catch((e) => console.error("Anon sign-in failed", e));
-        }
-    }, [isLoading, user]);
 
     useEffect(() => {
         if (!user) return;
@@ -94,7 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     const signInAnonymously = async () => {
         setIsLoading(true);
         try {
-            await signInAnon();
+            await signInAnon().catch((e) => console.error("Anon sign-in failed", e));
         } finally {
             setIsLoading(false);
         }
@@ -137,7 +135,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     };
 
     const signOut = async () => {
+        setIsLoading(true);
         await signOutUser();
+        trackEvent('sign_out');
     };
 
     const refreshUserData = async () => {

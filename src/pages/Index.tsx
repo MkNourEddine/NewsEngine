@@ -159,7 +159,7 @@ const Index = () => {
         return items;
     };
 
-    if (isLoading) {
+    if (isLoading || !userData) {
         return <SplashScreen/>;
     }
 
@@ -183,7 +183,7 @@ const Index = () => {
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
                         <h2 className="text-xl font-semibold mb-2">No Articles Found</h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-4">
-                            {userData?.sources && Object.keys(userData.sources).length > 0
+                            {userData.sources && Object.keys(userData.sources).length > 0
                                 ? "We couldn't find any articles from your selected sources. Try activating more sources in the settings."
                                 : "You don't have any active news sources. Go to settings to activate some sources."}
                         </p>
