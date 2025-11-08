@@ -161,6 +161,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                                     href={source.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    referrerPolicy="no-referrer"
                                     className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
                                 >
                                     {source.host}

@@ -108,7 +108,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                             <Share2 size={16}/>
                         </Button>
                         <Button variant="ghost" size="icon" asChild>
-                            <a href={article.url} target="_blank" rel="noopener noreferrer">
+                            <a href={article.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
                                 <ExternalLink size={16}/>
                             </a>
                         </Button>
@@ -134,6 +134,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                             className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
                             target="_blank"
                             dir="ltr"
+                            referrerPolicy="no-referrer"
                         >
                             {sourceInfo.url || article.url}
                         </Link>
@@ -188,7 +189,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                         <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                             <p>This article content is not available.</p>
                             <Button variant="outline" className="mt-4 bg-transparent" asChild>
-                                <a href={article.url} target="_blank" rel="noopener noreferrer">
+                                <a href={article.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
                                     Read at Source
                                     <ExternalLink size={16} className="ml-2"/>
                                 </a>

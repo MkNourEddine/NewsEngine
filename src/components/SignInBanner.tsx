@@ -1,61 +1,80 @@
-import {useEffect, useState} from "react";
-import {useAuth} from "@/contexts/AuthContext.tsx";
-import {Card} from "@/components/ui/card.tsx";
-import {User, X} from "lucide-react";
-import {Button} from "@/components/ui/button.tsx";
+import * as React from "react";
+import {Button} from "@/components/ui/button";
+import {useAuth} from "@/contexts/AuthContext";
+import EmailAuthDialog from "@/components/EmailAuthDialog";
+import {LogIn, AlertTriangle, Loader2} from "lucide-react";
 
-export function SignInBanner() {
-    const [isDismissed, setIsDismissed] = useState(true)
-    const {user, linkOrSignInWithGoogle, isLoading} = useAuth()
+const SignInBanner: React.FC = () => {
+    const {
+        isLoading,
+        linkOrSignInWithGoogle,
+        popupBlocked,
+        lastAuthError,
+    } = useAuth();
 
-    // Load dismissal state from sessionStorage
-    useEffect(() => {
-        const dismissed = sessionStorage.getItem("signInBannerDismissed");
-
-        if (dismissed !== "true") {
-            setIsDismissed(false);
-        }
-    }, []);
-
-    // Save dismissal state when user clicks X
-    const handleDismiss = () => {
-        setIsDismissed(true);
-        sessionStorage.setItem("signInBannerDismissed", "true");
-    };
-
-    // Don't show if user is not anonymous or banner is dismissed
-    if (!user?.isAnonymous || isDismissed) {
-        return null
-    }
+    const showPopupMsg =
+        popupBlocked ||
+        (lastAuthError && /popup\s+was\s+blocked|auth\/popup-blocked/i.test(lastAuthError));
 
     return (
-        <Card className="mx-4 mt-4 p-4 bg-gradient-to-r from-news-blue/10 to-news-teal/10 border-news-blue/20">
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-news-blue/10 rounded-full">
-                        <User className="h-4 w-4 text-news-blue"/>
-                    </div>
-                    <div>
-                        <p className="text-sm font-medium text-foreground">Connect with Google to sync your data</p>
-                        <p className="text-xs text-muted-foreground">Keep your sources and keywords safe across
-                            devices</p>
-                    </div>
+        <div className="mx-auto w-full max-w-3xl rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                    <h3 className="text-base font-semibold leading-6">Sign in to personalize your experience</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Use Google or email to save preferences and sync across devices.
+                    </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row">
                     <Button
                         onClick={linkOrSignInWithGoogle}
                         disabled={isLoading}
-                        size="sm"
-                        className="bg-news-blue hover:bg-news-blue/90"
+                        className="w-full sm:w-auto"
                     >
-                        {isLoading ? "Connecting..." : "Connect"}
+                        {isLoading ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
+                        ) : (
+                            <LogIn className="mr-2 h-4 w-4"/>
+                        )}
+                        {popupBlocked ? "Popup blocked — click again" : isLoading ? "Opening Google…" : "Sign in with Google"}
                     </Button>
-                    <Button onClick={handleDismiss} variant="ghost" size="sm" className="h-8 w-8 p-0">
-                        <X className="h-4 w-4"/>
-                    </Button>
+
+                    <EmailAuthDialog
+                        triggerClassName="w-full sm:w-auto"
+                        triggerText="Use Email"
+                    />
                 </div>
             </div>
-        </Card>
-    )
-}
+
+            {showPopupMsg && (
+                <div
+                    role="alert"
+                    aria-live="polite"
+                    className="mt-3 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+                >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/>
+                    <div>
+                        <p className="font-medium">Popup was blocked by your browser.</p>
+                        <p className="text-amber-800/90">
+                            Allow popups for this site and click <span
+                            className="font-medium">“Sign in with Google”</span> again.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {lastAuthError && !showPopupMsg && (
+                <div
+                    role="alert"
+                    aria-live="polite"
+                    className="mt-3 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+                >
+                    {lastAuthError}
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default SignInBanner;

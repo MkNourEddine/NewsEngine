@@ -20,8 +20,8 @@ import {Sheet, SheetContent, SheetTrigger} from '@/components/ui/sheet';
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import {trackEvent} from '@/lib/firebase';
-import {SignInBanner} from "@/components/SignInBanner.tsx";
-import {UserMenu} from "@/components/UserMenu.tsx";
+import SignInBanner from "@/components/SignInBanner.tsx";
+import UserMenu from "@/components/UserMenu.tsx";
 
 interface LayoutProps {
     children: React.ReactNode;

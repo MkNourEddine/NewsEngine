@@ -5,7 +5,12 @@ import {
     onAuthStateChanged,
     GoogleAuthProvider,
     linkWithPopup,
-    signOut
+    signOut,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    sendEmailVerification,
+    sendPasswordResetEmail,
+    updateProfile,
 } from "firebase/auth";
 import {auth} from "@/lib/firebase";
 
@@ -24,3 +29,26 @@ export async function signInWithGoogleAccount() {
 }
 
 export const signOutUser = () => signOut(auth);
+
+export async function signUpWithEmail(email: string, password: string, displayName?: string) {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    if (displayName) {
+        await updateProfile(cred.user, {displayName});
+    }
+    // Trigger verification immediately
+    await sendEmailVerification(cred.user);
+    return cred;
+}
+
+export async function signInWithEmail(email: string, password: string) {
+    return signInWithEmailAndPassword(auth, email, password);
+}
+
+export async function resendVerificationEmail() {
+    if (!auth.currentUser) throw new Error("No current user");
+    return sendEmailVerification(auth.currentUser);
+}
+
+export async function requestPasswordReset(email: string) {
+    return sendPasswordResetEmail(auth, email);
+}
