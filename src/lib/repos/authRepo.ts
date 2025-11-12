@@ -11,6 +11,8 @@ import {
     sendEmailVerification,
     sendPasswordResetEmail,
     updateProfile,
+    EmailAuthProvider,
+    linkWithCredential,
 } from "firebase/auth";
 import {auth} from "@/lib/firebase";
 
@@ -35,7 +37,6 @@ export async function signUpWithEmail(email: string, password: string, displayNa
     if (displayName) {
         await updateProfile(cred.user, {displayName});
     }
-    // Trigger verification immediately
     await sendEmailVerification(cred.user);
     return cred;
 }
@@ -51,4 +52,20 @@ export async function resendVerificationEmail() {
 
 export async function requestPasswordReset(email: string) {
     return sendPasswordResetEmail(auth, email);
+}
+
+export async function linkWithEmailPassword(
+    user: ReturnType<typeof getAuth>["currentUser"],
+    email: string,
+    password: string,
+    displayName?: string
+) {
+    if (!user || !user.isAnonymous) throw new Error("Link requires an anonymous user session.");
+    const cred = EmailAuthProvider.credential(email, password);
+    const cred2 = await linkWithCredential(user, cred);
+    if (displayName) {
+        await updateProfile(cred2.user, {displayName});
+    }
+    await sendEmailVerification(cred2.user);
+    return cred2;
 }

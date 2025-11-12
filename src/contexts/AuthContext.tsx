@@ -12,35 +12,38 @@ import {
     signUpWithEmail,
     requestPasswordReset,
     resendVerificationEmail,
+    linkWithEmailPassword,
 } from "@/lib/repos/authRepo";
 import {
     createUserData,
     fetchUserData,
     subscribeToUserData,
     initializeUserProfile,
-    updateUserData
+    updateUserData,
 } from "@/lib/repos/userRepo";
 import {fetchCustomerData} from "@/lib/repos/customerRepo";
 import {getPrefs, setPrefs, type UserPreferences} from "@/lib/storage/preferences";
 import {trackEvent} from "@/lib/firebase.ts";
+import {friendlyAuthMessage} from "@/lib/authErrorMessages";
 
 interface AuthContextType {
     user: FirebaseUser | null;
     userData: User | null;
     customerData: Customer | null;
     isLoading: boolean;
-
     signInAnonymously: () => Promise<void>;
-    linkOrSignInWithGoogle: () => Promise<void>;
+    googleContinue: () => Promise<void>;
+    googleLinkGuest: () => Promise<void>;
     signOut: () => Promise<void>;
     refreshUserData: () => Promise<void>;
-
     emailSignIn: (email: string, password: string) => Promise<void>;
     emailSignUp: (email: string, password: string, displayName?: string) => Promise<void>;
+    emailLinkGuest: (email: string, password: string, displayName?: string) => Promise<void>;
     sendVerification: () => Promise<void>;
     resetPassword: (email: string) => Promise<void>;
     lastAuthError?: string;
     popupBlocked?: boolean;
+    lastInfo?: string;
 
     preferences: UserPreferences;
     updatePreferences: (p: Partial<UserPreferences>) => void;
@@ -57,6 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     const [preferences, setPreferences] = useState<UserPreferences>(getPrefs());
     const [lastAuthError, setLastAuthError] = useState<string | undefined>();
     const [popupBlocked, setPopupBlocked] = useState(false);
+    const [lastInfo, setLastInfo] = useState<string | undefined>();
 
     useEffect(() => {
         setPrefs(preferences);
@@ -116,51 +120,72 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
         }
     };
 
-    const linkOrSignInWithGoogle = async () => {
-        if (!user || !user.isAnonymous) return;
+    const googleContinue = async () => {
         setIsLoading(true);
         setLastAuthError(undefined);
         setPopupBlocked(false);
+        setLastInfo(undefined);
+        try {
+            const result = await signInWithGoogleAccount();
+            if (result?.user) {
+                await updateUserData(result.user);
+                trackEvent("google_signIn");
+            }
+        } catch (error: any) {
+            if (error?.code === "auth/popup-blocked") setPopupBlocked(true);
+            setLastAuthError(friendlyAuthMessage(error?.code, "We couldn’t sign you in with Google."));
+            console.error("Google sign-in error:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
+    const googleLinkGuest = async () => {
+        if (!user || !user.isAnonymous) return googleContinue();
+        setIsLoading(true);
+        setLastAuthError(undefined);
+        setPopupBlocked(false);
+        setLastInfo(undefined);
         try {
             const result = await linkWithGoogleAccount(user);
-
             if (result?.user) {
                 await updateUserData(result.user);
                 trackEvent("google_link");
+                setLastInfo("Your guest data is now linked to your Google account.");
             }
         } catch (error: any) {
-            if (error?.code === "auth/credential-already-in-use") {
-                console.warn("⚠️ Google account already linked elsewhere");
+            if (error?.code === "auth/popup-blocked") setPopupBlocked(true);
+            setLastAuthError(friendlyAuthMessage(error?.code, "We couldn’t link to Google."));
+            console.warn("Google link error:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
-                try {
-
-                    await signOutUser();
-
-                    const result = await signInWithGoogleAccount();
-
-                    if (result?.user) {
-                        await updateUserData(result.user);
-                        trackEvent("google_signIn");
-                    }
-                } catch (error2: any) {
-                    if (error2?.code === "auth/popup-blocked") {
-                        // Surface hint so UI can nudge user to allow popups
-                        setPopupBlocked(true);
-                        setLastAuthError("Popup was blocked. Please allow popups and try again.");
-                    } else {
-                        console.error("❌ Unexpected error during Google sign-in:", error2);
-                        setLastAuthError("Unexpected Google sign-in error");
-                    }
-                }
-            } else if (error?.code === "auth/popup-blocked") {
-                // Surface hint so UI can nudge user to allow popups
-                setPopupBlocked(true);
-                setLastAuthError("Popup was blocked. Please allow popups and try again.");
-            } else {
-                console.error("❌ Unexpected error linking Google:", error);
-                setLastAuthError("Unexpected error linking Google");
+    const emailLinkGuest = async (email: string, password: string, displayName?: string) => {
+        if (!user || !user.isAnonymous) {
+            return emailSignIn(email, password);
+        }
+        setIsLoading(true);
+        setLastAuthError(undefined);
+        setLastInfo(undefined);
+        try {
+            const result = await linkWithEmailPassword(user, email, password, displayName);
+            if (result?.user) {
+                await updateUserData(result.user);
+                trackEvent("email_link");
+                setLastInfo("Your data is now saved to your email.\nWe’ve sent a verification email. Please check your inbox.");
             }
+        } catch (e: any) {
+            // Important guidance when the email already belongs to another account
+            // Firebase typically throws "auth/credential-already-in-use" here.
+            console.warn("Email link error:", e);
+            setLastAuthError(
+                friendlyAuthMessage(
+                    e?.code,
+                    "We couldn’t link this email. If this email already has an account, try signing in instead."
+                )
+            );
         } finally {
             setIsLoading(false);
         }
@@ -169,13 +194,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     const emailSignIn = async (email: string, password: string) => {
         setIsLoading(true);
         setLastAuthError(undefined);
+        setLastInfo(undefined);
         try {
             const cred = await signInWithEmail(email, password);
             if (cred?.user) await updateUserData(cred.user);
             trackEvent("email_sign_in");
         } catch (e: any) {
-            console.error("❌ Sign-in failed", e);
-            setLastAuthError("Sign-in failed");
+            console.error("Sign-in failed", e);
+            setLastAuthError(friendlyAuthMessage(e?.code, "Sign-in failed. Please try again."));
         } finally {
             setIsLoading(false);
         }
@@ -184,14 +210,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     const emailSignUp = async (email: string, password: string, displayName?: string) => {
         setIsLoading(true);
         setLastAuthError(undefined);
+        setLastInfo(undefined);
         try {
             const cred = await signUpWithEmail(email, password, displayName);
             if (cred?.user) await updateUserData(cred.user);
             trackEvent("email_sign_up");
-            // Note: verification email is sent in signUpWithEmail
+            setLastInfo("We’ve sent a verification email. Please check your inbox.");
         } catch (e: any) {
-            console.error("❌ Sign-up failed", e);
-            setLastAuthError("Sign-up failed");
+            console.error("Sign-up failed", e);
+            setLastAuthError(friendlyAuthMessage(e?.code, "Sign-up failed. Please try again."));
         } finally {
             setIsLoading(false);
         }
@@ -201,9 +228,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
         try {
             await resendVerificationEmail();
             trackEvent("email_verification_sent");
+            setLastInfo("Verification email sent.");
         } catch (e: any) {
-            console.error("❌ Failed to send verification email", e);
-            setLastAuthError("Failed to send verification email");
+            console.error("Failed to send verification email", e);
+            setLastAuthError("We couldn’t send the verification email. Please try again.");
         }
     };
 
@@ -211,14 +239,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
         try {
             await requestPasswordReset(email);
             trackEvent("password_reset_requested");
+            setLastInfo("We’ve sent a reset link.");
         } catch (e: any) {
-            console.error("❌ Failed to send reset email", e);
-            setLastAuthError("Failed to send reset email");
+            console.error("Failed to send reset email", e);
+            setLastAuthError("We couldn’t send the reset email. Please try again.");
         }
     };
 
     const signOut = async () => {
         setIsLoading(true);
+        setLastAuthError(undefined);
+        setLastInfo(undefined);
         await signOutUser();
         trackEvent("sign_out");
     };
@@ -241,7 +272,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             customerData,
             isLoading,
             signInAnonymously,
-            linkOrSignInWithGoogle,
+            googleContinue,
+            googleLinkGuest,
+            emailLinkGuest,
             signOut,
             refreshUserData,
             emailSignIn,
@@ -250,10 +283,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             resetPassword,
             lastAuthError,
             popupBlocked,
+            lastInfo,
             preferences,
             updatePreferences,
         }),
-        [user, userData, customerData, isLoading, lastAuthError, popupBlocked, preferences]
+        [user, userData, customerData, isLoading, lastAuthError, popupBlocked, lastInfo, preferences]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

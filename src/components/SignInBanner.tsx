@@ -3,7 +3,7 @@ import {useEffect, useState} from "react";
 import {Button} from "@/components/ui/button";
 import {useAuth} from "@/contexts/AuthContext";
 import EmailAuthDialog from "@/components/EmailAuthDialog";
-import {LogIn, AlertTriangle, Loader2, X, User} from "lucide-react";
+import {LogIn, AlertTriangle, Loader2, X, User as UserIcon, Link2} from "lucide-react";
 
 const DISMISS_KEY = "signInBannerDismissed";
 
@@ -13,12 +13,13 @@ const SignInBanner: React.FC = () => {
     const {
         user,
         isLoading,
-        linkOrSignInWithGoogle,
         popupBlocked,
+        lastInfo,
         lastAuthError,
+        googleContinue,
+        googleLinkGuest,
     } = useAuth();
 
-    // Load dismissal state from sessionStorage
     useEffect(() => {
         const dismissed = sessionStorage.getItem(DISMISS_KEY);
         if (dismissed !== "true") {
@@ -26,28 +27,44 @@ const SignInBanner: React.FC = () => {
         }
     }, []);
 
-    // Save dismissal state when user clicks X
     const handleDismiss = () => {
         setIsDismissed(true);
         sessionStorage.setItem(DISMISS_KEY, "true");
     };
 
-    // Don't show if user is not anonymous or banner is dismissed
-    if (!user?.isAnonymous || isDismissed) {
+    if (isDismissed) {
         return null;
+    }
+
+    if (!user?.isAnonymous) {
+        if (lastInfo) {
+            return (
+                <div className="mt-2 mx-auto w-full max-w-4xl rounded-xl border bg-card shadow-sm">
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-md border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    >
+                        <UserIcon/>
+                        {lastInfo}
+                    </div>
+                </div>
+            )
+        } else {
+            return null;
+        }
     }
 
     const showPopupMsg =
         popupBlocked ||
-        (lastAuthError &&
-            /popup\s+was\s+blocked|auth\/popup-blocked/i.test(lastAuthError));
+        (lastAuthError && /popup\s+was\s+blocked|auth\/popup-blocked/i.test(lastAuthError));
 
     return (
-        <div className="mx-auto w-full max-w-5xl rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
+        <div className="mt-2 mx-auto w-full max-w-6xl rounded-xl border bg-card p-4 sm:p-5 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3 min-w-0">
                     <div className="p-2 rounded-full bg-primary/10">
-                        <User className="h-4 w-4"/>
+                        <UserIcon className="h-4 w-4"/>
                     </div>
                     <div className="min-w-0">
                         <h3 className="text-base font-semibold leading-6">
@@ -60,27 +77,20 @@ const SignInBanner: React.FC = () => {
                 </div>
 
                 <div className="flex w-full items-stretch gap-2 sm:w-auto">
-                    <Button
-                        onClick={linkOrSignInWithGoogle}
-                        disabled={isLoading}
-                        className="w-full sm:w-auto"
-                    >
-                        {isLoading ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
-                        ) : (
-                            <LogIn className="mr-2 h-4 w-4"/>
-                        )}
-                        {popupBlocked
-                            ? "Popup blocked — click again"
-                            : isLoading
-                                ? "Opening Google…"
-                                : "Sign in with Google"}
+                    <Button onClick={googleContinue} disabled={isLoading} className="w-full sm:w-auto">
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> :
+                            <LogIn className="mr-2 h-4 w-4"/>}
+                        {popupBlocked ? "Popup blocked — click again" : isLoading ? "Opening Google…" : "Continue with Google"}
                     </Button>
 
-                    <EmailAuthDialog
-                        triggerClassName="w-full sm:w-auto"
-                        triggerText="Use Email"
-                    />
+                    <Button onClick={googleLinkGuest} disabled={isLoading} variant="secondary"
+                            className="w-full sm:w-auto">
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> :
+                            <Link2 className="mr-2 h-4 w-4"/>}
+                        Keep guest data
+                    </Button>
+
+                    <EmailAuthDialog triggerClassName="w-full sm:w-auto" triggerText="Use Email" defaultTab="signin"/>
 
                     <Button
                         onClick={handleDismiss}
@@ -104,8 +114,8 @@ const SignInBanner: React.FC = () => {
                     <div>
                         <p className="font-medium">Popup was blocked by your browser.</p>
                         <p className="text-amber-800/90">
-                            Allow popups for this site and click{" "}
-                            <span className="font-medium">“Sign in with Google”</span> again.
+                            Allow popups for this site and click <span
+                            className="font-medium">“Continue with Google”</span> again.
                         </p>
                     </div>
                 </div>
