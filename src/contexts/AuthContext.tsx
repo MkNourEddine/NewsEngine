@@ -15,11 +15,10 @@ import {
     linkWithEmailPassword,
 } from "@/lib/repos/authRepo";
 import {
-    createUserData,
+    updateUserData,
     fetchUserData,
     subscribeToUserData,
-    initializeUserProfile,
-    updateUserData,
+    initializeUserProfile, userExists,
 } from "@/lib/repos/userRepo";
 import {fetchCustomerData} from "@/lib/repos/customerRepo";
 import {getPrefs, setPrefs, type UserPreferences} from "@/lib/storage/preferences";
@@ -74,21 +73,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             setIsLoading(true);
 
             if (fbUser) {
-                const [u, c] = await Promise.all([fetchUserData(fbUser.uid), fetchCustomerData(fbUser.uid)]);
 
-                if (!u) {
-                    await createUserData(fbUser);
+                const userNotExists = !(await userExists(fbUser.uid));
+
+                if (userNotExists) {
                     await initializeUserProfile(fbUser.uid);
-
-                    const userCreated = await fetchUserData(fbUser.uid);
-
-                    setUserData(userCreated);
-
                     trackEvent('create_user');
-                } else {
-                    setUserData(u);
                 }
 
+                await updateUserData(fbUser);
+
+                const [u, c] = await Promise.all([fetchUserData(fbUser.uid), fetchCustomerData(fbUser.uid)]);
+
+                setUserData(u);
                 setCustomerData(c);
                 setUser(fbUser);
             } else {

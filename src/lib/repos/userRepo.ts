@@ -8,17 +8,6 @@ import {fetchDefaultSources} from "@/lib/repos/sourceRepo.ts";
 import {detectBrowserLanguage} from "@/lib/utils.ts";
 import md5 from "md5";
 
-export async function createUserData(firebaseUser: FirebaseUser) {
-    const today = new Date().toISOString().split("T")[0];
-
-    const user: User = {
-        isAnonymous: firebaseUser.isAnonymous,
-        dailyCount: {count: 0, date: today},
-    };
-
-    await set(ref(database, `${COLLECTIONS.USERS}/${firebaseUser.uid}`), user);
-}
-
 export async function initializeUserProfile(uid: string) {
     const defaultSources = await fetchDefaultSources();
 
@@ -42,19 +31,32 @@ export async function initializeUserProfile(uid: string) {
 
 export async function updateUserData(firebaseUser: FirebaseUser) {
 
+    const createdAtStr = firebaseUser.metadata.creationTime;
+    const createdAt = createdAtStr ? new Date(createdAtStr).getTime() : null;
+
+    const lastSignInStr = firebaseUser.metadata.lastSignInTime;
+    const lastSignIn = lastSignInStr ? new Date(lastSignInStr).getTime() : null;
+
     const providerData = firebaseUser.providerData[0];
 
-    if (!providerData) return;
+    const isAnonymous = firebaseUser.isAnonymous;
+    const providerId = providerData ? providerData.providerId : null;
+    const displayName = providerData ? providerData.displayName || firebaseUser.displayName || "Anonymous" : null;
+    const email = providerData ? providerData.email || firebaseUser.email || null : null;
+    const photoURL = providerData ? providerData.photoURL || firebaseUser.photoURL || null : null;
+    const phoneNumber = providerData ? providerData.phoneNumber || null : null;
+    const emailVerified = email ? firebaseUser.emailVerified : null;
 
     const userData = {
-        isAnonymous: firebaseUser.isAnonymous,
-        providerId: providerData.providerId,
-        displayName: providerData.displayName || firebaseUser.displayName || "Anonymous",
-        email: providerData.email || firebaseUser.email || null,
-        photoURL: providerData.photoURL || firebaseUser.photoURL || null,
-        phoneNumber: providerData.phoneNumber || null,
-        emailVerified: firebaseUser.emailVerified,
-        lastLogin: new Date().toISOString(),
+        createdAt,
+        lastSignIn,
+        isAnonymous,
+        providerId,
+        displayName,
+        email,
+        photoURL,
+        phoneNumber,
+        emailVerified
     };
 
     const userRef = ref(database, `${COLLECTIONS.USERS}/${firebaseUser.uid}`);
@@ -72,6 +74,11 @@ export async function resetUserData(userId: string) {
         console.error("Error resetting user data:", err);
         throw err;
     }
+}
+
+export async function userExists(uid: string): Promise<boolean> {
+    const snap = await get(ref(database, `${COLLECTIONS.USERS}/${uid}`));
+    return snap.exists();
 }
 
 export async function fetchUserData(uid: string): Promise<User | null> {
