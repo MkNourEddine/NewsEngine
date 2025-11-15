@@ -5,9 +5,10 @@ import {Button} from "@/components/ui/button";
 import {Separator} from "@/components/ui/separator";
 import {Link, useNavigate} from "react-router-dom";
 import {useAuth} from "@/contexts/AuthContext";
-import {formatDate} from "@/lib/utils";
 import {toast} from "@/hooks/use-toast";
 import type Article from "@/types/Article.ts";
+import {formatDate} from "@/lib/utils.ts";
+import {LANGUAGE} from "@/constants/dbSchema.ts";
 
 interface ArticleReaderProps {
     article: Article;
@@ -23,8 +24,23 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
     // Format the date
-    const formattedDate =
-        article.datePub && article.datePub !== "0001-01-01T00:00:00+00:00" ? formatDate(article.datePub) : article.date;
+    const formattedDate = formatDate(article.datePub, article.date);
+
+    const isArabic = sourceInfo.lang === LANGUAGE.Arabic;
+
+    const authors = article.author
+        ? article.author
+            .split(",")
+            .map((a) => a.trim())
+            .filter(Boolean)
+        : [];
+
+    const sections = article.section
+        ? article.section
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
 
     // Increase font size
     const increaseFontSize = () => {
@@ -73,8 +89,8 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
             paragraph.trim() ? (
                 <p
                     key={index}
-                    className={`mb-4 ${sourceInfo.lang === "العربية" ? "font-arabic text-right" : ""}`}
-                    dir={sourceInfo.lang === "العربية" ? "rtl" : "ltr"}
+                    className={`mb-4 ${isArabic ? "font-arabic text-right" : ""}`}
+                    dir={isArabic ? "rtl" : "ltr"}
                 >
                     {paragraph}
                 </p>
@@ -108,7 +124,8 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                             <Share2 size={16}/>
                         </Button>
                         <Button variant="ghost" size="icon" asChild>
-                            <a href={article.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+                            <a href={article.url} target="_blank" rel="noopener noreferrer"
+                               referrerPolicy="no-referrer">
                                 <ExternalLink size={16}/>
                             </a>
                         </Button>
@@ -117,8 +134,8 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
 
                 {/* Source */}
                 <div
-                    className={`flex items-center mb-4 gap-4 ${sourceInfo.lang === "العربية" ? "font-arabic text-right" : ""}`}
-                    dir={sourceInfo.lang === "العربية" ? "rtl" : "ltr"}
+                    className={`flex items-center mb-4 gap-4 ${isArabic ? "font-arabic text-right" : ""}`}
+                    dir={isArabic ? "rtl" : "ltr"}
                 >
                     {sourceInfo.icon && (
                         <img
@@ -144,46 +161,85 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                 {/* Title */}
                 <h1
                     className={`text-2xl sm:text-3xl font-bold mb-3 ${
-                        sourceInfo.lang === "العربية" ? "font-arabic text-right" : ""
+                        isArabic ? "font-arabic text-right" : ""
                     }`}
-                    dir={sourceInfo.lang === "العربية" ? "rtl" : "ltr"}
+                    dir={isArabic ? "rtl" : "ltr"}
                 >
                     {article.title}
                 </h1>
 
+                {/* trailText */}
+                {article.trailText && (
+                    <p
+                        className={`mb-4 text-gray-700 dark:text-gray-300 ${isArabic ? "font-arabic text-right" : ""}`}
+                        dir={isArabic ? "rtl" : "ltr"}
+                    >
+                        {article.trailText}
+                    </p>
+                )}
+
                 {/* Article Meta */}
                 <div
-                    className={`flex flex-wrap items-center text-sm text-gray-600 dark:text-gray-400 mb-4 ${
-                        sourceInfo.lang === "العربية" ? "font-arabic text-right" : ""
+                    className={`flex flex-col text-sm text-gray-600 dark:text-gray-400 mb-4 ${
+                        isArabic ? "font-arabic text-right items-end" : "items-start"
                     }`}
-                    dir={sourceInfo.lang === "العربية" ? "rtl" : "ltr"}
+                    dir={isArabic ? "rtl" : "ltr"}
                 >
-                    {article.author && <span className="mr-3">By {article.author}</span>}
-                    <span className="mr-3">{formattedDate}</span>
-                    {article.section && (
-                        <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-md">{article.section}</span>
+                    {/* Date first */}
+                    {formattedDate && <span className="mb-1">{formattedDate}</span>}
+
+                    {/* Authors */}
+                    {authors.length > 0 && (
+                        <span className="mb-1">
+                            {authors.join(", ")}
+                        </span>
+                    )}
+
+                    {/* Sections */}
+                    {sections.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-1">
+                            {sections.map((section) => (
+                                <span
+                                    key={section}
+                                    className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-md"
+                                >
+                                    {section}
+                                </span>
+                            ))}
+                        </div>
                     )}
                 </div>
 
                 {/* Featured Image */}
                 {article.thumbnail && (
                     <div className="mb-6">
-                        <img src={article.thumbnail} alt={article.title}
-                             className="w-full rounded-lg"/>
+                        <img
+                            src={article.thumbnail}
+                            alt={article.title}
+                            className="w-full rounded-lg"
+                        />
                     </div>
                 )}
 
                 <Separator className="my-6"/>
 
                 {/* Article Content */}
-                <div className="article-text prose dark:prose-invert max-w-none" style={{fontSize: `${fontSize}px`}}>
+                <div
+                    className="article-text prose dark:prose-invert max-w-none"
+                    style={{fontSize: `${fontSize}px`}}
+                >
                     {article.text ? (
                         formatArticleText(article.text)
                     ) : (
                         <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                             <p>This article content is not available.</p>
                             <Button variant="outline" className="mt-4 bg-transparent" asChild>
-                                <a href={article.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+                                <a
+                                    href={article.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    referrerPolicy="no-referrer"
+                                >
                                     Read at Source
                                     <ExternalLink size={16} className="ml-2"/>
                                 </a>

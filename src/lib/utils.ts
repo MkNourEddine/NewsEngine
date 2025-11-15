@@ -8,31 +8,35 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // Format date for display
-export function formatDate(dateString: string | number): string {
-    // If it's a UTC date string
-    if (typeof dateString === 'string' && dateString.includes('T')) {
-        const date = new Date(dateString);
-        return new Intl.DateTimeFormat(navigator.language, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        }).format(date);
+type DateString = string | null | undefined;
+
+export function formatDate(primary?: DateString, fallback?: DateString): string {
+    const locale = navigator.language || "en-US";
+
+    const formatOptions: Intl.DateTimeFormatOptions = {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    };
+
+    // Try to format the primary date (e.g. datePub)
+    if (primary) {
+        const trimmed = primary.trim();
+        if (trimmed) {
+            const parsed = new Date(trimmed);
+
+            if (!Number.isNaN(parsed.getTime())) {
+                if (parsed.getFullYear() > 2000) {
+                    return new Intl.DateTimeFormat(locale, formatOptions).format(parsed);
+                }
+            }
+        }
     }
-    // If it's a timestamp
-    else if (typeof dateString === 'number') {
-        const date = new Date(dateString);
-        return new Intl.DateTimeFormat(navigator.language, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        }).format(date);
-    }
-    // Otherwise, return as is (pre-formatted string)
-    return String(dateString);
+
+    // If primary is invalid/sentinel/missing → return fallback AS-IS (no conversion)
+    return fallback?.trim();
 }
 
 // Generate a readable relative time (e.g., "2 hours ago")
