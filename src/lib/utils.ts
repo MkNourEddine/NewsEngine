@@ -2,6 +2,7 @@ import {clsx, type ClassValue} from "clsx";
 import {twMerge} from "tailwind-merge";
 import {LANGUAGE, LANGUAGE_MAP} from "@/constants/dbSchema.ts";
 import Article from "@/types/Article.ts";
+import dayjs from "dayjs";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -39,54 +40,61 @@ export function formatDate(primary?: DateString, fallback?: DateString): string 
     return fallback?.trim();
 }
 
-// Generate a readable relative time (e.g., "2 hours ago")
-export function getRelativeTime(dateString: string | number): string {
-    let date: Date;
+// Generate a readable relative time (e.g., "yesterday", "2 hours ago")
+export function getRelativeTime(dateInput: number | string | null | undefined): string | null {
 
-    if (typeof dateString === 'string' && dateString.includes('T')) {
-        date = new Date(dateString);
-    } else if (typeof dateString === 'number') {
-        date = new Date(dateString);
-    } else {
-        // If not a parseable format, return the original string
-        return String(dateString);
+    if (dateInput == null) return null;
+
+    const numeric = typeof dateInput === "string" ? Number(dateInput) : dateInput;
+
+    if (!Number.isFinite(numeric)) {
+        return null;
     }
 
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    // Let dayjs try to parse the input
+    const date = dayjs(numeric);
 
-    // Check if date is valid
-    if (isNaN(date.getTime())) {
-        return String(dateString);
+    // If not parseable, return original value
+    if (!date.isValid()) {
+        return null;
     }
 
-    const rtf = new Intl.RelativeTimeFormat(navigator.language, {numeric: 'auto'});
+    const now = dayjs();
+
+    // We only expect past times, but guard against future just in case.
+    let diffInSeconds = now.diff(date, 'second');
+    if (diffInSeconds < 0) diffInSeconds = 0;
+
+    const rtf = new Intl.RelativeTimeFormat(navigator.language, {
+        numeric: 'auto', // this is what gives you "yesterday", "last year", etc.
+    });
 
     if (diffInSeconds < 60) {
         return rtf.format(-diffInSeconds, 'second');
     }
 
-    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    const diffInMinutes = now.diff(date, 'minute');
     if (diffInMinutes < 60) {
         return rtf.format(-diffInMinutes, 'minute');
     }
 
-    const diffInHours = Math.floor(diffInMinutes / 60);
+    const diffInHours = now.diff(date, 'hour');
     if (diffInHours < 24) {
         return rtf.format(-diffInHours, 'hour');
     }
 
-    const diffInDays = Math.floor(diffInHours / 24);
+    const diffInDays = now.diff(date, 'day');
     if (diffInDays < 30) {
+        // For 1 day difference, this becomes -1 'day' -> "yesterday" in most locales
         return rtf.format(-diffInDays, 'day');
     }
 
-    const diffInMonths = Math.floor(diffInDays / 30);
+    const diffInMonths = now.diff(date, 'month');
     if (diffInMonths < 12) {
         return rtf.format(-diffInMonths, 'month');
     }
 
-    const diffInYears = Math.floor(diffInMonths / 12);
+    const diffInYears = now.diff(date, 'year');
     return rtf.format(-diffInYears, 'year');
 }
 

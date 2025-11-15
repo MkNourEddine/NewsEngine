@@ -80,7 +80,7 @@ const SignInBanner: React.FC = () => {
                     <Button onClick={googleContinue} disabled={isLoading} className="w-full sm:w-auto">
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> :
                             <LogIn className="mr-2 h-4 w-4"/>}
-                        {popupBlocked ? "Popup blocked — click again" : isLoading ? "Opening Google…" : "Continue with Google"}
+                        {popupBlocked ? "Popup blocked – allow popups and try again" : isLoading ? "Opening Google…" : "Continue with Google"}
                     </Button>
 
                     <Button onClick={googleLinkGuest} disabled={isLoading} variant="secondary"
