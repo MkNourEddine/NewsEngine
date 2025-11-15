@@ -173,12 +173,6 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                     </div>
                 )}
 
-                {/*
-                <Separator className="my-6"/>
-
-                <InArticleAd/>
-                */}
-
                 <Separator className="my-6"/>
 
                 {/* Article Content */}

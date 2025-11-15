@@ -115,7 +115,6 @@ const Index = () => {
     // Function to render articles with ads (unchanged)
     const renderArticlesWithAds = () => {
         const items: React.ReactNode[] = [];
-        const adInterval = 6;
 
         articles.forEach((article, index) => {
             const isLastArticle = articles.length === index + 1;
@@ -144,16 +143,6 @@ const Index = () => {
             } else {
                 items.push(articleElement);
             }
-            /*
-                        // Add ad after every adInterval articles (but not after the last article)
-                        if ((index + 1) % adInterval === 0 && index < articles.length - 1) {
-                            const AdComponent = preferences.cardStyle === "list" ? InFeedAdList : InFeedAdGrid
-                            items.push(
-                                <div key={`ad-${index}`} className="w-full">
-                                    <AdComponent/>
-                                </div>,
-                            )
-                        }*/
         });
 
         return items;

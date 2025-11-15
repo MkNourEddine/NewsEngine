@@ -145,7 +145,6 @@ const NotificationPage = () => {
     // Render helpers (ads removed — unchanged pattern)
     const renderArticlesWithAds = (articlesToRender: any[]) => {
         const items: React.ReactNode[] = [];
-        const adInterval = 5 // Show ad every 5 articles for notifications (slightly more frequent)
 
         articlesToRender.forEach((article, index) => {
             const isLastArticle = articlesToRender.length === index + 1;
@@ -171,15 +170,6 @@ const NotificationPage = () => {
             } else {
                 items.push(articleElement);
             }
-            /*
-                        // Add ad after every adInterval articles (but not after the last article)
-                        if ((index + 1) % adInterval === 0 && index < articlesToRender.length - 1) {
-                            items.push(
-                                <div key={`ad-${index}`} className="w-full my-4">
-                                    <InFeedAdList/>
-                                </div>,
-                            )
-                        }*/
         });
 
         return items;
