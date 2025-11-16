@@ -182,7 +182,7 @@ const AboutPage = () => {
                                         Download APK
                                     </a>
                                     <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center">
-                                        <span>Version 25.08.09 • 40.9 MB • Android 6.0+</span>
+                                        <span>Version 25.11.16 • 41 MB • Android 6.0+</span>
                                     </div>
                                 </div>
                             </div>
