@@ -142,12 +142,17 @@ const NotificationPage = () => {
 
     useEffect(() => () => observer.current?.disconnect(), []);
 
-    // Render helpers (ads removed — unchanged pattern)
+    // Render helpers
     const renderArticles = (articlesToRender: any[]) => {
         const items: React.ReactNode[] = [];
 
         articlesToRender.forEach((article, index) => {
             const isLastArticle = articlesToRender.length === index + 1;
+
+            const highlightKeyword =
+                activeKeyword === 'all'
+                    ? Object.values(userData!.keywords).map((k: any) => k.keyword) // <-- array of strings
+                    : userData?.keywords[activeKeyword]?.keyword;                  // <-- single string
 
             const articleElement = (
                 <div key={`article-${article.source}-${article.id}`}>
@@ -155,8 +160,7 @@ const NotificationPage = () => {
                         article={article}
                         sourceInfo={userData!.sources[article.source]}
                         variant="compact"
-                        // We can still highlight the current keyword in the card (purely presentational)
-                        highlightKeyword={activeKeyword !== 'all' ? userData?.keywords[activeKeyword]?.keyword : undefined}
+                        highlightKeyword={highlightKeyword}
                     />
                 </div>
             );
