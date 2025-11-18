@@ -143,7 +143,7 @@ const NotificationPage = () => {
     useEffect(() => () => observer.current?.disconnect(), []);
 
     // Render helpers (ads removed — unchanged pattern)
-    const renderArticlesWithAds = (articlesToRender: any[]) => {
+    const renderArticles = (articlesToRender: any[]) => {
         const items: React.ReactNode[] = [];
 
         articlesToRender.forEach((article, index) => {
@@ -245,7 +245,7 @@ const NotificationPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-4">{renderArticlesWithAds(articles)}</div>
+                                    <div className="space-y-4">{renderArticles(articles)}</div>
                                 )}
                             </TabsContent>
                         </Tabs>

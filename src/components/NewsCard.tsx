@@ -2,151 +2,319 @@ import React from 'react';
 import {Link} from 'react-router-dom';
 import {getRelativeTime, hexToRgba} from '@/lib/utils';
 import {ExternalLink, ImageOff} from 'lucide-react';
-import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
-import Article from "@/types/Article.ts";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import Article from '@/types/Article.ts';
 
 interface NewsCardProps {
     article: Article;
     sourceInfo: any;
-    highlightKeyword?: string;
+    // now accepts string OR string[]
+    highlightKeyword?: string | string[];
     variant?: 'compact' | 'standard';
 }
+
+// --- Helpers --------------------------------------------------------------
+
+const escapeRegExp = (str: string) =>
+    str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const normalizeKeywords = (
+    highlightKeyword?: string | string[]
+): string[] | undefined => {
+    if (!highlightKeyword) return;
+    const arr = Array.isArray(highlightKeyword)
+        ? highlightKeyword
+        : [highlightKeyword];
+    const keywords = arr.map(k => k.trim()).filter(Boolean);
+    return keywords.length ? keywords : undefined;
+};
+
+const highlightText = (
+    text: string,
+    keywords?: string[]
+): React.ReactNode => {
+    if (!keywords || !keywords.length) return text;
+
+    const lowerKeywords = keywords.map(k => k.toLowerCase());
+
+    const parts = text.split(
+        new RegExp(`(${keywords.map(escapeRegExp).join('|')})`, 'gi')
+    );
+
+    return parts.map((part, index) => {
+        const isMatch = lowerKeywords.some(kw =>
+            part.toLowerCase().includes(kw)
+        );
+
+        if (isMatch) {
+            return (
+                <mark
+                    key={index}
+                    className="rounded px-0.5 bg-amber-200/80 dark:bg-amber-500/40 font-medium"
+                >
+                    {part}
+                </mark>
+            );
+        }
+
+        return <React.Fragment key={index}>{part}</React.Fragment>;
+    });
+};
+
+const stripHtml = (html: string): string =>
+    html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+const extractSnippet = (
+    rawText: string,
+    keywords?: string[]
+): string | null => {
+    if (!keywords || !keywords.length) return null;
+
+    const text = stripHtml(rawText);
+    const lower = text.toLowerCase();
+    const lowerKeywords = keywords.map(k => k.toLowerCase());
+
+    let bestIndex = -1;
+    let bestKeyword = '';
+
+    for (const kw of lowerKeywords) {
+        const idx = lower.indexOf(kw);
+        if (idx !== -1 && (bestIndex === -1 || idx < bestIndex)) {
+            bestIndex = idx;
+            bestKeyword = kw;
+        }
+    }
+
+    if (bestIndex === -1) return null;
+
+    // Short sentence around the keyword
+    const radius = 80;
+    let start = Math.max(0, bestIndex - radius);
+    let end = Math.min(text.length, bestIndex + bestKeyword.length + radius);
+
+    // Try to align to sentence boundaries a bit
+    const before = text.lastIndexOf('.', bestIndex);
+    const after = text.indexOf('.', bestIndex + bestKeyword.length);
+
+    if (before !== -1 && before > start) start = before + 1;
+    if (after !== -1 && after < end) end = after + 1;
+
+    let snippet = text.slice(start, end).trim();
+    if (start > 0) snippet = '… ' + snippet;
+    if (end < text.length) snippet = snippet + ' …';
+
+    return snippet;
+};
+
+const formatCommaList = (
+    value?: string | string[]
+): string | undefined => {
+    if (!value) return undefined;
+
+    const items = Array.isArray(value)
+        ? value
+        : value
+            .split(',')
+            .map(v => v.trim())
+            .filter(Boolean);
+
+    return items.length ? items.join(', ') : undefined;
+};
+
+// --- Component ------------------------------------------------------------
 
 const NewsCard: React.FC<NewsCardProps> = ({
                                                article,
                                                sourceInfo,
                                                highlightKeyword,
-                                               variant = 'standard'
+                                               variant = 'standard',
                                            }) => {
-
     const [imgError, setImgError] = React.useState(false);
 
-    // Create a style with the source color
+    // Accent color from source
     const sourceColor = sourceInfo?.color || '#3366CC';
-    const cardAccentStyle = {
-        borderTop: `3px solid ${sourceColor}`,
-        boxShadow: `0 2px 8px ${hexToRgba(sourceColor, 0.1)}`
-    };
+    const cardAccentStyle =
+        variant === 'standard'
+            ? {
+                borderTop: `3px solid ${sourceColor}`,
+                boxShadow: `0 10px 30px ${hexToRgba(sourceColor, 0.18)}`,
+            }
+            : undefined;
 
-    // Highlight keywords in title if provided
-    const highlightText = (text: string, keyword?: string) => {
-        if (!keyword) return text;
+    const keywords = normalizeKeywords(highlightKeyword);
 
-        const regex = new RegExp(`(${keyword})`, 'gi');
-        const parts = text.split(regex);
+    // section / author can be array or comma-separated string
+    const sectionLabel = formatCommaList((article as any).section);
+    const authorLabel = formatCommaList((article as any).author);
 
-        return parts.map((part, index) =>
-                regex.test(part) ? (
-                    <span key={index} className="bg-yellow-200 dark:bg-yellow-700 font-medium">
-          {part}
-        </span>
-                ) : (
-                    part
-                )
-        );
-    };
+    // Text / trailText snippet with keyword
+    const snippetSource =
+        (article as any).trailText || (article as any).text || '';
+    const rawSnippet =
+        keywords && snippetSource
+            ? extractSnippet(snippetSource, keywords)
+            : null;
 
     const handleImageError = () => {
         setImgError(true);
     };
 
-    const content = (
+    const baseCardClasses =
+        'news-card relative flex flex-col overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border border-slate-200/70 dark:border-slate-800 shadow-sm transition-all duration-300';
+    const variantClasses =
+        variant === 'standard'
+            ? 'hover:-translate-y-1 hover:shadow-xl'
+            : 'hover:shadow-md';
+
+    const imageContent = (
         <>
-            <div className="relative">
-                {article.thumbnail && !imgError ? (
-                    <div className="aspect-video overflow-hidden">
-                        <img
-                            src={article.thumbnail}
-                            alt={article.title}
-                            className="w-full h-full object-cover transition-transform hover:scale-105 duration-300"
-                            loading="lazy"
-                            onError={handleImageError}
-                        />
-                    </div>
-                ) : (
-                    <div className="aspect-video bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                        <ImageOff className="text-gray-400 dark:text-gray-500" size={32}/>
-                    </div>
-                )}
-
-                {/* Source badge */}
-                <div
-                    className="absolute bottom-2 left-2 flex items-center bg-white dark:bg-gray-800 px-2 py-1 rounded-md shadow-sm"
-                    style={{borderLeft: `4px solid ${sourceColor}`}}
-                >
-                    {sourceInfo?.icon ? (
-                        <img
-                            src={sourceInfo.icon}
-                            alt={sourceInfo.name}
-                            className="w-5 h-5 mr-1 object-contain"
-                        />
-                    ) : null}
-                    <span className="text-xs font-medium">{sourceInfo?.name || article.source}</span>
-                </div>
-            </div>
-
-            <div className="p-4">
-                <h3 className="text-lg font-semibold mb-2 line-clamp-2">
-                    {highlightKeyword ? highlightText(article.title, highlightKeyword) : article.title}
-                </h3>
-
-                <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
-                    <div className="flex items-center">
-                        {article.section && (
-                            <span className="mr-2 px-2 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">
-                                {article.section}
-                            </span>
-                        )}
-                        {article.author && <span className="mr-2">{article.author}</span>}
-                    </div>
-                    <span>{getRelativeTime(article.dateReceived)}</span>
-                </div>
-            </div>
-        </>
-    );
-
-    const compactContent = (
-        <div className="flex">
             {article.thumbnail && !imgError ? (
-                <div className="w-24 h-24 sm:w-32 sm:h-32 shrink-0">
+                <div className="aspect-video overflow-hidden bg-slate-100 dark:bg-slate-900">
                     <img
                         src={article.thumbnail}
                         alt={article.title}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                         loading="lazy"
                         onError={handleImageError}
                     />
                 </div>
             ) : (
-                <div
-                    className="w-24 h-24 sm:w-32 sm:h-32 shrink-0 bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                    <ImageOff className="text-gray-400 dark:text-gray-500" size={24}/>
+                <div className="aspect-video flex items-center justify-center bg-slate-100 dark:bg-slate-900">
+                    <ImageOff className="h-8 w-8 text-slate-400 dark:text-slate-600"/>
                 </div>
             )}
 
-            <div className="p-3 flex-grow">
-                <h3 className="text-sm sm:text-base font-semibold mb-1 line-clamp-2">
-                    {highlightKeyword ? highlightText(article.title, highlightKeyword) : article.title}
+            {/* Source badge */}
+            <div
+                className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-100 dark:ring-slate-700/80"
+                style={{borderLeft: `4px solid ${sourceColor}`}}
+            >
+                {sourceInfo?.icon ? (
+                    <img
+                        src={sourceInfo.icon}
+                        alt={sourceInfo.name}
+                        className="h-4 w-4 shrink-0 object-contain"
+                    />
+                ) : null}
+                <span className="truncate">
+          {sourceInfo?.name || article.source}
+        </span>
+            </div>
+        </>
+    );
+
+    const standardContent = (
+        <>
+            <div className="relative">{imageContent}</div>
+
+            <div className="flex flex-1 flex-col p-4 sm:p-5">
+                <h3 className="text-base font-semibold leading-snug text-slate-900 dark:text-slate-50 sm:text-lg">
+                    {keywords
+                        ? highlightText(article.title, keywords)
+                        : article.title}
                 </h3>
 
+                {(rawSnippet || sectionLabel || authorLabel) && (
+                    <div className="mt-2 flex flex-1 flex-col gap-2 sm:mt-3">
+                        {rawSnippet && (
+                            <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px] line-clamp-3">
+                                {highlightText(rawSnippet, keywords)}
+                            </p>
+                        )}
+
+                        <div
+                            className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 sm:text-[13px]">
+                            <div className="flex flex-wrap items-center gap-2">
+                                {sectionLabel && (
+                                    <span
+                                        className="inline-flex items-center rounded-full bg-slate-100/90 px-2 py-0.5 text-[11px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">
+                    {sectionLabel}
+                  </span>
+                                )}
+                                {authorLabel && (
+                                    <span className="inline-flex items-center gap-1 text-xs sm:text-[13px]">
+                    <span className="opacity-70">By</span>
+                    <span className="font-medium text-slate-800 dark:text-slate-100">
+                      {authorLabel}
+                    </span>
+                  </span>
+                                )}
+                            </div>
+                            <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500 sm:text-xs">
+                {getRelativeTime(article.dateReceived)}
+              </span>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </>
+    );
+
+    const compactContent = (
+        <div className="flex gap-3 sm:gap-4">
+            <div className="relative w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-900 sm:w-32">
+                {article.thumbnail && !imgError ? (
+                    <img
+                        src={article.thumbnail}
+                        alt={article.title}
+                        className="h-24 w-full object-cover sm:h-32"
+                        loading="lazy"
+                        onError={handleImageError}
+                    />
+                ) : (
+                    <div className="flex h-24 w-full items-center justify-center sm:h-32">
+                        <ImageOff className="h-6 w-6 text-slate-400 dark:text-slate-600"/>
+                    </div>
+                )}
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col py-2 pr-2 sm:py-2.5 sm:pr-3">
+                <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50 sm:text-[15px]">
+                    {keywords
+                        ? highlightText(article.title, keywords)
+                        : article.title}
+                </h3>
+
+                {rawSnippet && (
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-700 dark:text-slate-300 sm:text-[13px]">
+                        {highlightText(rawSnippet, keywords)}
+                    </p>
+                )}
+
                 <div
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-gray-500 dark:text-gray-400">
-                    <div className="flex items-center mb-1 sm:mb-0">
+                    className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
                         {sourceInfo?.icon ? (
                             <img
                                 src={sourceInfo.icon}
                                 alt={sourceInfo.name}
-                                className="w-4 h-4 mr-1 object-contain"
+                                className="h-4 w-4 object-contain"
                             />
                         ) : null}
-                        <span>{sourceInfo?.name || article.source}</span>
-                        {article.section && (
-                            <span className="ml-2 px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">
-                                {article.section}
-                            </span>
+                        <span className="max-w-[120px] truncate sm:max-w-[180px]">
+              {sourceInfo?.name || article.source}
+            </span>
+                        {sectionLabel && (
+                            <span
+                                className="inline-flex items-center rounded-full bg-slate-100/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">
+                {sectionLabel}
+              </span>
+                        )}
+                        {authorLabel && (
+                            <span className="hidden items-center gap-1 sm:inline-flex">
+                <span className="opacity-70">·</span>
+                <span className="truncate max-w-[140px]">{authorLabel}</span>
+              </span>
                         )}
                     </div>
-                    <span>{getRelativeTime(article.dateReceived)}</span>
+                    <span className="tabular-nums text-slate-400 dark:text-slate-500">
+            {getRelativeTime(article.dateReceived)}
+          </span>
                 </div>
             </div>
         </div>
@@ -154,16 +322,17 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
     return (
         <div
-            className="news-card overflow-hidden flex flex-col group relative bg-white dark:bg-gray-800"
-            style={variant === 'standard' ? cardAccentStyle : undefined}
+            className={`${baseCardClasses} ${variantClasses}`}
+            style={cardAccentStyle}
         >
             <Link
                 to={`/article/${article.source}/${article.id}`}
-                className="flex-grow"
+                className="flex h-full flex-1 flex-col"
             >
-                {variant === 'compact' ? compactContent : content}
+                {variant === 'compact' ? compactContent : standardContent}
             </Link>
 
+            {/* Always-visible "Visit Original Source" button */}
             <TooltipProvider>
                 <Tooltip>
                     <TooltipTrigger asChild>
@@ -172,10 +341,12 @@ const NewsCard: React.FC<NewsCardProps> = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             referrerPolicy="no-referrer"
-                            className="absolute top-2 right-2 bg-white dark:bg-gray-800 p-1.5 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={e => e.stopPropagation()}
+                            className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800"
                         >
-                            <ExternalLink size={16} className="text-gray-700 dark:text-gray-300"/>
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0"/>
+                            <span className="hidden sm:inline">Visit Original Source</span>
+                            <span className="sm:hidden">Open</span>
                         </a>
                     </TooltipTrigger>
                     <TooltipContent>

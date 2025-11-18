@@ -10,6 +10,7 @@ import {useDispatch} from 'react-redux';
 import type {AppDispatch} from '@/store';
 import {fetchArticles} from "@/lib/repos/articleRepo.ts";
 import Article from "@/types/Article.ts";
+import {fetchArticlesForTest} from "@/lib/repos/testRepo.ts";
 
 const Index = () => {
     const {userData, isLoading, preferences} = useAuth();
@@ -60,6 +61,7 @@ const Index = () => {
             // ⬇️ call the thunk; it will keep paging until it finds >=1 article or reaches the end
             const result = await dispatch(
                 fetchArticles({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
+                //fetchArticlesForTest()
             ).unwrap();
 
             if (result.articles.length > 0) {
@@ -113,7 +115,7 @@ const Index = () => {
     useEffect(() => () => observer.current?.disconnect(), []);
 
     // Function to render articles with ads (unchanged)
-    const renderArticlesWithAds = () => {
+    const renderArticles = () => {
         const items: React.ReactNode[] = [];
 
         articles.forEach((article, index) => {
@@ -191,7 +193,7 @@ const Index = () => {
                                         : "card-grid"
                             }
                         >
-                            {renderArticlesWithAds()}
+                            {renderArticles()}
                         </div>
 
                         {isLoadingArticles && articles.length > 0 && (
