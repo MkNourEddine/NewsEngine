@@ -5,7 +5,7 @@ import {
     ref,
     get
 } from "firebase/database";
-import { COLLECTIONS} from "@/constants/dbSchema.ts";
+import {COLLECTIONS} from "@/constants/dbSchema.ts";
 import {database} from "@/lib/firebase.ts";
 import Article from "@/types/Article.ts";
 
@@ -14,6 +14,8 @@ const ARTICLE_IDS_JSON_URL = "/related_articles.json";
 
 type FetchArticlesByIdsResult = {
     articles: Article[];
+    lastDateReceived?: number | null;
+    reachedEnd?: boolean
 };
 
 export const fetchArticlesForTest = createAsyncThunk<

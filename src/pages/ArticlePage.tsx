@@ -10,18 +10,24 @@ import {AlertTriangle, ExternalLink} from 'lucide-react';
 import type Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {Buffer} from "buffer";
+import RelatedArticlesSidebar, {RelatedItem} from "@/components/RelatedArticlesSidebar";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
+
     const [article, setArticle] = useState<Article | null>(null);
     const [sourceInfo, setSourceInfo] = useState<any | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [countdown, setCountdown] = useState<number | null>(null);
     const [originalUrl, setOriginalUrl] = useState<string>("");
+
+    // Related articles (can be from ANY source / language)
+    const [relatedItems, setRelatedItems] = useState<RelatedItem[]>([]);
+    const [isLoadingRelated, setIsLoadingRelated] = useState(false);
 
     function decodeBase64Url(input: string): string {
         // Convert base64url to base64
@@ -33,6 +39,7 @@ const ArticlePage = () => {
         return Buffer.from(base64, 'base64').toString('utf-8');
     }
 
+    // Fetch main article + source info
     useEffect(() => {
         const fetchArticle = async () => {
             if (!sourceId || !articleId) {
@@ -43,12 +50,16 @@ const ArticlePage = () => {
 
             setIsLoading(true);
             setError(null);
+            setArticle(null);
+            setSourceInfo(null);
+            setRelatedItems([]);
+            setIsLoadingRelated(false);
 
             try {
                 const articleRef = ref(database, `articles/${sourceId}/${articleId}`);
                 let articleSnapshot = await get(articleRef);
 
-                // Fallback to "articles_archive" if not found
+                // Fallback to archive if not found in main collection
                 if (!articleSnapshot.exists()) {
                     const archiveRef = ref(database, `articles_archive/${sourceId}/${articleId}`);
                     articleSnapshot = await get(archiveRef);
@@ -73,30 +84,36 @@ const ArticlePage = () => {
                 }
 
                 const articleData = articleSnapshot.val();
-                setArticle({id: articleId, sourceId, ...articleData});
+
+                // Ensure both `source` and `sourceId` are present on the Article
+                const articleObj: Article = {
+                    id: articleId,
+                    sourceId,
+                    source: (articleData.source ?? sourceId) as string,
+                    ...articleData
+                };
+
+                setArticle(articleObj);
 
                 // Fetch source info
                 const sourceRef = ref(database, `sources/${sourceId}`);
                 const sourceSnapshot = await get(sourceRef);
 
-                if (!sourceSnapshot.exists()) {
-                    setIsLoading(false);
-                    return;
+                if (sourceSnapshot.exists()) {
+                    const sourceData = sourceSnapshot.val();
+                    setSourceInfo(sourceData);
+
+                    trackEvent('article_read', {
+                        source: sourceData.name,
+                        title: articleData.title,
+                        language: sourceData.lang,
+                        page_location: window.location.href
+                    });
                 }
 
-                const sourceData = sourceSnapshot.val();
-                setSourceInfo(sourceData);
-
                 setIsLoading(false);
-
-                trackEvent('article_read', {
-                    source: sourceData.name,
-                    title: articleData.title,
-                    language: sourceData.lang,
-                    page_location: window.location.href
-                });
-            } catch (error) {
-                console.error('Error fetching article:', error);
+            } catch (err) {
+                console.error('Error fetching article:', err);
                 setError('Failed to load article. Please try again later.');
                 setIsLoading(false);
             }
@@ -105,13 +122,119 @@ const ArticlePage = () => {
         fetchArticle();
     }, [sourceId, articleId]);
 
+    // Fetch related articles (cross-source, cross-language)
+    useEffect(() => {
+        if (!articleId || !article) return;
+
+        let isMounted = true;
+
+        const fetchRelated = async () => {
+            try {
+                setIsLoadingRelated(true);
+                setRelatedItems([]);
+
+                // 1) Fetch list of related IDs: articles_related/{articleId}
+                const relatedRef = ref(database, `articles_related/${articleId}`);
+                const relatedSnap = await get(relatedRef);
+
+                if (!relatedSnap.exists()) {
+                    if (isMounted) setIsLoadingRelated(false);
+                    return;
+                }
+
+                const raw = relatedSnap.val();
+                let relatedIds: string[] = [];
+
+                if (Array.isArray(raw)) {
+                    relatedIds = raw;
+                } else if (raw && typeof raw === "object") {
+                    // Object format { relatedArticleId: true, ... }
+                    relatedIds = Object.keys(raw);
+                }
+
+                const limitedIds = relatedIds
+                    .filter((id) => id && id !== articleId)
+                    .slice(0, 10);
+
+                if (limitedIds.length === 0) {
+                    if (isMounted) setIsLoadingRelated(false);
+                    return;
+                }
+
+                // 2) Load all sources once
+                const sourcesSnap = await get(ref(database, "sources"));
+                if (!sourcesSnap.exists()) {
+                    if (isMounted) setIsLoadingRelated(false);
+                    return;
+                }
+
+                const sourcesData: Record<string, any> = sourcesSnap.val() || {};
+                const sourcesEntries = Object.entries(sourcesData) as [string, any][];
+
+                const results: RelatedItem[] = [];
+
+                // 3) For each related id, scan all sources until we find a match
+                for (const relId of limitedIds) {
+                    let found: RelatedItem | null = null;
+
+                    for (const [sid, sInfo] of sourcesEntries) {
+                        try {
+                            // Try live articles
+                            let snap = await get(ref(database, `articles/${sid}/${relId}`));
+
+                            // Fallback to archive
+                            if (!snap.exists()) {
+                                snap = await get(ref(database, `articles_archive/${sid}/${relId}`));
+                            }
+
+                            if (snap.exists()) {
+                                const data = snap.val();
+
+                                const relatedArticle: Article = {
+                                    id: relId,
+                                    sourceId: sid,
+                                    source: (data.source ?? sid) as string,
+                                    ...data,
+                                };
+
+                                const srcInfo = {...sInfo, id: sid};
+
+                                found = {article: relatedArticle, sourceInfo: srcInfo};
+                                break;
+                            }
+                        } catch (e) {
+                            console.error("Error fetching related article", relId, "from source", sid, e);
+                        }
+                    }
+
+                    if (found) {
+                        results.push(found);
+                    }
+                }
+
+                if (isMounted) {
+                    setRelatedItems(results);
+                }
+            } catch (e) {
+                console.error("Error fetching related articles list:", e);
+            } finally {
+                if (isMounted) setIsLoadingRelated(false);
+            }
+        };
+
+        fetchRelated();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [articleId, article]);
+
     // Countdown effect for redirect
     useEffect(() => {
         if (countdown === null || countdown <= 0) return;
 
         const timer = setTimeout(() => {
             if (countdown === 1) {
-                // Redirect to original URL
                 if (originalUrl) {
                     window.open(originalUrl, '_blank', 'noopener,noreferrer');
                 }
@@ -129,32 +252,47 @@ const ArticlePage = () => {
             window.open(originalUrl, '_blank', 'noopener,noreferrer');
             setCountdown(null);
         }
-    }
+    };
 
     return (
         <Layout>
+            {/* SEO meta when article & sourceInfo available */}
             {article && sourceInfo && (
                 <Helmet>
                     <title>{`${article.title} | ${sourceInfo.name} | News Engine`}</title>
-                    <meta name="description" content={`...${article.text?.slice(10, 300).trim()}...`}/>
+                    <meta
+                        name="description"
+                        content={`...${article.text?.slice(10, 300).trim()}...`}
+                    />
 
-                    {/* OpenGraph (used by Facebook, LinkedIn, etc.) */}
+                    {/* OpenGraph */}
                     <meta property="og:type" content="article"/>
                     <meta property="og:title" content={article.title}/>
-                    <meta property="og:description" content={`...${article.text?.slice(10, 300).trim()}...`}/>
+                    <meta
+                        property="og:description"
+                        content={`...${article.text?.slice(10, 300).trim()}...`}
+                    />
                     <meta property="og:image" content={article.thumbnail || sourceInfo.icon}/>
-                    <meta property="og:url"
-                          content={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
+                    <meta
+                        property="og:url"
+                        content={`${backendUrl}/article/${article.sourceId}/${article.id}`}
+                    />
                     <meta property="article:published_time" content={article.datePub}/>
 
                     {/* Twitter Card */}
                     <meta name="twitter:card" content="summary_large_image"/>
                     <meta name="twitter:title" content={article.title}/>
-                    <meta name="twitter:description" content={`...${article.text?.slice(10, 300).trim()}...`}/>
+                    <meta
+                        name="twitter:description"
+                        content={`...${article.text?.slice(10, 300).trim()}...`}
+                    />
                     <meta name="twitter:image" content={article.thumbnail || sourceInfo.icon}/>
 
-                    {/* Canonical Link (SEO best practice) */}
-                    <link rel="canonical" href={`${backendUrl}/article/${article.sourceId}/${article.id}`}/>
+                    {/* Canonical */}
+                    <link
+                        rel="canonical"
+                        href={`${backendUrl}/article/${article.sourceId}/${article.id}`}
+                    />
 
                     <script type="application/ld+json">
                         {JSON.stringify({
@@ -181,6 +319,7 @@ const ArticlePage = () => {
                 </Helmet>
             )}
 
+            {/* Loading state */}
             {isLoading ? (
                 <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden p-6">
                     <Skeleton className="h-6 w-1/4 mb-4"/>
@@ -195,19 +334,24 @@ const ArticlePage = () => {
                     </div>
                 </div>
             ) : error && originalUrl ? (
+                // Article not found but we know original URL -> redirect UI
                 <div className="max-w-3xl mx-auto">
                     <Alert variant="destructive" className="mb-6">
                         <AlertTriangle className="h-4 w-4"/>
                         <AlertTitle>Article Not Found</AlertTitle>
-                        <AlertDescription>The article you're looking for doesn't exist in our
-                            database.</AlertDescription>
+                        <AlertDescription>
+                            The article you're looking for doesn't exist in our database.
+                        </AlertDescription>
                     </Alert>
 
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
                         <div className="mb-6">
-                            <div className="text-6xl font-bold text-blue-600 dark:text-blue-400 mb-2">{countdown}</div>
+                            <div className="text-6xl font-bold text-blue-600 dark:text-blue-400 mb-2">
+                                {countdown}
+                            </div>
                             <p className="text-lg text-gray-600 dark:text-gray-300 mb-4">
-                                Redirecting to the original article in {countdown} second{countdown !== 1 ? "s" : ""}...
+                                Redirecting to the original article in{" "}
+                                {countdown} second{countdown !== 1 ? "s" : ""}...
                             </p>
                         </div>
 
@@ -222,19 +366,32 @@ const ArticlePage = () => {
 
                             <div className="text-sm text-gray-500 dark:text-gray-400">
                                 <p className="mb-2">Original URL:</p>
-                                <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">{decodeURIComponent(originalUrl)}</p>
+                                <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">
+                                    {decodeURIComponent(originalUrl)}
+                                </p>
                             </div>
                         </div>
                     </div>
                 </div>
             ) : error ? (
+                // Generic error
                 <Alert variant="destructive" className="max-w-3xl mx-auto">
                     <AlertTriangle className="h-4 w-4"/>
                     <AlertTitle>Error</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
-            ) : article ? (
-                <ArticleReader article={article} sourceInfo={sourceInfo}/>
+            ) : article && sourceInfo ? (
+                // Main content + right sidebar
+                <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-start">
+                    <div className="flex-1 min-w-0">
+                        <ArticleReader article={article} sourceInfo={sourceInfo}/>
+                    </div>
+
+                    <RelatedArticlesSidebar
+                        items={relatedItems}
+                        loading={isLoadingRelated}
+                    />
+                </div>
             ) : null}
         </Layout>
     );

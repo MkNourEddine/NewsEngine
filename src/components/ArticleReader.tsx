@@ -23,9 +23,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const appUrl = import.meta.env.VITE_APP_URL;
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
-    // Format the date
     const formattedDate = formatDate(article.datePub, article.date);
-
     const isArabic = sourceInfo.lang === LANGUAGE.Arabic;
 
     const authors = article.author
@@ -42,21 +40,18 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
             .filter(Boolean)
         : [];
 
-    // Increase font size
     const increaseFontSize = () => {
         if (fontSize < 24) {
             setFontSize((prev) => prev + 1);
         }
     };
 
-    // Decrease font size
     const decreaseFontSize = () => {
         if (fontSize > 12) {
             setFontSize((prev) => prev - 1);
         }
     };
 
-    // Share article
     const shareArticle = async () => {
         const shareData = {
             title: article.title,
@@ -64,13 +59,15 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
             url: window.location.href,
         };
 
-        shareData.url = shareData.url.replace(appUrl, backendUrl);
+        // Use backend URL instead of app url on share
+        if (appUrl && backendUrl && shareData.url.includes(appUrl)) {
+            shareData.url = shareData.url.replace(appUrl, backendUrl);
+        }
 
         try {
             if (navigator.share) {
                 await navigator.share(shareData);
             } else {
-                // Fallback to copying the URL
                 await navigator.clipboard.writeText(shareData.url);
                 toast({
                     title: "Link Copied!",
@@ -83,7 +80,6 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
         }
     };
 
-    // Format article text with proper line breaks
     const formatArticleText = (text: string) => {
         return text.split("\n").map((paragraph, index) =>
             paragraph.trim() ? (
@@ -99,7 +95,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     };
 
     return (
-        <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
+        <div className="w-full bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
             {/* Article Header */}
             <div className="p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-4">
@@ -124,8 +120,12 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                             <Share2 size={16}/>
                         </Button>
                         <Button variant="ghost" size="icon" asChild>
-                            <a href={article.url} target="_blank" rel="noopener noreferrer"
-                               referrerPolicy="no-referrer">
+                            <a
+                                href={article.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                referrerPolicy="no-referrer"
+                            >
                                 <ExternalLink size={16}/>
                             </a>
                         </Button>
@@ -171,21 +171,23 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                 {/* trailText */}
                 {article.trailText && (
                     <p
-                        className={`mb-4 text-gray-700 dark:text-gray-300 ${isArabic ? "font-arabic text-right" : ""}`}
+                        className={`mb-4 text-gray-700 dark:text-gray-300 ${
+                            isArabic ? "font-arabic text-right" : ""
+                        }`}
                         dir={isArabic ? "rtl" : "ltr"}
                     >
                         {article.trailText}
                     </p>
                 )}
 
-                {/* Article Meta */}
+                {/* Meta */}
                 <div
                     className={`flex flex-col text-sm text-gray-600 dark:text-gray-400 mb-4 ${
                         isArabic ? "font-arabic text-right items-end" : "items-start"
                     }`}
                     dir={isArabic ? "rtl" : "ltr"}
                 >
-                    {/* Date first */}
+                    {/* Date */}
                     {formattedDate && <span className="mb-1">{formattedDate}</span>}
 
                     {/* Authors */}
