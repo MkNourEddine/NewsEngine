@@ -1,12 +1,33 @@
 import {clsx, type ClassValue} from "clsx";
 import {twMerge} from "tailwind-merge";
-import {LANGUAGE, LANGUAGE_MAP} from "@/constants/dbSchema.ts";
+import {LANGUAGE} from "@/constants/dbSchema.ts";
 import Article from "@/types/Article.ts";
 import dayjs from "dayjs";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
+
+export const LANGUAGE_MAP: Record<string, string> = {
+    en: LANGUAGE.English,
+    es: LANGUAGE.Spanish,
+    fr: LANGUAGE.French,
+    ar: LANGUAGE.Arabic
+};
+
+// map LANGUAGE enum to BCP-47 locale for Intl.RelativeTimeFormat
+export const mapLanguageToLocale = (lang?: LANGUAGE): string | undefined => {
+    switch (lang) {
+        case LANGUAGE.Spanish:
+            return 'es';
+        case LANGUAGE.French:
+            return 'fr';
+        case LANGUAGE.Arabic:
+            return 'ar';
+        default:
+            return 'en';
+    }
+};
 
 // Format date for display
 type DateString = string | null | undefined;
@@ -41,8 +62,10 @@ export function formatDate(primary?: DateString, fallback?: DateString): string 
 }
 
 // Generate a readable relative time (e.g., "yesterday", "2 hours ago")
-export function getRelativeTime(dateInput: number | string | null | undefined): string | null {
-
+export function getRelativeTime(
+    dateInput: number | string | null | undefined,
+    locale?: string
+): string | null {
     if (dateInput == null) return null;
 
     const numeric = typeof dateInput === "string" ? Number(dateInput) : dateInput;
@@ -51,51 +74,53 @@ export function getRelativeTime(dateInput: number | string | null | undefined): 
         return null;
     }
 
-    // Let dayjs try to parse the input
     const date = dayjs(numeric);
 
-    // If not parseable, return original value
     if (!date.isValid()) {
         return null;
     }
 
     const now = dayjs();
 
-    // We only expect past times, but guard against future just in case.
-    let diffInSeconds = now.diff(date, 'second');
+    let diffInSeconds = now.diff(date, "second");
     if (diffInSeconds < 0) diffInSeconds = 0;
 
-    const rtf = new Intl.RelativeTimeFormat(navigator.language, {
-        numeric: 'auto', // this is what gives you "yesterday", "last year", etc.
+    const rtfLocale =
+        locale ||
+        (typeof navigator !== "undefined" && navigator.language
+            ? navigator.language
+            : "en");
+
+    const rtf = new Intl.RelativeTimeFormat(rtfLocale, {
+        numeric: "auto",
     });
 
     if (diffInSeconds < 60) {
-        return rtf.format(-diffInSeconds, 'second');
+        return rtf.format(-diffInSeconds, "second");
     }
 
-    const diffInMinutes = now.diff(date, 'minute');
+    const diffInMinutes = now.diff(date, "minute");
     if (diffInMinutes < 60) {
-        return rtf.format(-diffInMinutes, 'minute');
+        return rtf.format(-diffInMinutes, "minute");
     }
 
-    const diffInHours = now.diff(date, 'hour');
+    const diffInHours = now.diff(date, "hour");
     if (diffInHours < 24) {
-        return rtf.format(-diffInHours, 'hour');
+        return rtf.format(-diffInHours, "hour");
     }
 
-    const diffInDays = now.diff(date, 'day');
+    const diffInDays = now.diff(date, "day");
     if (diffInDays < 30) {
-        // For 1 day difference, this becomes -1 'day' -> "yesterday" in most locales
-        return rtf.format(-diffInDays, 'day');
+        return rtf.format(-diffInDays, "day");
     }
 
-    const diffInMonths = now.diff(date, 'month');
+    const diffInMonths = now.diff(date, "month");
     if (diffInMonths < 12) {
-        return rtf.format(-diffInMonths, 'month');
+        return rtf.format(-diffInMonths, "month");
     }
 
-    const diffInYears = now.diff(date, 'year');
-    return rtf.format(-diffInYears, 'year');
+    const diffInYears = now.diff(date, "year");
+    return rtf.format(-diffInYears, "year");
 }
 
 // Check if an article contains a keyword

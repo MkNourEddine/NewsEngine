@@ -1,14 +1,9 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
-import {getRelativeTime, hexToRgba} from '@/lib/utils';
+import {getRelativeTime, hexToRgba, mapLanguageToLocale} from '@/lib/utils';
 import {ExternalLink, ImageOff} from 'lucide-react';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import Article from '@/types/Article.ts';
+import {LANGUAGE} from "@/constants/dbSchema.ts";
 
 interface NewsCardProps {
     article: Article;
@@ -92,12 +87,10 @@ const extractSnippet = (
 
     if (bestIndex === -1) return null;
 
-    // Short sentence around the keyword
     const radius = 80;
     let start = Math.max(0, bestIndex - radius);
     let end = Math.min(text.length, bestIndex + bestKeyword.length + radius);
 
-    // Try to align to sentence boundaries a bit
     const before = text.lastIndexOf('.', bestIndex);
     const after = text.indexOf('.', bestIndex + bestKeyword.length);
 
@@ -136,7 +129,9 @@ const NewsCard: React.FC<NewsCardProps> = ({
                                            }) => {
     const [imgError, setImgError] = React.useState(false);
 
-    // Accent color from source
+    const isArabic = sourceInfo?.lang === LANGUAGE.Arabic;
+    const relativeLocale = mapLanguageToLocale(sourceInfo?.lang);
+
     const sourceColor = sourceInfo?.color || '#3366CC';
     const cardAccentStyle =
         variant === 'standard'
@@ -148,11 +143,9 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
     const keywords = normalizeKeywords(highlightKeyword);
 
-    // section / author can be array or comma-separated string
     const sectionLabel = formatCommaList((article as any).section);
     const authorLabel = formatCommaList((article as any).author);
 
-    // Text / trailText snippet with keyword
     const snippetSource =
         (article as any).trailText || (article as any).text || '';
     const rawSnippet =
@@ -170,6 +163,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
         variant === 'standard'
             ? 'hover:-translate-y-1 hover:shadow-xl'
             : 'hover:shadow-md';
+
+    const rtlClasses = isArabic ? 'font-arabic text-right' : '';
 
     const imageContent = (
         <>
@@ -191,7 +186,9 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
             {/* Source badge */}
             <div
-                className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-100 dark:ring-slate-700/80"
+                className={`pointer-events-none absolute bottom-3 ${
+                    isArabic ? 'right-3' : 'left-3'
+                } inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-100 dark:ring-slate-700/80`}
                 style={{borderLeft: `4px solid ${sourceColor}`}}
             >
                 {sourceInfo?.icon ? (
@@ -246,8 +243,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
                                 )}
                             </div>
                             <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500 sm:text-xs">
-                {getRelativeTime(article.dateReceived)}
-              </span>
+                                {getRelativeTime(article.dateReceived, relativeLocale)}
+                              </span>
                         </div>
                     </div>
                 )}
@@ -313,16 +310,21 @@ const NewsCard: React.FC<NewsCardProps> = ({
                         )}
                     </div>
                     <span className="tabular-nums text-slate-400 dark:text-slate-500">
-            {getRelativeTime(article.dateReceived)}
+            {getRelativeTime(article.dateReceived, relativeLocale)}
           </span>
                 </div>
             </div>
         </div>
     );
 
+    const hoverLabelMarginClass = isArabic
+        ? 'sm:group-hover:mr-1.5'
+        : 'sm:group-hover:ml-1.5';
+
     return (
         <div
-            className={`${baseCardClasses} ${variantClasses}`}
+            dir={isArabic ? 'rtl' : 'ltr'}
+            className={`${baseCardClasses} ${variantClasses} ${rtlClasses}`}
             style={cardAccentStyle}
         >
             <Link
@@ -332,28 +334,37 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 {variant === 'compact' ? compactContent : standardContent}
             </Link>
 
-            {/* Always-visible "Visit Original Source" button */}
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <a
-                            href={article.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            referrerPolicy="no-referrer"
-                            onClick={e => e.stopPropagation()}
-                            className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800"
-                        >
-                            <ExternalLink className="h-3.5 w-3.5 shrink-0"/>
-                            <span className="hidden sm:inline">Visit Original Source</span>
-                            <span className="sm:hidden">Open</span>
-                        </a>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <p>Visit Original Source</p>
-                    </TooltipContent>
-                </Tooltip>
-            </TooltipProvider>
+            {/* Always-visible button – text expands only on hover, no space when idle */}
+            <a
+                href={article.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerPolicy="no-referrer"
+                onClick={e => e.stopPropagation()}
+                className={`group absolute top-3 ${
+                    isArabic ? 'left-3' : 'right-3'
+                } inline-flex items-center rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800`}
+            >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0"/>
+                {/* Desktop: label is width 0 until hover → no space taken */}
+                <span
+                    className={`
+            hidden
+            sm:inline-block
+            sm:max-w-0
+            sm:overflow-hidden
+            sm:whitespace-nowrap
+            sm:transition-all
+            sm:duration-200
+            sm:group-hover:max-w-[200px]
+            ${hoverLabelMarginClass}
+          `}
+                >
+          Visit Original Source
+        </span>
+                {/* Mobile: short label always visible */}
+                <span className="sm:hidden ml-1">Open</span>
+            </a>
         </div>
     );
 };

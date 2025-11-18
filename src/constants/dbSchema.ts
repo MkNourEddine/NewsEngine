@@ -80,10 +80,3 @@ export enum LANGUAGE {
     French = "Français",
     Arabic = "العربية"
 }
-
-export const LANGUAGE_MAP: Record<string, string> = {
-    en: LANGUAGE.English,
-    es: LANGUAGE.Spanish,
-    fr: LANGUAGE.French,
-    ar: LANGUAGE.Arabic
-};
