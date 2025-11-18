@@ -131,7 +131,7 @@ const ArticlePage = () => {
 
     // Fetch related articles
     useEffect(() => {
-        if (!articleId || !article) return;
+        if (!sourceId || !articleId || !article) return;
 
         let isMounted = true;
 
@@ -141,8 +141,10 @@ const ArticlePage = () => {
                 setRelatedItems([]);
                 setTotalRelatedCount(0);
 
-                // 1) Fetch list of related IDs: articles_related/{articleId}
-                const relatedRef = ref(database, `articles_related/${articleId}`);
+                // 1) Fetch list of related full keys:
+                //    articles_related/{sourceId}/{articleId}
+                //    Each entry is "sid/relArticleId"
+                const relatedRef = ref(database, `articles_related/${sourceId}/${articleId}`);
                 const relatedSnap = await get(relatedRef);
 
                 if (!relatedSnap.exists()) {
@@ -154,90 +156,117 @@ const ArticlePage = () => {
                 }
 
                 const raw = relatedSnap.val();
-                let relatedIds: string[] = [];
+                let relatedKeys: string[] = [];
 
                 if (Array.isArray(raw)) {
-                    relatedIds = raw;
+                    relatedKeys = raw;
                 } else if (raw && typeof raw === "object") {
-                    // Object format { relatedArticleId: true, ... }
-                    relatedIds = Object.keys(raw);
+                    // Object format { "sid/articleId": true, ... }
+                    relatedKeys = Object.keys(raw);
                 }
 
-                const filteredIds = relatedIds.filter((id) => id && id !== articleId);
+                // Parse "sid/articleId" and drop invalid/self entries
+                const parsed = relatedKeys
+                    .map((key) => {
+                        if (typeof key !== "string") return null;
+                        const idx = key.indexOf("/");
+                        if (idx <= 0) return null;
+
+                        const sid = key.slice(0, idx);
+                        const relArticleId = key.slice(idx + 1);
+                        if (!sid || !relArticleId) return null;
+
+                        // Avoid self-reference
+                        if (sid === sourceId && relArticleId === articleId) return null;
+
+                        return {sid, relArticleId};
+                    })
+                    .filter((x): x is { sid: string; relArticleId: string } => !!x);
 
                 if (isMounted) {
-                    setTotalRelatedCount(filteredIds.length);
+                    setTotalRelatedCount(parsed.length);
                 }
 
-                if (filteredIds.length === 0) {
+                if (parsed.length === 0) {
                     if (isMounted) {
                         setIsLoadingRelated(false);
                     }
                     return;
                 }
 
-                // 2) Load all sources once
-                const sourcesSnap = await get(ref(database, "sources"));
-                if (!sourcesSnap.exists()) {
-                    if (isMounted) {
-                        setIsLoadingRelated(false);
-                    }
-                    return;
-                }
+                // 2) Fetch ONLY the sources we actually need
+                const uniqueSourceIds = Array.from(
+                    new Set(parsed.map((p) => p.sid))
+                );
 
-                const sourcesData: Record<string, any> = sourcesSnap.val() || {};
-                const sourcesEntries = Object.entries(sourcesData) as [string, any][];
-                console.log('sources:', sourcesEntries);
-                // 3) For each related id, scan all sources until we find a match.
-                //    As soon as we find one, we push it into state so it appears immediately.
-                for (const relId of filteredIds) {
-                    if (!isMounted) break;
+                const sourceInfoMap: Record<string, any> = {};
 
-                    let found: RelatedItem | null = null;
-
-                    for (const [sid, sInfo] of sourcesEntries) {
-                        if (!isMounted) break;
-
+                await Promise.all(
+                    uniqueSourceIds.map(async (sid) => {
                         try {
-                            // Try live articles
-                            let snap = await get(ref(database, `articles/${sid}/${relId}`));
-
-                            // Fallback to archive
-                            if (!snap.exists()) {
-                                snap = await get(ref(database, `articles_archive/${sid}/${relId}`));
-                            }
-
-                            if (snap.exists()) {
-                                const data = snap.val();
-
-                                const relatedArticle: Article = {
-                                    id: relId,
-                                    sourceId: sid,
-                                    source: (data.source ?? sid) as string,
-                                    ...data,
-                                };
-
-                                const srcInfo = {...sInfo, id: sid};
-
-                                found = {article: relatedArticle, sourceInfo: srcInfo};
-                                break;
+                            const srcSnap = await get(ref(database, `sources/${sid}`));
+                            if (srcSnap.exists()) {
+                                sourceInfoMap[sid] = {...srcSnap.val(), id: sid};
                             }
                         } catch (e) {
-                            console.error("Error fetching related article", relId, "from source", sid, e);
+                            console.error("Error fetching source info for", sid, e);
                         }
-                    }
+                    })
+                );
 
-                    if (found && isMounted) {
-                        // Insert into the list and keep it sorted by dateReceived DESC
-                        setRelatedItems((prev) => {
-                            const next = [...prev, found as RelatedItem];
-                            next.sort((a, b) => {
-                                const aTs = a.article.dateReceived ?? 0;
-                                const bTs = b.article.dateReceived ?? 0;
-                                return bTs - aTs; // DESC
+                // 3) For each relation, fetch the article directly by (sid, relArticleId)
+                for (const {sid, relArticleId} of parsed) {
+                    if (!isMounted) break;
+
+                    try {
+                        // Try live article first
+                        let snap = await get(ref(database, `articles/${sid}/${relArticleId}`));
+
+                        // Fallback to archive
+                        if (!snap.exists()) {
+                            snap = await get(ref(database, `articles_archive/${sid}/${relArticleId}`));
+                        }
+
+                        if (!snap.exists()) {
+                            continue;
+                        }
+
+                        const data = snap.val();
+
+                        const relatedArticle: Article = {
+                            id: relArticleId,
+                            sourceId: sid,
+                            source: (data.source ?? sid) as string,
+                            ...data,
+                        };
+
+                        const srcInfo = sourceInfoMap[sid] ?? {id: sid};
+
+                        const item: RelatedItem = {
+                            article: relatedArticle,
+                            sourceInfo: srcInfo,
+                        };
+
+                        if (isMounted) {
+                            // Insert into the list and keep it sorted by dateReceived DESC
+                            setRelatedItems((prev) => {
+                                const next = [...prev, item];
+                                next.sort((a, b) => {
+                                    const aTs = a.article.dateReceived ?? 0;
+                                    const bTs = b.article.dateReceived ?? 0;
+                                    return bTs - aTs; // DESC
+                                });
+                                return next;
                             });
-                            return next;
-                        });
+                        }
+                    } catch (e) {
+                        console.error(
+                            "Error fetching related article",
+                            relArticleId,
+                            "from source",
+                            sid,
+                            e
+                        );
                     }
                 }
             } catch (e) {
@@ -254,7 +283,7 @@ const ArticlePage = () => {
         return () => {
             isMounted = false;
         };
-    }, [articleId, article]);
+    }, [sourceId, articleId, article]);
 
     // Countdown effect for redirect
     useEffect(() => {
