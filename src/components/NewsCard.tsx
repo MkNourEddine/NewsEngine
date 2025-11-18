@@ -5,14 +5,6 @@ import {ExternalLink, ImageOff} from 'lucide-react';
 import Article from '@/types/Article.ts';
 import {LANGUAGE} from "@/constants/dbSchema.ts";
 
-interface NewsCardProps {
-    article: Article;
-    sourceInfo: any;
-    // now accepts string OR string[]
-    highlightKeyword?: string | string[];
-    variant?: 'compact' | 'standard';
-}
-
 // --- Helpers --------------------------------------------------------------
 
 const escapeRegExp = (str: string) =>
@@ -121,6 +113,13 @@ const formatCommaList = (
 
 // --- Component ------------------------------------------------------------
 
+interface NewsCardProps {
+    article: Article;
+    sourceInfo: any;
+    highlightKeyword?: string | string[];
+    variant?: 'compact' | 'standard';
+}
+
 const NewsCard: React.FC<NewsCardProps> = ({
                                                article,
                                                sourceInfo,
@@ -131,6 +130,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
     const isArabic = sourceInfo?.lang === LANGUAGE.Arabic;
     const relativeLocale = mapLanguageToLocale(sourceInfo?.lang);
+    const relativeTime = getRelativeTime(article.dateReceived, relativeLocale) ?? '';
 
     const sourceColor = sourceInfo?.color || '#3366CC';
     const cardAccentStyle =
@@ -184,7 +184,6 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 </div>
             )}
 
-            {/* Source badge */}
             <div
                 className={`pointer-events-none absolute bottom-3 ${
                     isArabic ? 'right-3' : 'left-3'
@@ -205,6 +204,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
         </>
     );
 
+    // ---------- STANDARD VARIANT ----------
     const standardContent = (
         <>
             <div className="relative">{imageContent}</div>
@@ -216,42 +216,42 @@ const NewsCard: React.FC<NewsCardProps> = ({
                         : article.title}
                 </h3>
 
-                {(rawSnippet || sectionLabel || authorLabel) && (
-                    <div className="mt-2 flex flex-1 flex-col gap-2 sm:mt-3">
-                        {rawSnippet && (
-                            <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px] line-clamp-3">
-                                {highlightText(rawSnippet, keywords)}
-                            </p>
-                        )}
+                <div className="mt-2 flex flex-1 flex-col gap-2 sm:mt-3">
+                    {rawSnippet && (
+                        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 sm:text-[15px] line-clamp-3">
+                            {highlightText(rawSnippet, keywords)}
+                        </p>
+                    )}
 
-                        <div
-                            className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 sm:text-[13px]">
-                            <div className="flex flex-wrap items-center gap-2">
-                                {sectionLabel && (
-                                    <span
-                                        className="inline-flex items-center rounded-full bg-slate-100/90 px-2 py-0.5 text-[11px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">
-                    {sectionLabel}
+                    <div
+                        className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 sm:text-[13px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {sectionLabel && (
+                                <span
+                                    className="inline-flex items-center rounded-full bg-slate-100/90 px-2 py-0.5 text-[11px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">
+                  {sectionLabel}
+                </span>
+                            )}
+                            {authorLabel && (
+                                <span className="inline-flex items-center gap-1 text-xs sm:text-[13px]">
+                  <span className="opacity-70">By</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-100">
+                    {authorLabel}
                   </span>
-                                )}
-                                {authorLabel && (
-                                    <span className="inline-flex items-center gap-1 text-xs sm:text-[13px]">
-                    <span className="opacity-70">By</span>
-                    <span className="font-medium text-slate-800 dark:text-slate-100">
-                      {authorLabel}
-                    </span>
-                  </span>
-                                )}
-                            </div>
-                            <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500 sm:text-xs">
-                                {getRelativeTime(article.dateReceived, relativeLocale)}
-                              </span>
+                </span>
+                            )}
                         </div>
+
+                        <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500 sm:text-xs">
+              {relativeTime}
+            </span>
                     </div>
-                )}
+                </div>
             </div>
         </>
     );
 
+    // ---------- COMPACT VARIANT ----------
     const compactContent = (
         <div className="flex gap-3 sm:gap-4">
             <div className="relative w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-900 sm:w-32">
@@ -310,7 +310,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                         )}
                     </div>
                     <span className="tabular-nums text-slate-400 dark:text-slate-500">
-            {getRelativeTime(article.dateReceived, relativeLocale)}
+            {relativeTime}
           </span>
                 </div>
             </div>
@@ -334,7 +334,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 {variant === 'compact' ? compactContent : standardContent}
             </Link>
 
-            {/* Always-visible button – text expands only on hover, no space when idle */}
+            {/* External link button with hover text */}
             <a
                 href={article.url}
                 target="_blank"
@@ -346,7 +346,6 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 } inline-flex items-center rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800`}
             >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0"/>
-                {/* Desktop: label is width 0 until hover → no space taken */}
                 <span
                     className={`
             hidden
@@ -362,7 +361,6 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 >
           Visit Original Source
         </span>
-                {/* Mobile: short label always visible */}
                 <span className="sm:hidden ml-1">Open</span>
             </a>
         </div>
