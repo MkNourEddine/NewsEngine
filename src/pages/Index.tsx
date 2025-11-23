@@ -8,9 +8,8 @@ import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch} from 'react-redux';
 import type {AppDispatch} from '@/store';
-import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import {fetchArticles, fetchArticlesOldestFirst} from "@/lib/repos/articleRepo.ts";
 import Article from "@/types/Article.ts";
-import {fetchArticlesForTest} from "@/lib/repos/testRepo.ts";
 
 const Index = () => {
     const {userData, isLoading, preferences} = useAuth();
@@ -61,7 +60,7 @@ const Index = () => {
             // ⬇️ call the thunk; it will keep paging until it finds >=1 article or reaches the end
             const result = await dispatch(
                 fetchArticles({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
-                //fetchArticlesForTest()
+                //fetchArticlesOldestFirst({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
             ).unwrap();
 
             if (result.articles.length > 0) {

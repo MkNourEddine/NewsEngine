@@ -116,7 +116,6 @@ const oldestFirstConfig: DirectionConfig = {
 async function fetchArticleFromDb(
     sourceId: string,
     articleId: string,
-    dateReceivedOverride?: number,
 ): Promise<Article | null> {
     // Try main collection first
     let snap = await get(
@@ -131,24 +130,14 @@ async function fetchArticleFromDb(
     }
 
     if (!snap.exists()) return null;
-    console.log(snap.val())
-    const data = snap.val() as Partial<Article> & {
-        dateReceived?: number;
-        source?: string;
-    };
 
-    const article: Article = {
-        id: articleId,
+    const data = snap.val() as Article;
+
+    return {
+        ...data,
+        id: data.id ?? articleId,
         sourceId,
-        source: (data.source ?? sourceId) as string,
-        ...(data as any),
-    };
-
-    if (typeof dateReceivedOverride === "number") {
-        article.dateReceived = dateReceivedOverride;
-    }
-
-    return article;
+    } as Article;
 }
 
 /**
@@ -253,8 +242,8 @@ async function hydrateAndCollectArticlesFromPage({
 
     if (uncached.length > 0) {
         const fetched = await Promise.all(
-            uncached.map(({id, sourceId, dateReceived}) =>
-                fetchArticleFromDb(sourceId, id, dateReceived),
+            uncached.map(({id, sourceId}) =>
+                fetchArticleFromDb(sourceId, id),
             ),
         );
 
@@ -395,22 +384,6 @@ export const fetchArticleById = createAsyncThunk<
 );
 
 /**
- * Plain function version, still usable in non-Redux contexts.
- * Uses the shared DB helper (articles + articles_archive).
- */
-export async function getArticle(
-    sourceId: string,
-    articleId: string,
-): Promise<Article | null> {
-    try {
-        return await fetchArticleFromDb(sourceId, articleId);
-    } catch (error) {
-        console.error("Error fetching article", {sourceId, articleId, error});
-        throw error;
-    }
-}
-
-/**
  * Fetch a single source's info from `sources/{sourceId}`.
  */
 export async function getSourceInfoById(sourceId: string): Promise<any | null> {
@@ -460,7 +433,7 @@ export async function hasRelatedArticles(
     try {
         const relatedRef = ref(
             database,
-            `articles_related/${sourceId}/${articleId}`
+            `${COLLECTIONS.ARTICLES_RELATED}/${sourceId}/${articleId}`
         );
         const snap = await get(relatedRef);
 
@@ -490,7 +463,7 @@ export async function getRelatedRefs(
     articleId: string
 ): Promise<RelatedRef[]> {
     try {
-        const relatedRef = ref(database, `articles_related/${sourceId}/${articleId}`);
+        const relatedRef = ref(database, `${COLLECTIONS.ARTICLES_RELATED}/${sourceId}/${articleId}`);
         const snap = await get(relatedRef);
 
         if (!snap.exists()) return [];

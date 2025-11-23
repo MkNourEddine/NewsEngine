@@ -1,9 +1,11 @@
 import React, {useEffect, useState} from "react";
+import {useDispatch} from "react-redux";
+import type {AppDispatch} from '@/store';
 import NewsCard from "@/components/NewsCard";
 import type Article from "@/types/Article.ts";
 import {ChevronLeft, ChevronRight} from "lucide-react";
 import {
-    getArticle,
+    fetchArticleById,
     getRelatedRefs,
     getSourceInfoBatch,
     hasRelatedArticles,
@@ -28,6 +30,8 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                                                                            articleId,
                                                                            title = "Related articles",
                                                                        }) => {
+    const dispatch = useDispatch<AppDispatch>();
+
     const [hasRelated, setHasRelated] = useState<boolean | null>(null); // null = still checking
     const [relatedRefs, setRelatedRefs] = useState<RelatedRef[]>([]);
     const [items, setItems] = useState<RelatedItem[]>([]);
@@ -129,7 +133,14 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                 const sourceInfoMap = await getSourceInfoBatch(sourceIds);
 
                 const articles = await Promise.all(
-                    refsForPage.map((r) => getArticle(r.sid, r.relArticleId))
+                    refsForPage.map((r) =>
+                        dispatch(
+                            fetchArticleById({
+                                sourceId: r.sid,
+                                articleId: r.relArticleId,
+                            })
+                        ).unwrap()
+                    )
                 );
 
                 if (!isMounted) return;
@@ -164,7 +175,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
         return () => {
             isMounted = false;
         };
-    }, [sourceId, articleId, hasRelated, relatedRefs, currentPage]);
+    }, [sourceId, articleId, hasRelated, relatedRefs, currentPage, dispatch]);
 
     // If we finished checking and there are definitely no related → hide sidebar
     if (hasRelated === false) {

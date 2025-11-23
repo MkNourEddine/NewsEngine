@@ -14,8 +14,10 @@ import type Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {Buffer} from "buffer";
 import RelatedArticlesSidebar from "@/components/RelatedArticlesSidebar";
+import {useDispatch} from "react-redux";
+import type {AppDispatch} from '@/store';
 import {
-    getArticle,
+    fetchArticleById,
     getSourceInfoById,
 } from "@/lib/repos/articleRepo";
 
@@ -24,6 +26,8 @@ const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
+
+    const dispatch = useDispatch<AppDispatch>();
 
     const [article, setArticle] = useState<Article | null>(null);
     const [sourceInfo, setSourceInfo] = useState<any | null>(null);
@@ -59,7 +63,9 @@ const ArticlePage = () => {
             setCountdown(null);
 
             try {
-                const articleObj = await getArticle(sourceId, articleId);
+                const articleObj = await dispatch(
+                    fetchArticleById({sourceId, articleId})
+                ).unwrap();
 
                 if (!articleObj) {
                     // Article not found – decode original URL & prepare redirect
@@ -102,7 +108,7 @@ const ArticlePage = () => {
         };
 
         fetchData();
-    }, [sourceId, articleId]);
+    }, [sourceId, articleId, dispatch]);
 
     // Countdown effect for redirect
     useEffect(() => {
