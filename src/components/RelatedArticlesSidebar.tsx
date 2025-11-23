@@ -6,6 +6,8 @@ import {
     getArticle,
     getRelatedRefs,
     getSourceInfoBatch,
+    hasRelatedArticles,
+    type RelatedRef,
 } from "@/lib/repos/articleRepo";
 
 export interface RelatedItem {
@@ -26,66 +28,84 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                                                                            articleId,
                                                                            title = "Related articles",
                                                                        }) => {
-    const [relatedRefs, setRelatedRefs] = useState<
-        { sid: string; relArticleId: string }[]
-    >([]);
+    const [hasRelated, setHasRelated] = useState<boolean | null>(null); // null = still checking
+    const [relatedRefs, setRelatedRefs] = useState<RelatedRef[]>([]);
     const [items, setItems] = useState<RelatedItem[]>([]);
-    const [totalCount, setTotalCount] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
-    const [isInitialLoading, setIsInitialLoading] = useState(false);
+
+    const [isRefsLoading, setIsRefsLoading] = useState(false);
     const [isPageLoading, setIsPageLoading] = useState(false);
 
-    const isLoading = isInitialLoading || isPageLoading;
-    const totalPages =
-        totalCount > 0 ? Math.ceil(totalCount / PAGE_SIZE) : 0;
+    const totalCount = relatedRefs.length;
+    const totalPages = totalCount > 0 ? Math.ceil(totalCount / PAGE_SIZE) : 0;
 
-    const canGoPrev = currentPage > 1 && !isLoading;
+    const canGoPrev =
+        currentPage > 1 && !isRefsLoading && !isPageLoading && totalPages > 0;
     const canGoNext =
-        totalPages > 0 && currentPage < totalPages && !isLoading;
+        totalPages > 0 &&
+        currentPage < totalPages &&
+        !isRefsLoading &&
+        !isPageLoading;
 
-    // 1) Fetch list of related refs when article changes
+    const showSkeletons =
+        !!hasRelated && (isRefsLoading || isPageLoading || items.length === 0);
+    const skeletonCount = showSkeletons ? PAGE_SIZE : 0;
+
+    // 1) First: check if related exists at all
     useEffect(() => {
         if (!sourceId || !articleId) return;
 
         let isMounted = true;
 
-        const loadRelatedRefs = async () => {
+        const checkAndLoadRefs = async () => {
             try {
-                setIsInitialLoading(true);
-                setItems([]);
+                setHasRelated(null);
                 setRelatedRefs([]);
-                setTotalCount(0);
+                setItems([]);
                 setCurrentPage(1);
 
-                const refs = await getRelatedRefs(sourceId, articleId);
+                // Step 1: check existence
+                const exists = await hasRelatedArticles(sourceId, articleId);
+                if (!isMounted) return;
 
+                if (!exists) {
+                    setHasRelated(false);
+                    return;
+                }
+
+                // We now KNOW related exists → we can start showing skeletons
+                setHasRelated(true);
+
+                // Step 2: fetch full relatedRefs
+                setIsRefsLoading(true);
+                const refs = await getRelatedRefs(sourceId, articleId);
                 if (!isMounted) return;
 
                 setRelatedRefs(refs);
-                setTotalCount(refs.length);
             } catch (error) {
-                console.error("Error loading related refs:", error);
+                console.error("Error checking/loading related refs:", error);
                 if (isMounted) {
+                    setHasRelated(false);
                     setRelatedRefs([]);
-                    setTotalCount(0);
                 }
             } finally {
                 if (isMounted) {
-                    setIsInitialLoading(false);
+                    setIsRefsLoading(false);
                 }
             }
         };
 
-        loadRelatedRefs();
+        checkAndLoadRefs();
 
         return () => {
             isMounted = false;
         };
     }, [sourceId, articleId]);
 
-    // 2) Fetch the current page (10 articles per page)
+    // 2) When we have relatedRefs, fetch the current page (10 per page)
     useEffect(() => {
         if (!sourceId || !articleId) return;
+        if (!hasRelated) return; // false or null → nothing to do
         if (relatedRefs.length === 0) return;
 
         let isMounted = true;
@@ -98,13 +118,10 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                     1,
                     Math.ceil(relatedRefs.length / PAGE_SIZE)
                 );
-                const safePage = Math.min(currentPage, totalPagesLocal);
-
-                const start = (safePage - 1) * PAGE_SIZE;
-                const refsForPage = relatedRefs.slice(
-                    start,
-                    start + PAGE_SIZE
-                );
+                // Keep page in bounds
+                const page = Math.min(currentPage, totalPagesLocal);
+                const start = (page - 1) * PAGE_SIZE;
+                const refsForPage = relatedRefs.slice(start, start + PAGE_SIZE);
 
                 const sourceIds = Array.from(
                     new Set(refsForPage.map((r) => r.sid))
@@ -121,10 +138,10 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                     .map((article, idx) => {
                         if (!article) return null;
                         const ref = refsForPage[idx];
+
                         return {
                             article,
-                            sourceInfo:
-                                sourceInfoMap[ref.sid] ?? {id: ref.sid},
+                            sourceInfo: sourceInfoMap[ref.sid] ?? {id: ref.sid},
                         };
                     })
                     .filter((x): x is RelatedItem => !!x);
@@ -147,17 +164,12 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
         return () => {
             isMounted = false;
         };
-    }, [sourceId, articleId, relatedRefs, currentPage]);
+    }, [sourceId, articleId, hasRelated, relatedRefs, currentPage]);
 
-    // Hide completely if nothing to show and not loading
-    if (!isLoading && totalCount === 0) {
+    // If we finished checking and there are definitely no related → hide sidebar
+    if (hasRelated === false) {
         return null;
     }
-
-    const skeletonCount =
-        isLoading && totalCount === 0
-            ? PAGE_SIZE
-            : Math.min(PAGE_SIZE, totalCount || PAGE_SIZE);
 
     const handlePrev = () => {
         if (!canGoPrev) return;
@@ -178,6 +190,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                     <h2 className="text-sm font-semibold tracking-wide uppercase text-gray-500 dark:text-gray-400">
                         {title}
                     </h2>
+
                     {totalPages > 1 && (
                         <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
               Page {currentPage} / {totalPages}
@@ -221,19 +234,19 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                 )}
 
                 <div className="space-y-3">
-                    {/* Items for current page */}
-                    {!isLoading &&
+                    {/* Actual related items (once loaded) */}
+                    {!isPageLoading &&
                         items.map(({article, sourceInfo}) => (
                             <NewsCard
-                                key={`${article.source}-${article.id}`}
+                                key={`${article.sourceId}-${article.id}`}
                                 article={article}
                                 sourceInfo={sourceInfo}
                                 variant="compact"
                             />
                         ))}
 
-                    {/* Skeletons when loading */}
-                    {isLoading &&
+                    {/* Skeletons – ONLY after hasRelatedArticles() said "true" */}
+                    {skeletonCount > 0 &&
                         Array.from({length: skeletonCount}).map((_, idx) => (
                             <div
                                 key={`skeleton-${idx}`}

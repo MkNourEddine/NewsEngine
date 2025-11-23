@@ -354,12 +354,40 @@ export async function getSourceInfoBatch(
         unique.map(async (sid) => {
             const info = await getSourceInfoById(sid);
             if (info) {
-                result[sid] = {...info, id: sid};
+                result[sid] = info;
             }
         })
     );
 
     return result;
+}
+
+/**
+ * Check if *any* related article exists for (sourceId, articleId).
+ * This is a lightweight "existence" helper you can call *before*
+ * fetching full relatedRefs.
+ */
+export async function hasRelatedArticles(
+    sourceId: string,
+    articleId: string
+): Promise<boolean> {
+    try {
+        const relatedRef = ref(
+            database,
+            `articles_related/${sourceId}/${articleId}`
+        );
+        const snap = await get(relatedRef);
+
+        return snap.exists();
+    } catch (error) {
+        console.error("Error checking related articles", {
+            sourceId,
+            articleId,
+            error,
+        });
+        // On error, just say "no related" so UI can safely hide sidebar
+        return false;
+    }
 }
 
 export interface RelatedRef {
@@ -370,7 +398,6 @@ export interface RelatedRef {
 /**
  * Fetch related references from `articles_related/{sourceId}/{articleId}` and
  * parse them into `{ sid, relArticleId }` objects.
- * No sorting is done here – original order is preserved.
  */
 export async function getRelatedRefs(
     sourceId: string,
