@@ -1,22 +1,12 @@
 import {createAsyncThunk} from "@reduxjs/toolkit";
 import {RootState} from "@/store.ts";
-import {upsertArticles, articlesSelectors} from "./articlesSlice";
-import {
-    ref,
-    get,
-    query,
-    orderByChild,
-    limitToLast,
-    endBefore,
-    Query,
-    startAt,
-    limitToFirst
-} from "firebase/database";
+import {articlesSelectors, upsertArticles} from "./articlesSlice";
+import {endBefore, get, limitToFirst, limitToLast, orderByChild, Query, query, ref, startAt} from "firebase/database";
 import {ARTICLE, COLLECTIONS} from "@/constants/dbSchema.ts";
 import {database} from "@/lib/firebase.ts";
 import ArticleGlobal from "@/types/ArticleGlobal.ts";
-import Article from "@/types/Article.ts";
 import {articleContainsKeyword} from '@/lib/utils';
+import type Article from "@/types/Article.ts";
 
 type LoadArgs = {
     sourceIds: string[];
@@ -301,3 +291,127 @@ export const fetchArticlesOldestFirst = createAsyncThunk<
         return {articles: list, lastDateReceived: nextCursor, reachedEnd};
     }
 );
+
+/**
+ * Fetch a single article from either `articles` or `articles_archive`.
+ */
+export async function getArticle(
+    sourceId: string,
+    articleId: string
+): Promise<Article | null> {
+    try {
+        const mainRef = ref(database, `articles/${sourceId}/${articleId}`);
+        let snap = await get(mainRef);
+
+        if (!snap.exists()) {
+            const archiveRef = ref(database, `articles_archive/${sourceId}/${articleId}`);
+            snap = await get(archiveRef);
+        }
+
+        if (!snap.exists()) return null;
+
+        const data = snap.val();
+
+        return {
+            id: articleId,
+            sourceId,
+            source: (data.source ?? sourceId) as string,
+            ...data,
+        };
+    } catch (error) {
+        console.error("Error fetching article", {sourceId, articleId, error});
+        throw error;
+    }
+}
+
+/**
+ * Fetch a single source's info from `sources/{sourceId}`.
+ */
+export async function getSourceInfoById(sourceId: string): Promise<any | null> {
+    try {
+        const sourceRef = ref(database, `sources/${sourceId}`);
+        const snapshot = await get(sourceRef);
+
+        if (!snapshot.exists()) return null;
+
+        return snapshot.val();
+    } catch (error) {
+        console.error("Error fetching source info", {sourceId, error});
+        throw error;
+    }
+}
+
+/**
+ * Batch fetch multiple sources. Returns a map of sourceId -> sourceInfo.
+ */
+export async function getSourceInfoBatch(
+    sourceIds: string[]
+): Promise<Record<string, any>> {
+    const unique = Array.from(new Set(sourceIds));
+    const result: Record<string, any> = {};
+
+    await Promise.all(
+        unique.map(async (sid) => {
+            const info = await getSourceInfoById(sid);
+            if (info) {
+                result[sid] = {...info, id: sid};
+            }
+        })
+    );
+
+    return result;
+}
+
+export interface RelatedRef {
+    sid: string;
+    relArticleId: string;
+}
+
+/**
+ * Fetch related references from `articles_related/{sourceId}/{articleId}` and
+ * parse them into `{ sid, relArticleId }` objects.
+ * No sorting is done here – original order is preserved.
+ */
+export async function getRelatedRefs(
+    sourceId: string,
+    articleId: string
+): Promise<RelatedRef[]> {
+    try {
+        const relatedRef = ref(database, `articles_related/${sourceId}/${articleId}`);
+        const snap = await get(relatedRef);
+
+        if (!snap.exists()) return [];
+
+        const raw = snap.val();
+        let relatedKeys: string[] = [];
+
+        if (Array.isArray(raw)) {
+            relatedKeys = raw;
+        } else if (raw && typeof raw === "object") {
+            // Object format { "sid/articleId": true, ... }
+            relatedKeys = Object.keys(raw);
+        }
+
+        return relatedKeys
+            .map((key) => {
+                if (typeof key !== "string") return null;
+
+                const idx = key.indexOf("/");
+                if (idx <= 0) return null;
+
+                const sid = key.slice(0, idx);
+                const relArticleId = key.slice(idx + 1);
+
+                if (!sid || !relArticleId) return null;
+
+                // Avoid self-reference
+                if (sid === sourceId && relArticleId === articleId) return null;
+
+                return {sid, relArticleId};
+            })
+            .filter((x): x is RelatedRef => !!x);
+    } catch (error) {
+        console.error("Error fetching related refs", {sourceId, articleId, error});
+        throw error;
+    }
+}

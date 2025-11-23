@@ -1,16 +1,23 @@
-import React, {useEffect, useState} from 'react';
-import {useParams} from 'react-router-dom';
-import {get, ref} from 'firebase/database';
-import {database, trackEvent} from '@/lib/firebase';
-import Layout from '@/components/Layout';
-import ArticleReader from '@/components/ArticleReader';
-import {Skeleton} from '@/components/ui/skeleton';
-import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle, ExternalLink} from 'lucide-react';
+import React, {useEffect, useState} from "react";
+import {useParams} from "react-router-dom";
+import {trackEvent} from "@/lib/firebase";
+import Layout from "@/components/Layout";
+import ArticleReader from "@/components/ArticleReader";
+import {Skeleton} from "@/components/ui/skeleton";
+import {
+    Alert,
+    AlertDescription,
+    AlertTitle,
+} from "@/components/ui/alert";
+import {AlertTriangle, ExternalLink} from "lucide-react";
 import type Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {Buffer} from "buffer";
-import RelatedArticlesSidebar, {RelatedItem} from "@/components/RelatedArticlesSidebar";
+import RelatedArticlesSidebar from "@/components/RelatedArticlesSidebar";
+import {
+    getArticle,
+    getSourceInfoById,
+} from "@/lib/repos/articleRepo";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
@@ -25,29 +32,21 @@ const ArticlePage = () => {
     const [countdown, setCountdown] = useState<number | null>(null);
     const [originalUrl, setOriginalUrl] = useState<string>("");
 
-    // Related articles (can be from ANY source / language)
-    const [relatedItems, setRelatedItems] = useState<RelatedItem[]>([]);
-    const [isLoadingRelated, setIsLoadingRelated] = useState(false);
-
-    // Total number of related IDs
-    // Used so the sidebar can show skeletons for "upcoming" articles.
-    const [totalRelatedCount, setTotalRelatedCount] = useState<number>(0);
-
     function decodeBase64Url(input: string): string {
         // Convert base64url to base64
-        let base64 = input.replace(/-/g, '+').replace(/_/g, '/');
+        let base64 = input.replace(/-/g, "+").replace(/_/g, "/");
         // Add padding if needed
         while (base64.length % 4 !== 0) {
-            base64 += '=';
+            base64 += "=";
         }
-        return Buffer.from(base64, 'base64').toString('utf-8');
+        return Buffer.from(base64, "base64").toString("utf-8");
     }
 
     // Fetch main article + source info
     useEffect(() => {
-        const fetchArticle = async () => {
+        const fetchData = async () => {
             if (!sourceId || !articleId) {
-                setError('Invalid article or source ID');
+                setError("Invalid article or source ID");
                 setIsLoading(false);
                 return;
             }
@@ -56,234 +55,54 @@ const ArticlePage = () => {
             setError(null);
             setArticle(null);
             setSourceInfo(null);
-
-            // Reset related state whenever the main article changes
-            setRelatedItems([]);
-            setIsLoadingRelated(false);
-            setTotalRelatedCount(0);
+            setOriginalUrl("");
+            setCountdown(null);
 
             try {
-                const articleRef = ref(database, `articles/${sourceId}/${articleId}`);
-                let articleSnapshot = await get(articleRef);
+                const articleObj = await getArticle(sourceId, articleId);
 
-                // Fallback to archive if not found in main collection
-                if (!articleSnapshot.exists()) {
-                    const archiveRef = ref(database, `articles_archive/${sourceId}/${articleId}`);
-                    articleSnapshot = await get(archiveRef);
-                }
-
-                if (!articleSnapshot.exists()) {
-                    // Decode the articleId to get the original URL
+                if (!articleObj) {
+                    // Article not found – decode original URL & prepare redirect
                     const decodedUrl = decodeBase64Url(articleId);
                     setOriginalUrl(decodedUrl);
-
                     setError("Article not found");
                     setCountdown(5);
                     setIsLoading(false);
 
-                    trackEvent('article_redirected', {
+                    trackEvent("article_redirected", {
                         source: sourceId,
                         title: decodedUrl,
-                        page_location: window.location.href
+                        page_location: window.location.href,
                     });
 
                     return;
                 }
 
-                const articleData = articleSnapshot.val();
-
-                // Ensure both `source` and `sourceId` are present on the Article
-                const articleObj: Article = {
-                    id: articleId,
-                    sourceId,
-                    source: (articleData.source ?? sourceId) as string,
-                    ...articleData
-                };
-
                 setArticle(articleObj);
 
-                // Fetch source info
-                const sourceRef = ref(database, `sources/${sourceId}`);
-                const sourceSnapshot = await get(sourceRef);
+                const sourceData = await getSourceInfoById(articleObj.sourceId);
 
-                if (sourceSnapshot.exists()) {
-                    const sourceData = sourceSnapshot.val();
+                if (sourceData) {
                     setSourceInfo(sourceData);
 
-                    trackEvent('article_read', {
+                    trackEvent("article_read", {
                         source: sourceData.name,
-                        title: articleData.title,
+                        title: articleObj.title,
                         language: sourceData.lang,
-                        page_location: window.location.href
+                        page_location: window.location.href,
                     });
                 }
 
                 setIsLoading(false);
             } catch (err) {
-                console.error('Error fetching article:', err);
-                setError('Failed to load article. Please try again later.');
+                console.error("Error fetching article:", err);
+                setError("Failed to load article. Please try again later.");
                 setIsLoading(false);
             }
         };
 
-        fetchArticle();
+        fetchData();
     }, [sourceId, articleId]);
-
-    // Fetch related articles
-    useEffect(() => {
-        if (!sourceId || !articleId || !article) return;
-
-        let isMounted = true;
-
-        const fetchRelated = async () => {
-            try {
-                setIsLoadingRelated(true);
-                setRelatedItems([]);
-                setTotalRelatedCount(0);
-
-                // 1) Fetch list of related full keys:
-                //    articles_related/{sourceId}/{articleId}
-                //    Each entry is "sid/relArticleId"
-                const relatedRef = ref(database, `articles_related/${sourceId}/${articleId}`);
-                const relatedSnap = await get(relatedRef);
-
-                if (!relatedSnap.exists()) {
-                    if (isMounted) {
-                        setIsLoadingRelated(false);
-                        setTotalRelatedCount(0);
-                    }
-                    return;
-                }
-
-                const raw = relatedSnap.val();
-                let relatedKeys: string[] = [];
-
-                if (Array.isArray(raw)) {
-                    relatedKeys = raw;
-                } else if (raw && typeof raw === "object") {
-                    // Object format { "sid/articleId": true, ... }
-                    relatedKeys = Object.keys(raw);
-                }
-
-                // Parse "sid/articleId" and drop invalid/self entries
-                const parsed = relatedKeys
-                    .map((key) => {
-                        if (typeof key !== "string") return null;
-                        const idx = key.indexOf("/");
-                        if (idx <= 0) return null;
-
-                        const sid = key.slice(0, idx);
-                        const relArticleId = key.slice(idx + 1);
-                        if (!sid || !relArticleId) return null;
-
-                        // Avoid self-reference
-                        if (sid === sourceId && relArticleId === articleId) return null;
-
-                        return {sid, relArticleId};
-                    })
-                    .filter((x): x is { sid: string; relArticleId: string } => !!x);
-
-                if (isMounted) {
-                    setTotalRelatedCount(parsed.length);
-                }
-
-                if (parsed.length === 0) {
-                    if (isMounted) {
-                        setIsLoadingRelated(false);
-                    }
-                    return;
-                }
-
-                // 2) Fetch ONLY the sources we actually need
-                const uniqueSourceIds = Array.from(
-                    new Set(parsed.map((p) => p.sid))
-                );
-
-                const sourceInfoMap: Record<string, any> = {};
-
-                await Promise.all(
-                    uniqueSourceIds.map(async (sid) => {
-                        try {
-                            const srcSnap = await get(ref(database, `sources/${sid}`));
-                            if (srcSnap.exists()) {
-                                sourceInfoMap[sid] = {...srcSnap.val(), id: sid};
-                            }
-                        } catch (e) {
-                            console.error("Error fetching source info for", sid, e);
-                        }
-                    })
-                );
-
-                // 3) For each relation, fetch the article directly by (sid, relArticleId)
-                for (const {sid, relArticleId} of parsed) {
-                    if (!isMounted) break;
-
-                    try {
-                        // Try live article first
-                        let snap = await get(ref(database, `articles/${sid}/${relArticleId}`));
-
-                        // Fallback to archive
-                        if (!snap.exists()) {
-                            snap = await get(ref(database, `articles_archive/${sid}/${relArticleId}`));
-                        }
-
-                        if (!snap.exists()) {
-                            continue;
-                        }
-
-                        const data = snap.val();
-
-                        const relatedArticle: Article = {
-                            id: relArticleId,
-                            sourceId: sid,
-                            source: (data.source ?? sid) as string,
-                            ...data,
-                        };
-
-                        const srcInfo = sourceInfoMap[sid] ?? {id: sid};
-
-                        const item: RelatedItem = {
-                            article: relatedArticle,
-                            sourceInfo: srcInfo,
-                        };
-
-                        if (isMounted) {
-                            // Insert into the list and keep it sorted by dateReceived DESC
-                            setRelatedItems((prev) => {
-                                const next = [...prev, item];
-                                next.sort((a, b) => {
-                                    const aTs = a.article.dateReceived ?? 0;
-                                    const bTs = b.article.dateReceived ?? 0;
-                                    return bTs - aTs; // DESC
-                                });
-                                return next;
-                            });
-                        }
-                    } catch (e) {
-                        console.error(
-                            "Error fetching related article",
-                            relArticleId,
-                            "from source",
-                            sid,
-                            e
-                        );
-                    }
-                }
-            } catch (e) {
-                console.error("Error fetching related articles list:", e);
-            } finally {
-                if (isMounted) {
-                    setIsLoadingRelated(false);
-                }
-            }
-        };
-
-        fetchRelated();
-
-        return () => {
-            isMounted = false;
-        };
-    }, [sourceId, articleId, article]);
 
     // Countdown effect for redirect
     useEffect(() => {
@@ -292,7 +111,7 @@ const ArticlePage = () => {
         const timer = setTimeout(() => {
             if (countdown === 1) {
                 if (originalUrl) {
-                    window.open(originalUrl, '_blank', 'noopener,noreferrer');
+                    window.open(originalUrl, "_blank", "noopener,noreferrer");
                 }
                 setCountdown(null);
             } else {
@@ -305,7 +124,7 @@ const ArticlePage = () => {
 
     const handleRedirectNow = () => {
         if (originalUrl) {
-            window.open(originalUrl, '_blank', 'noopener,noreferrer');
+            window.open(originalUrl, "_blank", "noopener,noreferrer");
             setCountdown(null);
         }
     };
@@ -315,7 +134,9 @@ const ArticlePage = () => {
             {/* SEO meta when article & sourceInfo available */}
             {article && sourceInfo && (
                 <Helmet>
-                    <title>{`${article.title} | ${sourceInfo.name} | News Engine`}</title>
+                    <title>
+                        {`${article.title} | ${sourceInfo.name} | News Engine`}
+                    </title>
                     <meta
                         name="description"
                         content={`...${article.text?.slice(10, 300).trim()}...`}
@@ -328,12 +149,18 @@ const ArticlePage = () => {
                         property="og:description"
                         content={`...${article.text?.slice(10, 300).trim()}...`}
                     />
-                    <meta property="og:image" content={article.thumbnail || sourceInfo.icon}/>
+                    <meta
+                        property="og:image"
+                        content={article.thumbnail || sourceInfo.icon}
+                    />
                     <meta
                         property="og:url"
                         content={`${backendUrl}/article/${article.sourceId}/${article.id}`}
                     />
-                    <meta property="article:published_time" content={article.datePub}/>
+                    <meta
+                        property="article:published_time"
+                        content={article.datePub}
+                    />
 
                     {/* Twitter Card */}
                     <meta name="twitter:card" content="summary_large_image"/>
@@ -342,7 +169,10 @@ const ArticlePage = () => {
                         name="twitter:description"
                         content={`...${article.text?.slice(10, 300).trim()}...`}
                     />
-                    <meta name="twitter:image" content={article.thumbnail || sourceInfo.icon}/>
+                    <meta
+                        name="twitter:image"
+                        content={article.thumbnail || sourceInfo.icon}
+                    />
 
                     {/* Canonical */}
                     <link
@@ -354,22 +184,22 @@ const ArticlePage = () => {
                         {JSON.stringify({
                             "@context": "https://schema.org",
                             "@type": "NewsArticle",
-                            "headline": article.title,
-                            "datePublished": article.datePub,
-                            "author": {
+                            headline: article.title,
+                            datePublished: article.datePub,
+                            author: {
                                 "@type": "Organization",
-                                "name": sourceInfo.name
+                                name: sourceInfo.name,
                             },
-                            "publisher": {
+                            publisher: {
                                 "@type": "Organization",
-                                "name": "News Engine",
-                                "logo": {
+                                name: "News Engine",
+                                logo: {
                                     "@type": "ImageObject",
-                                    "url": `${appUrl}/logo.png`
-                                }
+                                    url: `${appUrl}/logo.png`,
+                                },
                             },
-                            "image": [article.thumbnail || sourceInfo.icon],
-                            "mainEntityOfPage": `${backendUrl}/article/${article.sourceId}/${article.id}`
+                            image: [article.thumbnail || sourceInfo.icon],
+                            mainEntityOfPage: `${backendUrl}/article/${article.sourceId}/${article.id}`,
                         })}
                     </script>
                 </Helmet>
@@ -444,9 +274,8 @@ const ArticlePage = () => {
                     </div>
 
                     <RelatedArticlesSidebar
-                        items={relatedItems}
-                        loading={isLoadingRelated}
-                        totalCount={totalRelatedCount}
+                        sourceId={article.sourceId}
+                        articleId={article.id}
                     />
                 </div>
             ) : null}
