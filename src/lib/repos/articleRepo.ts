@@ -1,11 +1,21 @@
 import {createAsyncThunk} from "@reduxjs/toolkit";
 import {RootState} from "@/store.ts";
 import {articlesSelectors, upsertArticles} from "./articlesSlice";
-import {endBefore, get, limitToFirst, limitToLast, orderByChild, Query, query, ref, startAt} from "firebase/database";
+import {
+    endBefore,
+    get,
+    limitToFirst,
+    limitToLast,
+    orderByChild,
+    Query,
+    query,
+    ref,
+    startAt,
+} from "firebase/database";
 import {ARTICLE, COLLECTIONS} from "@/constants/dbSchema.ts";
 import {database} from "@/lib/firebase.ts";
 import ArticleGlobal from "@/types/ArticleGlobal.ts";
-import {articleContainsKeyword} from '@/lib/utils';
+import {articleContainsKeyword} from "@/lib/utils";
 import type Article from "@/types/Article.ts";
 
 type LoadArgs = {
@@ -15,309 +25,385 @@ type LoadArgs = {
     keyword?: string | string[];
 };
 
+// We only dispatch upsertArticles here, so this minimal type is enough.
+type AppDispatch = (action: any) => void;
+
+type FetchDirection = "newestFirst" | "oldestFirst";
+
+interface DirectionConfig {
+    direction: FetchDirection;
+    buildQuery: (cursor: number | null, pageSize: number) => Query;
+    updateBoundary: (currentBoundary: number | null, date: number) => number;
+    sort: (a: Article, b: Article) => number;
+}
+
+interface PageLoadResult {
+    page: ArticleGlobal[];
+    boundary: number | null;
+    count: number;
+    reachedEnd: boolean;
+}
+
+/**
+ * Build a keyword matcher once and reuse.
+ */
+function createKeywordMatcher(keyword?: string | string[]) {
+    return (a: Article): boolean => {
+        if (!keyword || (Array.isArray(keyword) && keyword.length === 0)) return true;
+
+        return Array.isArray(keyword)
+            ? keyword.some((k) => articleContainsKeyword(a, k))
+            : articleContainsKeyword(a, keyword);
+    };
+}
+
+/**
+ * Direction configs for newest-first and oldest-first pagination.
+ */
+const newestFirstConfig: DirectionConfig = {
+    direction: "newestFirst",
+    buildQuery: (cursor, pageSize) => {
+        const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
+        if (cursor !== null) {
+            return query(
+                baseRef,
+                orderByChild(ARTICLE.DATE_RECEIVED),
+                endBefore(cursor),
+                limitToLast(pageSize),
+            );
+        }
+        return query(
+            baseRef,
+            orderByChild(ARTICLE.DATE_RECEIVED),
+            limitToLast(pageSize),
+        );
+    },
+    // Keep track of the OLDEST item in the page
+    updateBoundary: (currentBoundary, date) =>
+        currentBoundary === null || date < currentBoundary ? date : currentBoundary,
+    sort: (a, b) => b.dateReceived - a.dateReceived, // newest -> oldest
+};
+
+const oldestFirstConfig: DirectionConfig = {
+    direction: "oldestFirst",
+    buildQuery: (cursor, pageSize) => {
+        const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
+        if (cursor !== null) {
+            return query(
+                baseRef,
+                orderByChild(ARTICLE.DATE_RECEIVED),
+                // move forward in time (oldest -> newer)
+                startAt(cursor + 1),
+                limitToFirst(pageSize),
+            );
+        }
+        return query(
+            baseRef,
+            orderByChild(ARTICLE.DATE_RECEIVED),
+            limitToFirst(pageSize),
+        );
+    },
+    // Keep track of the NEWEST item in the page
+    updateBoundary: (currentBoundary, date) =>
+        currentBoundary === null || date > currentBoundary ? date : currentBoundary,
+    sort: (a, b) => a.dateReceived - b.dateReceived, // oldest -> newest
+};
+
+/**
+ * Fetch a single article document from either `articles` or `articles_archive`.
+ * Optionally override `dateReceived` with the value coming from ARTICLES_GLOBAL.
+ */
+async function fetchArticleFromDb(
+    sourceId: string,
+    articleId: string,
+    dateReceivedOverride?: number,
+): Promise<Article | null> {
+    // Try main collection first
+    let snap = await get(
+        ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${articleId}`),
+    );
+
+    // Fallback to archive
+    if (!snap.exists()) {
+        snap = await get(
+            ref(database, `${COLLECTIONS.ARTICLES_ARCHIVE}/${sourceId}/${articleId}`),
+        );
+    }
+
+    if (!snap.exists()) return null;
+    console.log(snap.val())
+    const data = snap.val() as Partial<Article> & {
+        dateReceived?: number;
+        source?: string;
+    };
+
+    const article: Article = {
+        id: articleId,
+        sourceId,
+        source: (data.source ?? sourceId) as string,
+        ...(data as any),
+    };
+
+    if (typeof dateReceivedOverride === "number") {
+        article.dateReceived = dateReceivedOverride;
+    }
+
+    return article;
+}
+
+/**
+ * Load one "page" from ARTICLES_GLOBAL using the given direction config.
+ */
+async function loadPageFromGlobal(
+    config: DirectionConfig,
+    cursor: number | null,
+    pageSize: number,
+): Promise<PageLoadResult> {
+    const q = config.buildQuery(cursor, pageSize);
+    const snap = await get(q);
+
+    if (!snap.exists()) {
+        return {
+            page: [],
+            boundary: cursor,
+            count: 0,
+            reachedEnd: true,
+        };
+    }
+
+    const page: ArticleGlobal[] = [];
+    let boundary: number | null = null;
+    let count = 0;
+
+    snap.forEach((child) => {
+        count++;
+
+        const id = child.key as string;
+        const data = child.val() as any;
+        const sourceId = data.source as string;
+        const dateReceived = data.dateReceived as number;
+
+        page.push({id, sourceId, dateReceived});
+        boundary = config.updateBoundary(boundary, dateReceived);
+
+        return false;
+    });
+
+    if (page.length === 0) {
+        return {
+            page,
+            boundary,
+            count,
+            reachedEnd: true,
+        };
+    }
+
+    return {
+        page,
+        boundary: boundary!,
+        count,
+        reachedEnd: false,
+    };
+}
+
+interface HydrateOptions {
+    page: ArticleGlobal[];
+    sourceIds: string[];
+    aggregated: Map<string, Article>;
+    matchesKeyword: (a: Article) => boolean;
+    getState: () => RootState;
+    dispatch: AppDispatch;
+}
+
+/**
+ * For a given page:
+ *  - Use Redux cache first
+ *  - Fetch missing articles from DB (articles + articles_archive)
+ *  - Upsert everything into Redux
+ *  - Collect only keyword-matching articles into `aggregated`
+ */
+async function hydrateAndCollectArticlesFromPage({
+                                                     page,
+                                                     sourceIds,
+                                                     aggregated,
+                                                     matchesKeyword,
+                                                     getState,
+                                                     dispatch,
+                                                 }: HydrateOptions): Promise<boolean> {
+    const beforeSize = aggregated.size;
+    const state = getState();
+
+    // Only consider requested sources and avoid duplicates
+    const toConsider = page.filter(
+        (p) => sourceIds.includes(p.sourceId) && !aggregated.has(p.id),
+    );
+
+    const uncached: ArticleGlobal[] = [];
+
+    for (const {id, sourceId, dateReceived} of toConsider) {
+        const cached = articlesSelectors.selectById(state, id);
+        if (cached) {
+            if (matchesKeyword(cached as Article)) {
+                aggregated.set(id, cached as Article);
+            }
+        } else {
+            uncached.push({id, sourceId, dateReceived});
+        }
+    }
+
+    if (uncached.length > 0) {
+        const fetched = await Promise.all(
+            uncached.map(({id, sourceId, dateReceived}) =>
+                fetchArticleFromDb(sourceId, id, dateReceived),
+            ),
+        );
+
+        const validFetched = fetched.filter(
+            (a): a is Article => a !== null,
+        );
+
+        if (validFetched.length > 0) {
+            // Warm the cache (includes archive hits)
+            dispatch(upsertArticles(validFetched));
+
+            for (const a of validFetched) {
+                if (matchesKeyword(a)) {
+                    aggregated.set(a.id, a);
+                }
+            }
+        }
+    }
+
+    return aggregated.size > beforeSize;
+}
+
+/**
+ * Shared core for both fetchArticles and fetchArticlesOldestFirst.
+ */
+async function fetchArticlesBase(
+    config: DirectionConfig,
+    {sourceIds, lastDateReceived = null, limit = 20, keyword}: LoadArgs,
+    getState: () => RootState,
+    dispatch: AppDispatch,
+): Promise<{ articles: Article[]; lastDateReceived: number | null; reachedEnd: boolean }> {
+    const MAX_PAGE_SIZE = 200;
+    const GROW_FACTOR = 2;
+
+    const matchesKeyword = createKeywordMatcher(keyword);
+    const aggregated = new Map<string, Article>();
+
+    let cursor = lastDateReceived;
+    let reachedEnd = false;
+    let nextCursor: number | null = cursor;
+    let pageSize = Math.max(1, limit);
+
+    // Keep fetching pages until we find at least one matching article
+    while (aggregated.size === 0 && !reachedEnd) {
+        const {page, boundary, count, reachedEnd: pageEnd} =
+            await loadPageFromGlobal(config, cursor, pageSize);
+
+        if (pageEnd || page.length === 0) {
+            reachedEnd = true;
+            break;
+        }
+
+        // Move cursor towards older/newer items depending on direction
+        nextCursor = boundary!;
+        cursor = boundary!;
+
+        const addedAny = await hydrateAndCollectArticlesFromPage({
+            page,
+            sourceIds,
+            aggregated,
+            matchesKeyword,
+            getState,
+            dispatch,
+        });
+
+        // If this page yielded nothing, grow the page size unless we hit the start/end
+        if (!addedAny) {
+            if (count < pageSize) {
+                reachedEnd = true;
+            } else {
+                pageSize = Math.min(pageSize * GROW_FACTOR, MAX_PAGE_SIZE);
+            }
+        }
+    }
+
+    const list = [...aggregated.values()].sort(config.sort);
+
+    if (list.length > 0) {
+        dispatch(upsertArticles(list));
+    }
+
+    return {articles: list, lastDateReceived: nextCursor, reachedEnd};
+}
+
+/**
+ * Newest-first list load (same behavior as before, but shared logic).
+ */
 export const fetchArticles = createAsyncThunk<
     { articles: Article[]; lastDateReceived: number | null; reachedEnd: boolean },
     LoadArgs,
     { state: RootState }
 >(
     "articles/fetchArticles",
-    async ({sourceIds, lastDateReceived = null, limit = 20, keyword}, {getState, dispatch}) => {
-        const MAX_PAGE_SIZE = 200;
-        const GROW_FACTOR = 2;
-
-        // helper to test keyword(s); if none provided, always true
-        const matchesKeyword = (a: Article): boolean => {
-            if (!keyword || (Array.isArray(keyword) && keyword.length === 0)) return true;
-            return Array.isArray(keyword)
-                ? keyword.some(k => articleContainsKeyword(a, k))
-                : articleContainsKeyword(a, keyword);
-        };
-
-        const aggregated = new Map<string, Article>();
-        let cursor = lastDateReceived;
-        let reachedEnd = false;
-        let nextCursor: number | null = cursor;
-        let pageSize = Math.max(1, limit);
-
-        while (aggregated.size === 0 && !reachedEnd) {
-            const q: Query =
-                cursor !== null
-                    ? query(
-                        ref(database, COLLECTIONS.ARTICLES_GLOBAL),
-                        orderByChild(ARTICLE.DATE_RECEIVED),
-                        endBefore(cursor),
-                        limitToLast(pageSize)
-                    )
-                    : query(
-                        ref(database, COLLECTIONS.ARTICLES_GLOBAL),
-                        orderByChild(ARTICLE.DATE_RECEIVED),
-                        limitToLast(pageSize)
-                    );
-
-            const snap = await get(q);
-
-            if (!snap.exists()) {
-                reachedEnd = true;
-                break;
-            }
-
-            // Build page & find oldest to move the cursor
-            const page: Array<ArticleGlobal> = [];
-            let oldestInPage: number | null = null;
-            let count = 0;
-
-            snap.forEach((child) => {
-                count++;
-
-                const id = child.key as string;
-                const data = child.val() as any;
-                const sourceId = data.source as string;
-                const dateReceived = data.dateReceived as number;
-
-                page.push({id, sourceId, dateReceived});
-
-                if (oldestInPage === null || dateReceived < oldestInPage) {
-                    oldestInPage = dateReceived;
-                }
-            });
-
-            if (page.length === 0) {
-                reachedEnd = true;
-                break;
-            }
-
-            // Move cursor towards older items
-            nextCursor = oldestInPage!;
-            cursor = oldestInPage!;
-
-            // Cache-first hydrate (concurrent for speed)
-            const state = getState();
-
-            const toConsider = page.filter((p) => sourceIds.includes(p.sourceId) && !aggregated.has(p.id));
-
-            const uncached: Array<ArticleGlobal> = [];
-
-            for (const {id, sourceId, dateReceived} of toConsider) {
-                const cached = articlesSelectors.selectById(state, id);
-                if (cached) {
-                    // Only collect if it matches keyword(s)
-                    if (matchesKeyword(cached as Article)) {
-                        aggregated.set(id, cached as Article);
-                    }
-                } else {
-                    uncached.push({id, sourceId, dateReceived});
-                }
-            }
-
-            if (uncached.length > 0) {
-                const fetched = await Promise.all(
-                    uncached.map(async ({id, sourceId, dateReceived}) => {
-                        const fullSnap = await get(ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${id}`));
-                        const full = (fullSnap.exists() ? fullSnap.val() : {}) as Partial<Article>;
-
-                        return {id, sourceId, dateReceived, ...(full as any)} as Article;
-                    })
-                );
-
-                if (fetched.length > 0) {
-                    // Keep cache warmed
-                    dispatch(upsertArticles(fetched));
-
-                    // Only aggregate *matching* results
-                    for (const a of fetched) {
-                        if (matchesKeyword(a)) {
-                            aggregated.set(a.id, a);
-                        }
-                    }
-                }
-            }
-
-            // If still nothing from this page:
-            // - If page wasn't full, we've reached the beginning.
-            // - Otherwise, grow the page size for the next loop to skip faster.
-            if (aggregated.size === 0) {
-                if (count < pageSize) {
-                    reachedEnd = true;
-                } else {
-                    pageSize = Math.min(pageSize * GROW_FACTOR, MAX_PAGE_SIZE);
-                }
-            }
-        }
-
-        const list = [...aggregated.values()].sort((a, b) => b.dateReceived - a.dateReceived);
-
-        if (list.length > 0) {
-            dispatch(upsertArticles(list));
-        }
-
-        return {articles: list, lastDateReceived: nextCursor, reachedEnd};
-    }
+    async (args, {getState, dispatch}) =>
+        fetchArticlesBase(newestFirstConfig, args, getState, dispatch),
 );
 
+/**
+ * Oldest-first list load (same behavior as before, but shared logic).
+ */
 export const fetchArticlesOldestFirst = createAsyncThunk<
     { articles: Article[]; lastDateReceived: number | null; reachedEnd: boolean },
     LoadArgs,
     { state: RootState }
 >(
     "articles/fetchArticlesOldestFirst",
-    async ({sourceIds, lastDateReceived = null, limit = 20, keyword}, {getState, dispatch}) => {
-        const MAX_PAGE_SIZE = 200;
-        const GROW_FACTOR = 2;
-
-        const matchesKeyword = (a: Article): boolean => {
-            if (!keyword || (Array.isArray(keyword) && keyword.length === 0)) return true;
-            return Array.isArray(keyword)
-                ? keyword.some((k) => articleContainsKeyword(a, k))
-                : articleContainsKeyword(a, keyword);
-        };
-
-        const aggregated = new Map<string, Article>();
-        let cursor = lastDateReceived;
-        let reachedEnd = false;
-        let nextCursor: number | null = cursor;
-        let pageSize = Math.max(1, limit);
-
-        while (aggregated.size === 0 && !reachedEnd) {
-            const q: Query =
-                cursor !== null
-                    ? query(
-                        ref(database, COLLECTIONS.ARTICLES_GLOBAL),
-                        orderByChild(ARTICLE.DATE_RECEIVED),
-                        // move forward in time (oldest -> newest)
-                        startAt(cursor + 1),
-                        limitToFirst(pageSize)
-                    )
-                    : query(
-                        ref(database, COLLECTIONS.ARTICLES_GLOBAL),
-                        orderByChild(ARTICLE.DATE_RECEIVED),
-                        limitToFirst(pageSize)
-                    );
-
-            const snap = await get(q);
-
-            if (!snap.exists()) {
-                reachedEnd = true;
-                break;
-            }
-
-            const page: Array<ArticleGlobal> = [];
-            let newestInPage: number | null = null;
-            let count = 0;
-
-            snap.forEach((child) => {
-                count++;
-
-                const id = child.key as string;
-                const data = child.val() as any;
-                const sourceId = data.source as string;
-                const dateReceived = data.dateReceived as number;
-
-                page.push({id, sourceId, dateReceived});
-
-                if (newestInPage === null || dateReceived > newestInPage) {
-                    newestInPage = dateReceived;
-                }
-            });
-
-            if (page.length === 0) {
-                reachedEnd = true;
-                break;
-            }
-
-            // Move cursor towards newer items
-            nextCursor = newestInPage!;
-            cursor = newestInPage!;
-
-            const state = getState();
-
-            const toConsider = page.filter(
-                (p) => sourceIds.includes(p.sourceId) && !aggregated.has(p.id)
-            );
-
-            const uncached: Array<ArticleGlobal> = [];
-
-            for (const {id, sourceId, dateReceived} of toConsider) {
-                const cached = articlesSelectors.selectById(state, id);
-                if (cached) {
-                    if (matchesKeyword(cached as Article)) {
-                        aggregated.set(id, cached as Article);
-                    }
-                } else {
-                    uncached.push({id, sourceId, dateReceived});
-                }
-            }
-
-            if (uncached.length > 0) {
-                const fetched = await Promise.all(
-                    uncached.map(async ({id, sourceId, dateReceived}) => {
-                        const fullSnap = await get(
-                            ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${id}`)
-                        );
-                        const full = (fullSnap.exists() ? fullSnap.val() : {}) as Partial<Article>;
-                        return {id, sourceId, dateReceived, ...(full as any)} as Article;
-                    })
-                );
-
-                if (fetched.length > 0) {
-                    dispatch(upsertArticles(fetched));
-
-                    for (const a of fetched) {
-                        if (matchesKeyword(a)) {
-                            aggregated.set(a.id, a);
-                        }
-                    }
-                }
-            }
-
-            // Same growth logic as your original thunk
-            if (aggregated.size === 0) {
-                if (count < pageSize) {
-                    reachedEnd = true;
-                } else {
-                    pageSize = Math.min(pageSize * GROW_FACTOR, MAX_PAGE_SIZE);
-                }
-            }
-        }
-
-        // ⬅️ sort oldest -> newest
-        const list = [...aggregated.values()].sort(
-            (a, b) => a.dateReceived - b.dateReceived
-        );
-
-        if (list.length > 0) {
-            dispatch(upsertArticles(list));
-        }
-
-        return {articles: list, lastDateReceived: nextCursor, reachedEnd};
-    }
+    async (args, {getState, dispatch}) =>
+        fetchArticlesBase(oldestFirstConfig, args, getState, dispatch),
 );
 
 /**
- * Fetch a single article from either `articles` or `articles_archive`.
+ * Thunk version for fetching a single article:
+ *  - checks Redux cache
+ *  - if missing, hits `articles` then `articles_archive`
+ *  - caches the result in Redux
+ */
+export const fetchArticleById = createAsyncThunk<
+    Article | null,
+    { sourceId: string; articleId: string },
+    { state: RootState }
+>(
+    "articles/fetchArticleById",
+    async ({sourceId, articleId}, {getState, dispatch}) => {
+        const state = getState();
+        const cached = articlesSelectors.selectById(state, articleId);
+
+        if (cached) {
+            return cached as Article;
+        }
+
+        const article = await fetchArticleFromDb(sourceId, articleId);
+        if (article) {
+            dispatch(upsertArticles([article]));
+        }
+
+        return article;
+    },
+);
+
+/**
+ * Plain function version, still usable in non-Redux contexts.
+ * Uses the shared DB helper (articles + articles_archive).
  */
 export async function getArticle(
     sourceId: string,
-    articleId: string
+    articleId: string,
 ): Promise<Article | null> {
     try {
-        const mainRef = ref(database, `articles/${sourceId}/${articleId}`);
-        let snap = await get(mainRef);
-
-        if (!snap.exists()) {
-            const archiveRef = ref(database, `articles_archive/${sourceId}/${articleId}`);
-            snap = await get(archiveRef);
-        }
-
-        if (!snap.exists()) return null;
-
-        const data = snap.val();
-
-        return {
-            id: articleId,
-            sourceId,
-            source: (data.source ?? sourceId) as string,
-            ...data,
-        };
+        return await fetchArticleFromDb(sourceId, articleId);
     } catch (error) {
         console.error("Error fetching article", {sourceId, articleId, error});
         throw error;
@@ -329,7 +415,7 @@ export async function getArticle(
  */
 export async function getSourceInfoById(sourceId: string): Promise<any | null> {
     try {
-        const sourceRef = ref(database, `sources/${sourceId}`);
+        const sourceRef = ref(database, `${COLLECTIONS.SOURCES}/${sourceId}`);
         const snapshot = await get(sourceRef);
 
         if (!snapshot.exists()) return null;
