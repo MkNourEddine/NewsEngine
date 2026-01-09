@@ -2,6 +2,7 @@ import React, {useEffect, useState} from "react";
 import {useDispatch} from "react-redux";
 import type {AppDispatch} from '@/store';
 import NewsCard from "@/components/NewsCard";
+import SemanticSearchResults from "@/components/SemanticSearchResults";
 import type Article from "@/types/Article.ts";
 import {ChevronLeft, ChevronRight} from "lucide-react";
 import {
@@ -20,6 +21,7 @@ export interface RelatedItem {
 interface RelatedArticlesSidebarProps {
     sourceId?: string;
     articleId?: string;
+    articleTitle?: string;
     title?: string;
 }
 
@@ -28,6 +30,7 @@ const PAGE_SIZE = 10;
 const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                                                                            sourceId,
                                                                            articleId,
+                                                                           articleTitle,
                                                                            title = "Related articles",
                                                                        }) => {
     const dispatch = useDispatch<AppDispatch>();
@@ -197,6 +200,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
     return (
         <aside className="w-full lg:w-80 xl:w-96 shrink-0">
             <div className="sticky top-24 space-y-4">
+                {/* Semantic search results appear at top */}
+                <SemanticSearchResults articleTitle={articleTitle}/>
+
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold tracking-wide uppercase text-gray-500 dark:text-gray-400">
                         {title}
@@ -204,8 +210,8 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
 
                     {totalPages > 1 && (
                         <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
-              Page {currentPage} / {totalPages}
-            </span>
+                            Page {currentPage} / {totalPages}
+                        </span>
                     )}
                 </div>
 

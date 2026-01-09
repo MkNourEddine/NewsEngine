@@ -259,7 +259,7 @@ const ArticlePage = () => {
                             <div className="text-sm text-gray-500 dark:text-gray-400">
                                 <p className="mb-2">Original URL:</p>
                                 <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">
-                                    {decodeURIComponent(originalUrl)}
+                                    {originalUrl}
                                 </p>
                             </div>
                         </div>
@@ -282,6 +282,7 @@ const ArticlePage = () => {
                     <RelatedArticlesSidebar
                         sourceId={article.sourceId}
                         articleId={article.id}
+                        articleTitle={article.title}
                     />
                 </div>
             ) : null}
