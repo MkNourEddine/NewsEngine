@@ -2,7 +2,6 @@ import React, {useEffect, useState} from "react";
 import {useDispatch} from "react-redux";
 import type {AppDispatch} from '@/store';
 import NewsCard from "@/components/NewsCard";
-import SemanticSearchResults from "@/components/SemanticSearchResults";
 import type Article from "@/types/Article.ts";
 import {ChevronLeft, ChevronRight} from "lucide-react";
 import {
@@ -12,6 +11,7 @@ import {
     hasRelatedArticles,
     type RelatedRef,
 } from "@/lib/repos/articleRepo";
+import {performSemanticSearch} from "@/lib/repos/semanticSearchRepo";
 
 export interface RelatedItem {
     article: Article;
@@ -35,30 +35,136 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                                                                        }) => {
     const dispatch = useDispatch<AppDispatch>();
 
-    const [hasRelated, setHasRelated] = useState<boolean | null>(null); // null = still checking
+    // Related articles state
+    const [hasRelated, setHasRelated] = useState<boolean | null>(null);
     const [relatedRefs, setRelatedRefs] = useState<RelatedRef[]>([]);
-    const [items, setItems] = useState<RelatedItem[]>([]);
+    const [relatedItems, setRelatedItems] = useState<RelatedItem[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
-
     const [isRefsLoading, setIsRefsLoading] = useState(false);
     const [isPageLoading, setIsPageLoading] = useState(false);
 
-    const totalCount = relatedRefs.length;
-    const totalPages = totalCount > 0 ? Math.ceil(totalCount / PAGE_SIZE) : 0;
+    // Semantic search state
+    const [semanticItems, setSemanticItems] = useState<RelatedItem[]>([]);
+    const [isSemanticLoading, setIsSemanticLoading] = useState(false);
+    const [semanticSearched, setSemanticSearched] = useState(false);
 
-    const canGoPrev =
-        currentPage > 1 && !isRefsLoading && !isPageLoading && totalPages > 0;
-    const canGoNext =
-        totalPages > 0 &&
-        currentPage < totalPages &&
-        !isRefsLoading &&
-        !isPageLoading;
+    // Combined calculations
+    const semanticCount = semanticItems.length;
+    const totalRelatedCount = relatedRefs.length;
 
-    const showSkeletons =
-        !!hasRelated && (isRefsLoading || isPageLoading || items.length === 0);
-    const skeletonCount = showSkeletons ? PAGE_SIZE : 0;
+    // On first page, we show semantic items + fill remaining slots with related
+    // On subsequent pages, show only related items
+    const getPageItems = (): RelatedItem[] => {
+        if (currentPage === 1) {
+            // First page: semantic items first, then related items to fill remaining slots
+            const remainingSlots = PAGE_SIZE - semanticCount;
+            const relatedForFirstPage = relatedItems.slice(0, Math.max(0, remainingSlots));
+            return [...semanticItems, ...relatedForFirstPage];
+        } else {
+            // Subsequent pages: only related items (adjusted for first page offset)
+            return relatedItems;
+        }
+    };
 
-    // 1) First: check if related exists at all
+    // Calculate total pages accounting for semantic items on first page
+    const calculateTotalPages = (): number => {
+        if (totalRelatedCount === 0 && semanticCount === 0) return 0;
+
+        // First page can hold (PAGE_SIZE - semanticCount) related items
+        const firstPageRelatedSlots = Math.max(0, PAGE_SIZE - semanticCount);
+        const remainingRelated = Math.max(0, totalRelatedCount - firstPageRelatedSlots);
+        const additionalPages = Math.ceil(remainingRelated / PAGE_SIZE);
+
+        return 1 + additionalPages;
+    };
+
+    const totalPages = calculateTotalPages();
+
+    const canGoPrev = currentPage > 1 && !isRefsLoading && !isPageLoading && !isSemanticLoading;
+    const canGoNext = currentPage < totalPages && !isRefsLoading && !isPageLoading && !isSemanticLoading;
+
+    // Show skeletons if we're loading and expect content
+    const isLoading = isSemanticLoading || isRefsLoading || isPageLoading;
+    const hasContent = semanticCount > 0 || relatedItems.length > 0;
+    const showSkeletons = isLoading && !hasContent;
+
+    // 1) Fetch semantic search results
+    useEffect(() => {
+        if (!articleTitle) {
+            setSemanticItems([]);
+            setSemanticSearched(false);
+            return;
+        }
+
+        let isMounted = true;
+
+        const loadSemanticResults = async () => {
+            try {
+                setIsSemanticLoading(true);
+                setSemanticSearched(false);
+                setSemanticItems([]);
+
+                const results = await performSemanticSearch([articleTitle]);
+
+                if (!isMounted || !results || results.length === 0) {
+                    if (isMounted) setSemanticSearched(true);
+                    return;
+                }
+
+                // Fetch source info for all unique sources
+                const sourceIds = Array.from(new Set(results.map((r) => r.source)));
+                const sourceInfoMap = await getSourceInfoBatch(sourceIds);
+
+                if (!isMounted) return;
+
+                // Fetch full article details
+                const articles = await Promise.all(
+                    results.map((r) =>
+                        dispatch(
+                            fetchArticleById({
+                                sourceId: r.source,
+                                articleId: r.key,
+                            })
+                        ).unwrap()
+                    )
+                );
+
+                if (!isMounted) return;
+
+                const items: RelatedItem[] = articles
+                    .map((article, idx) => {
+                        if (!article) return null;
+                        const result = results[idx];
+                        return {
+                            article,
+                            sourceInfo: sourceInfoMap[result.source] ?? {id: result.source},
+                        };
+                    })
+                    .filter((x): x is RelatedItem => !!x);
+
+                setSemanticItems(items);
+                setSemanticSearched(true);
+            } catch (error) {
+                console.error("Error loading semantic search results:", error);
+                if (isMounted) {
+                    setSemanticItems([]);
+                    setSemanticSearched(true);
+                }
+            } finally {
+                if (isMounted) {
+                    setIsSemanticLoading(false);
+                }
+            }
+        };
+
+        loadSemanticResults();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [articleTitle, dispatch]);
+
+    // 2) Check if related articles exist and load refs
     useEffect(() => {
         if (!sourceId || !articleId) return;
 
@@ -68,10 +174,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
             try {
                 setHasRelated(null);
                 setRelatedRefs([]);
-                setItems([]);
+                setRelatedItems([]);
                 setCurrentPage(1);
 
-                // Step 1: check existence
                 const exists = await hasRelatedArticles(sourceId, articleId);
                 if (!isMounted) return;
 
@@ -80,11 +185,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                     return;
                 }
 
-                // We now KNOW related exists → we can start showing skeletons
                 setHasRelated(true);
-
-                // Step 2: fetch full relatedRefs
                 setIsRefsLoading(true);
+
                 const refs = await getRelatedRefs(sourceId, articleId);
                 if (!isMounted) return;
 
@@ -109,10 +212,10 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
         };
     }, [sourceId, articleId]);
 
-    // 2) When we have relatedRefs, fetch the current page (10 per page)
+    // 3) Load related articles for current page
     useEffect(() => {
         if (!sourceId || !articleId) return;
-        if (!hasRelated) return; // false or null → nothing to do
+        if (hasRelated !== true) return;
         if (relatedRefs.length === 0) return;
 
         let isMounted = true;
@@ -121,18 +224,29 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
             try {
                 setIsPageLoading(true);
 
-                const totalPagesLocal = Math.max(
-                    1,
-                    Math.ceil(relatedRefs.length / PAGE_SIZE)
-                );
-                // Keep page in bounds
-                const page = Math.min(currentPage, totalPagesLocal);
-                const start = (page - 1) * PAGE_SIZE;
-                const refsForPage = relatedRefs.slice(start, start + PAGE_SIZE);
+                // Calculate which related items to fetch based on current page
+                let start: number;
+                let count: number;
 
-                const sourceIds = Array.from(
-                    new Set(refsForPage.map((r) => r.sid))
-                );
+                if (currentPage === 1) {
+                    // First page: fetch related items to fill remaining slots after semantic
+                    start = 0;
+                    count = Math.max(0, PAGE_SIZE - semanticCount);
+                } else {
+                    // Subsequent pages: offset by first page's related count
+                    const firstPageRelatedCount = Math.max(0, PAGE_SIZE - semanticCount);
+                    start = firstPageRelatedCount + (currentPage - 2) * PAGE_SIZE;
+                    count = PAGE_SIZE;
+                }
+
+                const refsForPage = relatedRefs.slice(start, start + count);
+
+                if (refsForPage.length === 0) {
+                    setRelatedItems([]);
+                    return;
+                }
+
+                const sourceIds = Array.from(new Set(refsForPage.map((r) => r.sid)));
                 const sourceInfoMap = await getSourceInfoBatch(sourceIds);
 
                 const articles = await Promise.all(
@@ -148,11 +262,10 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
 
                 if (!isMounted) return;
 
-                const relatedItems: RelatedItem[] = articles
+                const items: RelatedItem[] = articles
                     .map((article, idx) => {
                         if (!article) return null;
                         const ref = refsForPage[idx];
-
                         return {
                             article,
                             sourceInfo: sourceInfoMap[ref.sid] ?? {id: ref.sid},
@@ -160,11 +273,11 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                     })
                     .filter((x): x is RelatedItem => !!x);
 
-                setItems(relatedItems);
+                setRelatedItems(items);
             } catch (error) {
                 console.error("Error loading related articles page:", error);
                 if (isMounted) {
-                    setItems([]);
+                    setRelatedItems([]);
                 }
             } finally {
                 if (isMounted) {
@@ -178,10 +291,13 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
         return () => {
             isMounted = false;
         };
-    }, [sourceId, articleId, hasRelated, relatedRefs, currentPage, dispatch]);
+    }, [sourceId, articleId, hasRelated, relatedRefs, currentPage, semanticCount, dispatch]);
 
-    // If we finished checking and there are definitely no related → hide sidebar
-    if (hasRelated === false) {
+    // Hide sidebar only if:
+    // - Related check is done (hasRelated === false)
+    // - AND semantic search is done (semanticSearched === true)
+    // - AND no semantic items found
+    if (hasRelated === false && semanticSearched && semanticCount === 0) {
         return null;
     }
 
@@ -192,17 +308,14 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
 
     const handleNext = () => {
         if (!canGoNext) return;
-        setCurrentPage((prev) =>
-            Math.min(prev + 1, totalPages || prev + 1)
-        );
+        setCurrentPage((prev) => Math.min(prev + 1, totalPages));
     };
+
+    const pageItems = getPageItems();
 
     return (
         <aside className="w-full lg:w-80 xl:w-96 shrink-0">
             <div className="sticky top-24 space-y-4">
-                {/* Semantic search results appear at top */}
-                <SemanticSearchResults articleTitle={articleTitle}/>
-
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold tracking-wide uppercase text-gray-500 dark:text-gray-400">
                         {title}
@@ -215,7 +328,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                     )}
                 </div>
 
-                {/* Pagination arrows at top */}
+                {/* Pagination arrows */}
                 {totalPages > 1 && (
                     <div className="flex items-center justify-between mb-2">
                         <button
@@ -251,9 +364,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                 )}
 
                 <div className="space-y-3">
-                    {/* Actual related items (once loaded) */}
-                    {!isPageLoading &&
-                        items.map(({article, sourceInfo}) => (
+                    {/* Combined items (semantic + related) */}
+                    {!isPageLoading && !isSemanticLoading &&
+                        pageItems.map(({article, sourceInfo}) => (
                             <NewsCard
                                 key={`${article.sourceId}-${article.id}`}
                                 article={article}
@@ -262,9 +375,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                             />
                         ))}
 
-                    {/* Skeletons – ONLY after hasRelatedArticles() said "true" */}
-                    {skeletonCount > 0 &&
-                        Array.from({length: skeletonCount}).map((_, idx) => (
+                    {/* Skeletons while loading */}
+                    {showSkeletons &&
+                        Array.from({length: PAGE_SIZE}).map((_, idx) => (
                             <div
                                 key={`skeleton-${idx}`}
                                 className="h-28 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 animate-pulse"
