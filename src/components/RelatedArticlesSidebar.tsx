@@ -364,19 +364,38 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                 )}
 
                 <div className="space-y-3">
-                    {/* Combined items (semantic + related) */}
-                    {!isPageLoading && !isSemanticLoading &&
-                        pageItems.map(({article, sourceInfo}) => (
+                    {/* Semantic search skeleton - show ONE at top while loading (first page only) */}
+                    {currentPage === 1 && isSemanticLoading && (
+                        <div
+                            key="semantic-skeleton"
+                            className="h-28 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 animate-pulse"
+                        />
+                    )}
+
+                    {/* Semantic items (first page only) */}
+                    {currentPage === 1 && !isSemanticLoading &&
+                        semanticItems.map(({article, sourceInfo}) => (
                             <NewsCard
-                                key={`${article.sourceId}-${article.id}`}
+                                key={`semantic-${article.sourceId}-${article.id}`}
                                 article={article}
                                 sourceInfo={sourceInfo}
                                 variant="compact"
                             />
                         ))}
 
-                    {/* Skeletons while loading */}
-                    {showSkeletons &&
+                    {/* Related items - show immediately when ready, independent of semantic loading */}
+                    {!isPageLoading &&
+                        relatedItems.map(({article, sourceInfo}) => (
+                            <NewsCard
+                                key={`related-${article.sourceId}-${article.id}`}
+                                article={article}
+                                sourceInfo={sourceInfo}
+                                variant="compact"
+                            />
+                        ))}
+
+                    {/* Skeletons for related articles while loading */}
+                    {isPageLoading &&
                         Array.from({length: PAGE_SIZE}).map((_, idx) => (
                             <div
                                 key={`skeleton-${idx}`}
