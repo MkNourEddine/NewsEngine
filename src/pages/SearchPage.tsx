@@ -11,10 +11,11 @@ import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation, useSearchParams} from "react-router-dom";
-import {fetchArticleById, fetchArticles, getSourceInfoBatch} from "@/lib/repos/articleRepo.ts";
+import {fetchArticleById, fetchArticles} from "@/lib/repos/articleRepo.ts";
+import {fetchSources} from "@/lib/repos/sourceRepo.ts";
 import {useDispatch} from "react-redux";
 import type {AppDispatch} from "@/store";
-import {performConfigurableSemanticSearch, type SemanticSearchResult} from "@/lib/repos/semanticSearchRepo";
+import {performConfigurableSemanticSearch} from "@/lib/repos/semanticSearchRepo";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -53,6 +54,10 @@ const SearchPage = () => {
     const [maxResults, setMaxResults] = useState(10);
     const [recencyIndex, setRecencyIndex] = useState(2); // Medium by default
 
+    // All sources state (loaded once on mount)
+    const [allSources, setAllSources] = useState<Record<string, any>>({});
+    const [isSourcesLoaded, setIsSourcesLoaded] = useState(false);
+
     // Stable refs for callbacks/effects
     const lastDateReceivedRef = useRef(lastDateReceived);
     const hasMoreRef = useRef(hasMore);
@@ -68,9 +73,24 @@ const SearchPage = () => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
 
+    // Load all sources once on mount
+    useEffect(() => {
+        const loadSources = async () => {
+            try {
+                const sources = await fetchSources();
+                setAllSources(sources);
+            } catch (error) {
+                console.error('Error loading sources:', error);
+            } finally {
+                setIsSourcesLoaded(true);
+            }
+        };
+        loadSources();
+    }, []);
+
     // Load more articles that MATCH the current query (repo-level filtering)
     const loadArticles = useCallback(async (firstLoad = false) => {
-        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+        if (!isSourcesLoaded || Object.keys(allSources).length === 0) {
             setIsLoadingArticles(false);
             return;
         }
@@ -84,7 +104,7 @@ const SearchPage = () => {
 
         setIsLoadingArticles(true);
         try {
-            const sourceIds = Object.keys(userData.sources);
+            const sourceIds = Object.keys(allSources);
             const res = await dispatch(
                 fetchArticles({
                     sourceIds,
@@ -104,7 +124,7 @@ const SearchPage = () => {
             console.error('Error loading articles:', e);
             setIsLoadingArticles(false);
         }
-    }, [dispatch, userData, searchParams]);
+    }, [dispatch, allSources, isSourcesLoaded, searchParams]);
 
     // Smart search function
     const performSmartSearch = useCallback(async () => {
@@ -122,10 +142,6 @@ const SearchPage = () => {
             });
 
             if (results.length > 0) {
-                // Fetch source info for all unique sources
-                const sourceIds = Array.from(new Set(results.map((r) => r.source)));
-                const sourceInfoMap = await getSourceInfoBatch(sourceIds);
-
                 // Fetch full article details for each result
                 const articles = await Promise.all(
                     results.map((r) =>
@@ -138,19 +154,10 @@ const SearchPage = () => {
                     )
                 );
 
-                // Map articles with source info, filtering out any nulls
-                const articlesWithSource = articles
-                    .map((article, idx) => {
-                        if (!article) return null;
-                        const result = results[idx];
-                        return {
-                            ...article,
-                            sourceInfo: sourceInfoMap[result.source] ?? {id: result.source},
-                        };
-                    })
-                    .filter((x): x is NonNullable<typeof x> => !!x);
+                // Filter out any nulls
+                const validArticles = articles.filter((x): x is NonNullable<typeof x> => !!x);
 
-                setSmartResults(articlesWithSource);
+                setSmartResults(validArticles);
             }
         } catch (error) {
             console.error('Smart search error:', error);
@@ -424,11 +431,9 @@ const SearchPage = () => {
                                     >
                                         <NewsCard
                                             article={article}
-                                            sourceInfo={searchMode === 'smart'
-                                                ? article.sourceInfo
-                                                : userData!.sources[article.source]}
+                                            sourceInfo={allSources[article.source]}
                                             variant="compact"
-                                            highlightKeyword={searchMode === 'classic' ? searchQuery : undefined}
+                                            highlightKeyword={searchQuery}
                                         />
                                     </div>
                                 ))}
