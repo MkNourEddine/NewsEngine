@@ -52,16 +52,29 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
     const semanticCount = semanticItems.length;
     const totalRelatedCount = relatedRefs.length;
 
+    // Filter semantic items: remove current article and items that exist in related articles
+    const getFilteredSemanticItems = (): RelatedItem[] => {
+        const relatedIds = new Set(relatedItems.map((item) => item.article.id));
+        return semanticItems.filter((item) => {
+            const id = item.article.id;
+            // Skip current article
+            if (id === articleId) return false;
+            // Skip if already exists in related articles
+            return !relatedIds.has(id);
+        });
+    };
+
     // On first page, we show semantic items + fill remaining slots with related
     // On subsequent pages, show only related items
     const getPageItems = (): RelatedItem[] => {
         if (currentPage === 1) {
-            // First page: semantic items first, then related items to fill remaining slots
-            const remainingSlots = PAGE_SIZE - semanticCount;
+            // First page: semantic items first (filtered), then related items to fill remaining slots
+            const filteredSemantic = getFilteredSemanticItems();
+            const remainingSlots = PAGE_SIZE - filteredSemantic.length;
             const relatedForFirstPage = relatedItems.slice(0, Math.max(0, remainingSlots));
-            return [...semanticItems, ...relatedForFirstPage];
+            return [...filteredSemantic, ...relatedForFirstPage];
         } else {
-            // Subsequent pages: only related items (adjusted for first page offset)
+            // Subsequent pages: only related items
             return relatedItems;
         }
     };
@@ -372,9 +385,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                         />
                     )}
 
-                    {/* Semantic items (first page only) */}
+                    {/* Semantic items (first page only, filtered) */}
                     {currentPage === 1 && !isSemanticLoading &&
-                        semanticItems.map(({article, sourceInfo}) => (
+                        getFilteredSemanticItems().map(({article, sourceInfo}) => (
                             <NewsCard
                                 key={`semantic-${article.sourceId}-${article.id}`}
                                 article={article}

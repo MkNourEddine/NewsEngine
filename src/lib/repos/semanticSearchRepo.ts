@@ -32,7 +32,7 @@ export async function performSemanticSearch(queries: string[]): Promise<Semantic
     try {
         const token = await user.getIdToken();
 
-        const response = await fetch(`${backendUrl}/semantic-search`, {
+        const response = await fetch(`${backendUrl}/related-articles`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
