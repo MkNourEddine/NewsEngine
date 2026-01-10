@@ -11,7 +11,7 @@ import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation, useSearchParams} from "react-router-dom";
-import {fetchArticles, getSourceInfoBatch} from "@/lib/repos/articleRepo.ts";
+import {fetchArticleById, fetchArticles, getSourceInfoBatch} from "@/lib/repos/articleRepo.ts";
 import {useDispatch} from "react-redux";
 import type {AppDispatch} from "@/store";
 import {performConfigurableSemanticSearch, type SemanticSearchResult} from "@/lib/repos/semanticSearchRepo";
@@ -126,15 +126,29 @@ const SearchPage = () => {
                 const sourceIds = Array.from(new Set(results.map((r) => r.source)));
                 const sourceInfoMap = await getSourceInfoBatch(sourceIds);
 
-                // Map results with source info
-                const articlesWithSource = results.map((result: SemanticSearchResult) => ({
-                    id: result.key,
-                    source: result.source,
-                    title: result.title,
-                    score: result.score,
-                    dateReceived: result.dateReceived,
-                    sourceInfo: sourceInfoMap[result.source] ?? {id: result.source},
-                }));
+                // Fetch full article details for each result
+                const articles = await Promise.all(
+                    results.map((r) =>
+                        dispatch(
+                            fetchArticleById({
+                                sourceId: r.source,
+                                articleId: r.key,
+                            })
+                        ).unwrap()
+                    )
+                );
+
+                // Map articles with source info, filtering out any nulls
+                const articlesWithSource = articles
+                    .map((article, idx) => {
+                        if (!article) return null;
+                        const result = results[idx];
+                        return {
+                            ...article,
+                            sourceInfo: sourceInfoMap[result.source] ?? {id: result.source},
+                        };
+                    })
+                    .filter((x): x is NonNullable<typeof x> => !!x);
 
                 setSmartResults(articlesWithSource);
             }
