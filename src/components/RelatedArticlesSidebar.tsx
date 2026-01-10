@@ -64,21 +64,6 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
         });
     };
 
-    // On first page, we show semantic items + fill remaining slots with related
-    // On subsequent pages, show only related items
-    const getPageItems = (): RelatedItem[] => {
-        if (currentPage === 1) {
-            // First page: semantic items first (filtered), then related items to fill remaining slots
-            const filteredSemantic = getFilteredSemanticItems();
-            const remainingSlots = PAGE_SIZE - filteredSemantic.length;
-            const relatedForFirstPage = relatedItems.slice(0, Math.max(0, remainingSlots));
-            return [...filteredSemantic, ...relatedForFirstPage];
-        } else {
-            // Subsequent pages: only related items
-            return relatedItems;
-        }
-    };
-
     // Calculate total pages accounting for semantic items on first page
     const calculateTotalPages = (): number => {
         if (totalRelatedCount === 0 && semanticCount === 0) return 0;
@@ -95,11 +80,6 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
 
     const canGoPrev = currentPage > 1 && !isRefsLoading && !isPageLoading && !isSemanticLoading;
     const canGoNext = currentPage < totalPages && !isRefsLoading && !isPageLoading && !isSemanticLoading;
-
-    // Show skeletons if we're loading and expect content
-    const isLoading = isSemanticLoading || isRefsLoading || isPageLoading;
-    const hasContent = semanticCount > 0 || relatedItems.length > 0;
-    const showSkeletons = isLoading && !hasContent;
 
     // 1) Fetch semantic search results
     useEffect(() => {
@@ -323,8 +303,6 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
         if (!canGoNext) return;
         setCurrentPage((prev) => Math.min(prev + 1, totalPages));
     };
-
-    const pageItems = getPageItems();
 
     return (
         <aside className="w-full lg:w-80 xl:w-96 shrink-0">
