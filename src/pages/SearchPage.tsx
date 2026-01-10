@@ -220,7 +220,7 @@ const SearchPage = () => {
         if (!q) return;
 
         setHasSearched(true);
-        trackEvent('search', {search_term: q, mode: searchMode});
+        trackEvent(`search_${searchMode}`, {search_term: q});
 
         if (searchMode === 'classic') {
             // Reflect in URL (triggers effect above to reset & fetch)
