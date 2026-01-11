@@ -52,16 +52,10 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
     const semanticCount = semanticItems.length;
     const totalRelatedCount = relatedRefs.length;
 
-    // Filter semantic items: remove current article and items that exist in related articles
-    const getFilteredSemanticItems = (): RelatedItem[] => {
-        const relatedIds = new Set(relatedItems.map((item) => item.article.id));
-        return semanticItems.filter((item) => {
-            const id = item.article.id;
-            // Skip current article
-            if (id === articleId) return false;
-            // Skip if already exists in related articles
-            return !relatedIds.has(id);
-        });
+    // Filter related items: remove items that exist in semantic items
+    const getFilteredRelatedItems = (): RelatedItem[] => {
+        const semanticIds = new Set(semanticItems.map((item) => item.article.id));
+        return relatedItems.filter((item) => !semanticIds.has(item.article.id));
     };
 
     // Calculate total pages accounting for semantic items on first page
@@ -363,20 +357,22 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                         />
                     )}
 
-                    {/* Semantic items (first page only, filtered) */}
+                    {/* Semantic items (first page only, unfiltered) */}
                     {currentPage === 1 && !isSemanticLoading &&
-                        getFilteredSemanticItems().map(({article, sourceInfo}) => (
-                            <NewsCard
-                                key={`semantic-${article.sourceId}-${article.id}`}
-                                article={article}
-                                sourceInfo={sourceInfo}
-                                variant="compact"
-                            />
-                        ))}
+                        semanticItems
+                            .filter((item) => item.article.id !== articleId)
+                            .map(({article, sourceInfo}) => (
+                                <NewsCard
+                                    key={`semantic-${article.sourceId}-${article.id}`}
+                                    article={article}
+                                    sourceInfo={sourceInfo}
+                                    variant="compact"
+                                />
+                            ))}
 
-                    {/* Related items - show immediately when ready, independent of semantic loading */}
+                    {/* Related items - filtered to remove duplicates from semantic items once fetched */}
                     {!isPageLoading &&
-                        relatedItems.map(({article, sourceInfo}) => (
+                        getFilteredRelatedItems().map(({article, sourceInfo}) => (
                             <NewsCard
                                 key={`related-${article.sourceId}-${article.id}`}
                                 article={article}
