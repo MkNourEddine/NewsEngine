@@ -52,28 +52,25 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
     const semanticCount = semanticItems.length;
     const totalRelatedCount = relatedRefs.length;
 
-    // Filter related items: remove items that exist in semantic items
-    const getFilteredRelatedItems = (): RelatedItem[] => {
-        const semanticIds = new Set(semanticItems.map((item) => item.article.id));
-        return relatedItems.filter((item) => !semanticIds.has(item.article.id));
-    };
 
-    // Calculate total pages accounting for semantic items on first page
+    // Calculate total pages - page 1 is semantic items (if exists), pages 2+ are related items
     const calculateTotalPages = (): number => {
         if (totalRelatedCount === 0 && semanticCount === 0) return 0;
 
-        // First page can hold (PAGE_SIZE - semanticCount) related items
-        const firstPageRelatedSlots = Math.max(0, PAGE_SIZE - semanticCount);
-        const remainingRelated = Math.max(0, totalRelatedCount - firstPageRelatedSlots);
-        const additionalPages = Math.ceil(remainingRelated / PAGE_SIZE);
-
-        return 1 + additionalPages;
+        // If semantic items exist: page 1 for semantic, additional pages for related items
+        // If no semantic items: pages are just for related items
+        const relatedPages = Math.ceil(totalRelatedCount / PAGE_SIZE);
+        if (semanticCount > 0) {
+            return 1 + relatedPages; // Page 1 = semantic, pages 2+ = related
+        }
+        return Math.max(1, relatedPages); // No semantic, just related pages
     };
 
     const totalPages = calculateTotalPages();
 
-    const canGoPrev = currentPage > 1 && !isRefsLoading && !isPageLoading && !isSemanticLoading;
-    const canGoNext = currentPage < totalPages && !isRefsLoading && !isPageLoading && !isSemanticLoading;
+    const isLoading = isRefsLoading || isPageLoading || isSemanticLoading;
+    const canGoPrev = currentPage > 1 && !isLoading;
+    const canGoNext = currentPage < totalPages && !isLoading;
 
     // 1) Fetch semantic search results
     useEffect(() => {
@@ -131,6 +128,14 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
 
                 setSemanticItems(items);
                 setSemanticSearched(true);
+
+                // Reset related items and filter relatedRefs to exclude semantic results
+                setRelatedItems([]);
+                setCurrentPage(1);
+                const semanticArticleIds = new Set(items.map((item) => item.article.id));
+                setRelatedRefs((prevRefs) =>
+                    prevRefs.filter((ref) => !semanticArticleIds.has(ref.relArticleId))
+                );
             } catch (error) {
                 console.error("Error loading semantic search results:", error);
                 if (isMounted) {
@@ -211,22 +216,16 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
             try {
                 setIsPageLoading(true);
 
-                // Calculate which related items to fetch based on current page
-                let start: number;
-                let count: number;
-
-                if (currentPage === 1) {
-                    // First page: fetch related items to fill remaining slots after semantic
-                    start = 0;
-                    count = Math.max(0, PAGE_SIZE - semanticCount);
-                } else {
-                    // Subsequent pages: offset by first page's related count
-                    const firstPageRelatedCount = Math.max(0, PAGE_SIZE - semanticCount);
-                    start = firstPageRelatedCount + (currentPage - 2) * PAGE_SIZE;
-                    count = PAGE_SIZE;
+                // Page 1 shows semantic items only (if they exist)
+                if (currentPage === 1 && semanticCount > 0) {
+                    setRelatedItems([]);
+                    return;
                 }
 
-                const refsForPage = relatedRefs.slice(start, start + count);
+                // Calculate which related refs to fetch
+                const pageOffset = semanticCount > 0 ? currentPage - 2 : currentPage - 1;
+                const start = pageOffset * PAGE_SIZE;
+                const refsForPage = relatedRefs.slice(start, start + PAGE_SIZE);
 
                 if (refsForPage.length === 0) {
                     setRelatedItems([]);
@@ -370,9 +369,9 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                                 />
                             ))}
 
-                    {/* Related items - filtered to remove duplicates from semantic items once fetched */}
+                    {/* Related items (pages 2+ if semantic exists, or all pages otherwise) */}
                     {!isPageLoading &&
-                        getFilteredRelatedItems().map(({article, sourceInfo}) => (
+                        relatedItems.map(({article, sourceInfo}) => (
                             <NewsCard
                                 key={`related-${article.sourceId}-${article.id}`}
                                 article={article}
