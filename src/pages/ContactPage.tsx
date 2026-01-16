@@ -18,8 +18,16 @@ const ContactPage = () => {
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
+                <meta name="description"
+                      content="Get in touch with News Engine team. We'd love to hear your feedback, suggestions, or answer any questions about our news aggregator platform."/>
+                <meta name="keywords"
+                      content="contact news engine, news aggregator support, news engine feedback, news app help"/>
                 <meta property="og:title" content="Contact Us | News Engine"/>
+                <meta property="og:description"
+                      content="Get in touch with News Engine team. We'd love to hear your feedback, suggestions, or answer any questions about our news aggregator platform."/>
                 <meta name="twitter:title" content="Contact Us | News Engine"/>
+                <meta name="twitter:description"
+                      content="Get in touch with News Engine team. We'd love to hear your feedback, suggestions, or answer any questions about our news aggregator platform."/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

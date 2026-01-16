@@ -289,6 +289,8 @@ const SearchPage = () => {
                 <meta name="twitter:title" content="Search News | News Engine"/>
 
                 <meta name="description" content="Find breaking news and explore trending topics across the globe."/>
+                <meta name="keywords"
+                      content="news search, AI news search, semantic news search, intelligent news finder, breaking news search, find news articles, search news topics, trending news search"/>
                 <meta property="og:description"
                       content="Find breaking news and explore trending topics across the globe."/>
                 <meta name="twitter:description"

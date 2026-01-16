@@ -18,8 +18,16 @@ const AboutPage = () => {
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
+                <meta name="description"
+                      content="Learn about News Engine - a modern multilingual news aggregator platform with real-time updates, customizable sources, and AI-powered search."/>
+                <meta name="keywords"
+                      content="about news engine, news aggregator platform, multilingual news app, real-time news delivery, customizable news sources, personalized news feed"/>
                 <meta property="og:title" content="About Us | News Engine"/>
+                <meta property="og:description"
+                      content="Learn about News Engine - a modern multilingual news aggregator platform with real-time updates, customizable sources, and AI-powered search."/>
                 <meta name="twitter:title" content="About Us | News Engine"/>
+                <meta name="twitter:description"
+                      content="Learn about News Engine - a modern multilingual news aggregator platform with real-time updates, customizable sources, and AI-powered search."/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">

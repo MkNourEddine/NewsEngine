@@ -10,8 +10,14 @@ import {useDispatch} from 'react-redux';
 import type {AppDispatch} from '@/store';
 import {fetchArticles, fetchArticlesOldestFirst} from "@/lib/repos/articleRepo.ts";
 import Article from "@/types/Article.ts";
+import {Helmet} from "react-helmet-async";
+import {useLocation} from "react-router-dom";
+
+const appUrl = import.meta.env.VITE_APP_URL;
 
 const Index = () => {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
     const {userData, isLoading, preferences} = useAuth();
 
     const dispatch = useDispatch<AppDispatch>();
@@ -124,7 +130,7 @@ const Index = () => {
                     {preferences.cardStyle === "masonry" && (
                         <span
                             className="absolute top-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded-full z-10">
-                          {index + 1}
+                            {index + 1}
                         </span>
                     )}
                     <NewsCard
@@ -155,6 +161,23 @@ const Index = () => {
 
     return (
         <Layout>
+            <Helmet>
+                <title>Latest News | News Engine - Global News Aggregator</title>
+
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+                <meta name="description"
+                      content="Stay informed with real-time news from trusted sources worldwide. News Engine delivers personalized, multilingual news aggregation with AI-powered search."/>
+                <meta name="keywords"
+                      content="latest news, breaking news, world news today, real-time news updates, news aggregator, global news, personalized news feed, live news, trending news, international news"/>
+                <meta property="og:title" content="Latest News | News Engine - Global News Aggregator"/>
+                <meta property="og:description"
+                      content="Stay informed with real-time news from trusted sources worldwide. News Engine delivers personalized, multilingual news aggregation with AI-powered search."/>
+                <meta name="twitter:title" content="Latest News | News Engine - Global News Aggregator"/>
+                <meta name="twitter:description"
+                      content="Stay informed with real-time news from trusted sources worldwide. News Engine delivers personalized, multilingual news aggregation with AI-powered search."/>
+            </Helmet>
+
             <div className="space-y-6">
                 <div className="flex justify-between items-center">
                     <h1 className="text-2xl font-bold">Latest News</h1>
