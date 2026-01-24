@@ -67,6 +67,7 @@ const SearchPage = () => {
     const hasMoreRef = useRef(hasMore);
     const fetchedKeyRef = useRef<string | null>(null);
     const restorationAttemptedRef = useRef(false);
+    const isLoadingRef = useRef(false);
     const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     const observer = useRef<IntersectionObserver | null>(null);
@@ -123,6 +124,9 @@ const SearchPage = () => {
 
     // Load more articles that MATCH the current query (repo-level filtering)
     const loadArticles = useCallback(async (firstLoad = false) => {
+        // Prevent duplicate concurrent calls
+        if (isLoadingRef.current) return;
+
         if (!isSourcesLoaded || Object.keys(allSources).length === 0) {
             setIsLoadingArticles(false);
             return;
@@ -135,6 +139,7 @@ const SearchPage = () => {
             return;
         }
 
+        isLoadingRef.current = true;
         setIsLoadingArticles(true);
         try {
             const sourceIds = Object.keys(allSources);
@@ -152,9 +157,10 @@ const SearchPage = () => {
             }
 
             setHasMore(!res.reachedEnd);
-            setIsLoadingArticles(false);
         } catch (e) {
             console.error('Error loading articles:', e);
+        } finally {
+            isLoadingRef.current = false;
             setIsLoadingArticles(false);
         }
     }, [dispatch, allSources, isSourcesLoaded, searchParams, searchQuery]);
@@ -168,7 +174,7 @@ const SearchPage = () => {
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = true;
         loadArticles(true);
-    }, [dispatch, pageKey]); // intentionally NOT depending on loadArticles
+    }, [dispatch, pageKey, loadArticles]);
 
     // Smart search function
     const performSmartSearch = useCallback(async () => {
@@ -242,12 +248,14 @@ const SearchPage = () => {
         fetchedKeyRef.current = key;
 
         // Try to restore from cache
+        // Capture allArticlesMap at this moment to avoid dependency on it
+        const currentArticlesMap = allArticlesMap;
         if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
             const restoredArticles: Article[] = [];
             for (const id of cachedListState.articleIds) {
-                const article = allArticlesMap[id] as Article | undefined;
+                const article = currentArticlesMap[id] as Article | undefined;
                 if (article) {
                     restoredArticles.push(article);
                 }
@@ -273,7 +281,7 @@ const SearchPage = () => {
         setHasMore(true);
 
         loadArticles(true);
-    }, [isLoading, searchParams, searchQuery, searchMode, cachedListState, allArticlesMap]); // intentionally NOT depending on loadArticles
+    }, [isLoading, searchParams, searchQuery, searchMode, cachedListState, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
 
     // Restore scroll position after articles are rendered
     useLayoutEffect(() => {

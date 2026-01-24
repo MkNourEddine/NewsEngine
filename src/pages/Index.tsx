@@ -37,6 +37,7 @@ const Index = () => {
     const lastDateReceivedRef = useRef(lastDateReceived);
     const hasMoreRef = useRef(hasMore);
     const restorationAttemptedRef = useRef(false);
+    const isLoadingRef = useRef(false);
     const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     // Redux selectors
@@ -79,6 +80,8 @@ const Index = () => {
     }, [articles, saveListState]);
 
     const loadArticles = useCallback(async (firstLoad = false) => {
+        // Prevent duplicate concurrent calls
+        if (isLoadingRef.current) return;
 
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
@@ -87,6 +90,7 @@ const Index = () => {
 
         if (!hasMoreRef.current) return;
 
+        isLoadingRef.current = true;
         setIsLoadingArticles(true);
         setError(null);
 
@@ -105,10 +109,11 @@ const Index = () => {
 
             // rely on reachedEnd from the thunk
             setHasMore(!result.reachedEnd);
-            setIsLoadingArticles(false);
         } catch (e) {
             console.error('Error loading articles:', e);
             setError('Failed to load articles. Please try again later.');
+        } finally {
+            isLoadingRef.current = false;
             setIsLoadingArticles(false);
         }
     }, [dispatch, userData]);
@@ -163,13 +168,15 @@ const Index = () => {
         fetchedKeyRef.current = sourcesKey;
 
         // Try to restore from cache (only once per mount)
+        // Capture allArticlesMap at this moment to avoid dependency on it
+        const currentArticlesMap = allArticlesMap;
         if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
             // Restore articles from Redux entity cache
             const restoredArticles: Article[] = [];
             for (const id of cachedListState.articleIds) {
-                const article = allArticlesMap[id] as Article | undefined;
+                const article = currentArticlesMap[id] as Article | undefined;
                 if (article) {
                     restoredArticles.push(article);
                 }
@@ -194,7 +201,7 @@ const Index = () => {
         setLastDateReceived(null);
 
         loadArticles(true);
-    }, [isLoading, sourcesKey, cachedListState, allArticlesMap, dispatch]); // intentionally NOT depending on loadArticles
+    }, [isLoading, sourcesKey, cachedListState, dispatch, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
 
     // Restore scroll position after articles are rendered
     useLayoutEffect(() => {

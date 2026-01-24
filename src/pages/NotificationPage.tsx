@@ -36,6 +36,7 @@ const NotificationPage = () => {
     const [hasMore, setHasMore] = useState(true);
     const hasMoreRef = useRef(hasMore);
     const restorationAttemptedRef = useRef(false);
+    const isLoadingRef = useRef(false);
     const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     const observer = useRef<IntersectionObserver | null>(null);
@@ -97,6 +98,8 @@ const NotificationPage = () => {
     }, [userData?.keywords, activeKeyword]);
 
     const loadArticles = useCallback(async (firstLoad = false) => {
+        // Prevent duplicate concurrent calls
+        if (isLoadingRef.current) return;
 
         if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
@@ -104,6 +107,7 @@ const NotificationPage = () => {
         }
         if (!hasMoreRef.current) return;
 
+        isLoadingRef.current = true;
         setIsLoadingArticles(true);
         setError(null);
 
@@ -126,9 +130,10 @@ const NotificationPage = () => {
             }
 
             setHasMore(!res.reachedEnd);
-            setIsLoadingArticles(false);
         } catch (e) {
             setError('Failed to load articles. Please try again later.');
+        } finally {
+            isLoadingRef.current = false;
             setIsLoadingArticles(false);
         }
     }, [dispatch, userData, getKeywordArg]);
@@ -142,7 +147,7 @@ const NotificationPage = () => {
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = true; // Skip restoration after refresh
         loadArticles(true);
-    }, [dispatch, pageKey]); // intentionally NOT depending on loadArticles
+    }, [dispatch, pageKey, loadArticles]);
 
     const lastArticleRef = useCallback(
         (node: HTMLDivElement) => {
@@ -180,12 +185,14 @@ const NotificationPage = () => {
         restorationAttemptedRef.current = false;
 
         // Try to restore from cache
+        // Capture allArticlesMap at this moment to avoid dependency on it
+        const currentArticlesMap = allArticlesMap;
         if (cachedListState && cachedListState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
             const restoredArticles: Article[] = [];
             for (const id of cachedListState.articleIds) {
-                const article = allArticlesMap[id] as Article | undefined;
+                const article = currentArticlesMap[id] as Article | undefined;
                 if (article) {
                     restoredArticles.push(article);
                 }
@@ -211,7 +218,7 @@ const NotificationPage = () => {
         setHasMore(true);
 
         loadArticles(true);
-    }, [isLoading, keywordsKey, cachedListState, allArticlesMap]); // intentionally NOT depending on loadArticles
+    }, [isLoading, keywordsKey, cachedListState, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
 
     // Restore scroll position after articles are rendered
     useLayoutEffect(() => {
