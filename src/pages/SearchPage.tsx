@@ -20,7 +20,13 @@ import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
 import Article from "@/types/Article.ts";
-import {getPrefs, setPrefs, type SearchMode} from "@/lib/storage/preferences.ts";
+import {
+    getPrefs,
+    setPrefs,
+    getSearchQuery,
+    setSearchQuery as saveSearchQuery,
+    type SearchMode
+} from "@/lib/storage/preferences.ts";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -43,22 +49,14 @@ const SearchPage = () => {
     // Search mode (load from preferences)
     const [searchMode, setSearchMode] = useState<SearchMode>(() => getPrefs().searchMode);
 
-    // Common state - restore query from preferences based on mode
+    // Common state - restore query from sessionStorage based on mode
     const [searchQuery, setSearchQuery] = useState(() => {
-        const prefs = getPrefs();
-        if (prefs.searchMode === 'smart') {
-            return prefs.lastSmartSearchQuery || '';
-        } else {
-            return prefs.lastClassicSearchQuery || '';
-        }
+        const mode = getPrefs().searchMode;
+        return getSearchQuery(mode);
     });
     const [hasSearched, setHasSearched] = useState(() => {
-        const prefs = getPrefs();
-        if (prefs.searchMode === 'smart') {
-            return !!prefs.lastSmartSearchQuery;
-        } else {
-            return !!prefs.lastClassicSearchQuery;
-        }
+        const mode = getPrefs().searchMode;
+        return !!getSearchQuery(mode);
     });
 
     // Classic search state
@@ -393,15 +391,14 @@ const SearchPage = () => {
         // Reset restoration flag for new search
         restorationAttemptedRef.current = false;
 
+        // Save query to sessionStorage
+        saveSearchQuery(searchMode, q);
+
         if (searchMode === 'classic') {
-            // Save query to preferences and reflect in URL
-            const prefs = getPrefs();
-            setPrefs({...prefs, lastClassicSearchQuery: q});
+            // Reflect in URL (triggers effect above to reset & fetch)
             setSearchParams({q}, {replace: true});
         } else {
-            // Smart search - save query to preferences and run
-            const prefs = getPrefs();
-            setPrefs({...prefs, lastSmartSearchQuery: q});
+            // Smart search - run directly
             performSmartSearch();
         }
     };
@@ -420,12 +417,7 @@ const SearchPage = () => {
         restorationAttemptedRef.current = false;
 
         // Clear saved search query for current mode
-        const prefs = getPrefs();
-        if (searchMode === 'smart') {
-            setPrefs({...prefs, lastSmartSearchQuery: ''});
-        } else {
-            setPrefs({...prefs, lastClassicSearchQuery: ''});
-        }
+        saveSearchQuery(searchMode, '');
 
         // Remove ?q from URL
         setSearchParams((prev) => {
@@ -449,7 +441,7 @@ const SearchPage = () => {
 
         // Restore query for the new mode and clear current results
         if (newMode === 'classic') {
-            const classicQuery = prefs.lastClassicSearchQuery || '';
+            const classicQuery = getSearchQuery('classic');
             setSearchQuery(classicQuery);
             setSmartResults([]);
             setArticles([]);
@@ -459,7 +451,7 @@ const SearchPage = () => {
                 setSearchParams({q: classicQuery}, {replace: true});
             }
         } else {
-            const smartQuery = prefs.lastSmartSearchQuery || '';
+            const smartQuery = getSearchQuery('smart');
             setSearchQuery(smartQuery);
             setArticles([]);
             setSmartResults([]);

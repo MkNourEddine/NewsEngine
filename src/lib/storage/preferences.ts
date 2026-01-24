@@ -9,8 +9,6 @@ export interface UserPreferences {
     fontSize: number;
     cardStyle: CardStyle;
     searchMode: SearchMode;
-    lastSmartSearchQuery?: string;
-    lastClassicSearchQuery?: string;
 }
 
 export const DEFAULT_PREFERENCES = (): UserPreferences => ({
@@ -18,8 +16,6 @@ export const DEFAULT_PREFERENCES = (): UserPreferences => ({
     fontSize: 16,
     cardStyle: isMobile ? "list" : "grid",
     searchMode: "classic",
-    lastSmartSearchQuery: "",
-    lastClassicSearchQuery: "",
 });
 
 export function getPrefs(): UserPreferences {
@@ -33,4 +29,26 @@ export function getPrefs(): UserPreferences {
 
 export function setPrefs(p: UserPreferences) {
     localStorage.setItem("userPreferences", JSON.stringify(p));
+}
+
+// Session storage for search queries (persists only during browser session)
+const CLASSIC_QUERY_KEY = "searchQuery_classic";
+const SMART_QUERY_KEY = "searchQuery_smart";
+
+export function getSearchQuery(mode: SearchMode): string {
+    try {
+        const key = mode === "classic" ? CLASSIC_QUERY_KEY : SMART_QUERY_KEY;
+        return sessionStorage.getItem(key) || "";
+    } catch {
+        return "";
+    }
+}
+
+export function setSearchQuery(mode: SearchMode, query: string) {
+    const key = mode === "classic" ? CLASSIC_QUERY_KEY : SMART_QUERY_KEY;
+    if (query) {
+        sessionStorage.setItem(key, query);
+    } else {
+        sessionStorage.removeItem(key);
+    }
 }
