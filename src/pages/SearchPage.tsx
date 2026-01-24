@@ -43,14 +43,22 @@ const SearchPage = () => {
     // Search mode (load from preferences)
     const [searchMode, setSearchMode] = useState<SearchMode>(() => getPrefs().searchMode);
 
-    // Common state - for smart mode, restore query from preferences
+    // Common state - restore query from preferences based on mode
     const [searchQuery, setSearchQuery] = useState(() => {
         const prefs = getPrefs();
-        return prefs.searchMode === 'smart' ? (prefs.lastSmartSearchQuery || '') : '';
+        if (prefs.searchMode === 'smart') {
+            return prefs.lastSmartSearchQuery || '';
+        } else {
+            return prefs.lastClassicSearchQuery || '';
+        }
     });
     const [hasSearched, setHasSearched] = useState(() => {
         const prefs = getPrefs();
-        return prefs.searchMode === 'smart' && !!prefs.lastSmartSearchQuery;
+        if (prefs.searchMode === 'smart') {
+            return !!prefs.lastSmartSearchQuery;
+        } else {
+            return !!prefs.lastClassicSearchQuery;
+        }
     });
 
     // Classic search state
@@ -386,7 +394,9 @@ const SearchPage = () => {
         restorationAttemptedRef.current = false;
 
         if (searchMode === 'classic') {
-            // Reflect in URL (triggers effect above to reset & fetch)
+            // Save query to preferences and reflect in URL
+            const prefs = getPrefs();
+            setPrefs({...prefs, lastClassicSearchQuery: q});
             setSearchParams({q}, {replace: true});
         } else {
             // Smart search - save query to preferences and run
@@ -409,10 +419,12 @@ const SearchPage = () => {
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = false;
 
-        // Clear saved smart search query
+        // Clear saved search query for current mode
+        const prefs = getPrefs();
         if (searchMode === 'smart') {
-            const prefs = getPrefs();
             setPrefs({...prefs, lastSmartSearchQuery: ''});
+        } else {
+            setPrefs({...prefs, lastClassicSearchQuery: ''});
         }
 
         // Remove ?q from URL
@@ -435,15 +447,23 @@ const SearchPage = () => {
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = false;
 
-        // Clear current results (cache restoration will happen via effects)
+        // Restore query for the new mode and clear current results
         if (newMode === 'classic') {
+            const classicQuery = prefs.lastClassicSearchQuery || '';
+            setSearchQuery(classicQuery);
             setSmartResults([]);
             setArticles([]);
-            setHasSearched(false);
+            setHasSearched(!!classicQuery);
+            // If there's a saved query, set the URL param to trigger restoration
+            if (classicQuery) {
+                setSearchParams({q: classicQuery}, {replace: true});
+            }
         } else {
+            const smartQuery = prefs.lastSmartSearchQuery || '';
+            setSearchQuery(smartQuery);
             setArticles([]);
             setSmartResults([]);
-            setHasSearched(false);
+            setHasSearched(!!smartQuery);
         }
     };
 

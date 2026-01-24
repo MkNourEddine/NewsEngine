@@ -10,6 +10,7 @@ export interface UserPreferences {
     cardStyle: CardStyle;
     searchMode: SearchMode;
     lastSmartSearchQuery?: string;
+    lastClassicSearchQuery?: string;
 }
 
 export const DEFAULT_PREFERENCES = (): UserPreferences => ({
@@ -18,6 +19,7 @@ export const DEFAULT_PREFERENCES = (): UserPreferences => ({
     cardStyle: isMobile ? "list" : "grid",
     searchMode: "classic",
     lastSmartSearchQuery: "",
+    lastClassicSearchQuery: "",
 });
 
 export function getPrefs(): UserPreferences {
