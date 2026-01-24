@@ -20,6 +20,7 @@ import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
 import Article from "@/types/Article.ts";
+import {getPrefs, setPrefs, type SearchMode} from "@/lib/storage/preferences.ts";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -39,12 +40,18 @@ const SearchPage = () => {
     const {userData, isLoading} = useAuth();
     const dispatch = useDispatch<AppDispatch>();
 
-    // Search mode
-    const [searchMode, setSearchMode] = useState<'classic' | 'smart'>('classic');
+    // Search mode (load from preferences)
+    const [searchMode, setSearchMode] = useState<SearchMode>(() => getPrefs().searchMode);
 
-    // Common state
-    const [searchQuery, setSearchQuery] = useState('');
-    const [hasSearched, setHasSearched] = useState(false);
+    // Common state - for smart mode, restore query from preferences
+    const [searchQuery, setSearchQuery] = useState(() => {
+        const prefs = getPrefs();
+        return prefs.searchMode === 'smart' ? (prefs.lastSmartSearchQuery || '') : '';
+    });
+    const [hasSearched, setHasSearched] = useState(() => {
+        const prefs = getPrefs();
+        return prefs.searchMode === 'smart' && !!prefs.lastSmartSearchQuery;
+    });
 
     // Classic search state
     const [articles, setArticles] = useState<Article[]>([]);
@@ -72,18 +79,22 @@ const SearchPage = () => {
 
     const observer = useRef<IntersectionObserver | null>(null);
 
-    // Page key for Redux cache (includes search query)
+    // Page key for Redux cache (includes search mode and query)
     const currentQuery = searchParams.get("q") || searchQuery;
-    const pageKey = `search_${currentQuery.trim().toLowerCase()}`;
+    const classicPageKey = `search_classic_${currentQuery.trim().toLowerCase()}`;
+    const smartPageKey = `search_smart_${currentQuery.trim().toLowerCase()}`;
+    const pageKey = searchMode === 'classic' ? classicPageKey : smartPageKey;
 
     // Redux selectors
-    const cachedListState = useSelector((state: RootState) => selectListState(state, pageKey));
+    const cachedClassicState = useSelector((state: RootState) => selectListState(state, classicPageKey));
+    const cachedSmartState = useSelector((state: RootState) => selectListState(state, smartPageKey));
     const allArticlesMap = useSelector((state: RootState) => state.articles.entities);
 
-    // Scroll position hook
+    // Scroll position hook (enabled for both classic and smart when there are results)
+    const currentResults = searchMode === 'classic' ? articles : smartResults;
     const {saveListState} = useScrollPosition({
         pageKey,
-        enabled: searchMode === 'classic' && articles.length > 0,
+        enabled: currentResults.length > 0,
     });
 
     useEffect(() => {
@@ -94,7 +105,7 @@ const SearchPage = () => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
 
-    // Save list state before unmounting (classic mode only)
+    // Save list state before unmounting (both modes)
     useEffect(() => {
         return () => {
             if (searchMode === 'classic' && articles.length > 0) {
@@ -103,9 +114,21 @@ const SearchPage = () => {
                     lastDateReceived: lastDateReceivedRef.current,
                     hasMore: hasMoreRef.current,
                 });
+            } else if (searchMode === 'smart' && smartResults.length > 0) {
+                saveListState({
+                    articleIds: smartResults.map(a => a.id),
+                    lastDateReceived: null,
+                    hasMore: false,
+                    isSmartSearch: true,
+                    smartSearchQuery: searchQuery,
+                    smartSearchSettings: {
+                        maxResults,
+                        recencyIndex,
+                    },
+                });
             }
         };
-    }, [articles, searchMode, saveListState]);
+    }, [articles, smartResults, searchMode, saveListState, searchQuery, maxResults, recencyIndex]);
 
     // Load all sources once on mount
     useEffect(() => {
@@ -250,11 +273,11 @@ const SearchPage = () => {
         // Try to restore from cache
         // Capture allArticlesMap at this moment to avoid dependency on it
         const currentArticlesMap = allArticlesMap;
-        if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
+        if (!restorationAttemptedRef.current && cachedClassicState && cachedClassicState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
             const restoredArticles: Article[] = [];
-            for (const id of cachedListState.articleIds) {
+            for (const id of cachedClassicState.articleIds) {
                 const article = currentArticlesMap[id] as Article | undefined;
                 if (article) {
                     restoredArticles.push(article);
@@ -263,12 +286,12 @@ const SearchPage = () => {
 
             if (restoredArticles.length > 0) {
                 setArticles(restoredArticles);
-                setLastDateReceived(cachedListState.lastDateReceived);
-                setHasMore(cachedListState.hasMore);
+                setLastDateReceived(cachedClassicState.lastDateReceived);
+                setHasMore(cachedClassicState.hasMore);
                 setIsLoadingArticles(false);
 
                 // Queue scroll position restoration
-                setPendingScrollPosition(cachedListState.scrollPosition);
+                setPendingScrollPosition(cachedClassicState.scrollPosition);
                 return;
             }
         }
@@ -281,11 +304,12 @@ const SearchPage = () => {
         setHasMore(true);
 
         loadArticles(true);
-    }, [isLoading, searchParams, searchQuery, searchMode, cachedListState, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
+    }, [isLoading, searchParams, searchQuery, searchMode, cachedClassicState, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
 
-    // Restore scroll position after articles are rendered
+    // Restore scroll position after articles are rendered (both modes)
     useLayoutEffect(() => {
-        if (pendingScrollPosition !== null && articles.length > 0) {
+        const resultsLength = searchMode === 'classic' ? articles.length : smartResults.length;
+        if (pendingScrollPosition !== null && resultsLength > 0) {
             // Double RAF ensures DOM is fully painted before scrolling
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
@@ -294,7 +318,44 @@ const SearchPage = () => {
                 });
             });
         }
-    }, [pendingScrollPosition, articles.length]);
+    }, [pendingScrollPosition, articles.length, smartResults.length, searchMode]);
+
+    // Smart search restoration effect
+    useEffect(() => {
+        if (isLoading) return;
+        if (searchMode !== 'smart') return;
+        if (!searchQuery.trim()) return;
+        if (smartResults.length > 0) return; // Already have results
+        if (restorationAttemptedRef.current) return;
+
+        // Try to restore from cache
+        const currentArticlesMap = allArticlesMap;
+        if (cachedSmartState && cachedSmartState.articleIds.length > 0) {
+            restorationAttemptedRef.current = true;
+
+            const restoredArticles: Article[] = [];
+            for (const id of cachedSmartState.articleIds) {
+                const article = currentArticlesMap[id] as Article | undefined;
+                if (article) {
+                    restoredArticles.push(article);
+                }
+            }
+
+            if (restoredArticles.length > 0) {
+                setSmartResults(restoredArticles);
+                setHasSearched(true);
+
+                // Restore settings if available
+                if (cachedSmartState.smartSearchSettings) {
+                    setMaxResults(cachedSmartState.smartSearchSettings.maxResults);
+                    setRecencyIndex(cachedSmartState.smartSearchSettings.recencyIndex);
+                }
+
+                // Queue scroll position restoration
+                setPendingScrollPosition(cachedSmartState.scrollPosition);
+            }
+        }
+    }, [isLoading, searchMode, searchQuery, smartResults.length, cachedSmartState, allArticlesMap]);
 
     const lastArticleRef = useCallback(
         (node: HTMLDivElement) => {
@@ -328,7 +389,9 @@ const SearchPage = () => {
             // Reflect in URL (triggers effect above to reset & fetch)
             setSearchParams({q}, {replace: true});
         } else {
-            // Smart search - run directly
+            // Smart search - save query to preferences and run
+            const prefs = getPrefs();
+            setPrefs({...prefs, lastSmartSearchQuery: q});
             performSmartSearch();
         }
     };
@@ -346,6 +409,12 @@ const SearchPage = () => {
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = false;
 
+        // Clear saved smart search query
+        if (searchMode === 'smart') {
+            const prefs = getPrefs();
+            setPrefs({...prefs, lastSmartSearchQuery: ''});
+        }
+
         // Remove ?q from URL
         setSearchParams((prev) => {
             const sp = new URLSearchParams(prev);
@@ -355,13 +424,27 @@ const SearchPage = () => {
     };
 
     const handleModeChange = (mode: string) => {
-        setSearchMode(mode as 'classic' | 'smart');
-        // Reset results when switching modes
-        setArticles([]);
-        setSmartResults([]);
-        setHasSearched(false);
+        const newMode = mode as SearchMode;
+        setSearchMode(newMode);
+
+        // Persist the preference
+        const prefs = getPrefs();
+        setPrefs({...prefs, searchMode: newMode});
+
+        // Reset state for the new mode
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = false;
+
+        // Clear current results (cache restoration will happen via effects)
+        if (newMode === 'classic') {
+            setSmartResults([]);
+            setArticles([]);
+            setHasSearched(false);
+        } else {
+            setArticles([]);
+            setSmartResults([]);
+            setHasSearched(false);
+        }
     };
 
     useEffect(() => () => observer.current?.disconnect(), []);
@@ -371,7 +454,6 @@ const SearchPage = () => {
     }
 
     const isCurrentlyLoading = searchMode === 'classic' ? isLoadingArticles : isSmartLoading;
-    const currentResults = searchMode === 'classic' ? articles : smartResults;
 
     return (
         <Layout>
@@ -533,13 +615,27 @@ const SearchPage = () => {
                                             sourceInfo={allSources[article.source]}
                                             variant="compact"
                                             highlightKeyword={searchQuery}
-                                            onNavigate={searchMode === 'classic' ? () => {
-                                                saveListState({
-                                                    articleIds: articles.map(a => a.id),
-                                                    lastDateReceived: lastDateReceivedRef.current,
-                                                    hasMore: hasMoreRef.current,
-                                                });
-                                            } : undefined}
+                                            onNavigate={() => {
+                                                if (searchMode === 'classic') {
+                                                    saveListState({
+                                                        articleIds: articles.map(a => a.id),
+                                                        lastDateReceived: lastDateReceivedRef.current,
+                                                        hasMore: hasMoreRef.current,
+                                                    });
+                                                } else {
+                                                    saveListState({
+                                                        articleIds: smartResults.map(a => a.id),
+                                                        lastDateReceived: null,
+                                                        hasMore: false,
+                                                        isSmartSearch: true,
+                                                        smartSearchQuery: searchQuery,
+                                                        smartSearchSettings: {
+                                                            maxResults,
+                                                            recencyIndex,
+                                                        },
+                                                    });
+                                                }
+                                            }}
                                         />
                                     </div>
                                 ))}

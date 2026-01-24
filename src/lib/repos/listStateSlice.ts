@@ -7,6 +7,12 @@ export interface ListState {
     hasMore: boolean;
     scrollPosition: number;
     lastUpdated: number;
+    isSmartSearch?: boolean;
+    smartSearchQuery?: string;
+    smartSearchSettings?: {
+        maxResults: number;
+        recencyIndex: number;
+    };
 }
 
 // Initial state for a new/empty list

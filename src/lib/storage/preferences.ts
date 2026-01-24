@@ -2,16 +2,22 @@ import {isMobile} from "react-device-detect";
 
 export type CardStyle = "grid" | "list" | "masonry";
 
+export type SearchMode = "classic" | "smart";
+
 export interface UserPreferences {
     darkMode: boolean;
     fontSize: number;
     cardStyle: CardStyle;
+    searchMode: SearchMode;
+    lastSmartSearchQuery?: string;
 }
 
 export const DEFAULT_PREFERENCES = (): UserPreferences => ({
     darkMode: window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false,
     fontSize: 16,
     cardStyle: isMobile ? "list" : "grid",
+    searchMode: "classic",
+    lastSmartSearchQuery: "",
 });
 
 export function getPrefs(): UserPreferences {

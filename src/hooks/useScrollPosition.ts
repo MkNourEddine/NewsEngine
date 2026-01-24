@@ -57,6 +57,12 @@ export function useScrollPosition({
             articleIds: string[];
             lastDateReceived: number | null;
             hasMore: boolean;
+            isSmartSearch?: boolean;
+            smartSearchQuery?: string;
+            smartSearchSettings?: {
+                maxResults: number;
+                recencyIndex: number;
+            };
         }) => {
             if (!enabled) return;
 
