@@ -22,6 +22,11 @@ import HeadHardReset from "@/components/HeadHardReset.tsx";
 import {Provider} from "react-redux";
 import {store} from "@/store.ts";
 
+// Disable browser's default scroll restoration to use custom implementation
+if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+}
+
 const appUrl = import.meta.env.VITE_APP_URL;
 
 const queryClient = new QueryClient();

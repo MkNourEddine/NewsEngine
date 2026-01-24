@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef, useCallback} from 'react';
+import React, {useState, useEffect, useRef, useCallback, useLayoutEffect} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import {Input} from '@/components/ui/input';
@@ -13,9 +13,13 @@ import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation, useSearchParams} from "react-router-dom";
 import {fetchArticleById, fetchArticles} from "@/lib/repos/articleRepo.ts";
 import {fetchSources} from "@/lib/repos/sourceRepo.ts";
-import {useDispatch} from "react-redux";
-import type {AppDispatch} from "@/store";
+import {useDispatch, useSelector} from "react-redux";
+import type {AppDispatch, RootState} from "@/store";
 import {performConfigurableSemanticSearch} from "@/lib/repos/semanticSearchRepo";
+import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
+import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
+import RefreshButton from "@/components/RefreshButton.tsx";
+import Article from "@/types/Article.ts";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -43,7 +47,7 @@ const SearchPage = () => {
     const [hasSearched, setHasSearched] = useState(false);
 
     // Classic search state
-    const [articles, setArticles] = useState<any[]>([]);
+    const [articles, setArticles] = useState<Article[]>([]);
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [lastDateReceived, setLastDateReceived] = useState<number | null>(null);
     const [hasMore, setHasMore] = useState(true);
@@ -62,8 +66,24 @@ const SearchPage = () => {
     const lastDateReceivedRef = useRef(lastDateReceived);
     const hasMoreRef = useRef(hasMore);
     const fetchedKeyRef = useRef<string | null>(null);
+    const restorationAttemptedRef = useRef(false);
+    const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     const observer = useRef<IntersectionObserver | null>(null);
+
+    // Page key for Redux cache (includes search query)
+    const currentQuery = searchParams.get("q") || searchQuery;
+    const pageKey = `search_${currentQuery.trim().toLowerCase()}`;
+
+    // Redux selectors
+    const cachedListState = useSelector((state: RootState) => selectListState(state, pageKey));
+    const allArticlesMap = useSelector((state: RootState) => state.articles.entities);
+
+    // Scroll position hook
+    const {saveListState} = useScrollPosition({
+        pageKey,
+        enabled: searchMode === 'classic' && articles.length > 0,
+    });
 
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
@@ -72,6 +92,19 @@ const SearchPage = () => {
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
+
+    // Save list state before unmounting (classic mode only)
+    useEffect(() => {
+        return () => {
+            if (searchMode === 'classic' && articles.length > 0) {
+                saveListState({
+                    articleIds: articles.map(a => a.id),
+                    lastDateReceived: lastDateReceivedRef.current,
+                    hasMore: hasMoreRef.current,
+                });
+            }
+        };
+    }, [articles, searchMode, saveListState]);
 
     // Load all sources once on mount
     useEffect(() => {
@@ -124,7 +157,18 @@ const SearchPage = () => {
             console.error('Error loading articles:', e);
             setIsLoadingArticles(false);
         }
-    }, [dispatch, allSources, isSourcesLoaded, searchParams]);
+    }, [dispatch, allSources, isSourcesLoaded, searchParams, searchQuery]);
+
+    // Refresh handler for the RefreshButton
+    const handleRefresh = useCallback(() => {
+        dispatch(clearListState(pageKey));
+        setArticles([]);
+        setLastDateReceived(null);
+        setHasMore(true);
+        fetchedKeyRef.current = null;
+        restorationAttemptedRef.current = true;
+        loadArticles(true);
+    }, [dispatch, pageKey]); // intentionally NOT depending on loadArticles
 
     // Smart search function
     const performSmartSearch = useCallback(async () => {
@@ -143,7 +187,7 @@ const SearchPage = () => {
 
             if (results.length > 0) {
                 // Fetch full article details for each result
-                const articles = await Promise.all(
+                const fetchedArticles = await Promise.all(
                     results.map((r) =>
                         dispatch(
                             fetchArticleById({
@@ -155,7 +199,7 @@ const SearchPage = () => {
                 );
 
                 // Filter out any nulls
-                const validArticles = articles.filter((x): x is NonNullable<typeof x> => !!x);
+                const validArticles = fetchedArticles.filter((x): x is NonNullable<typeof x> => !!x);
 
                 setSmartResults(validArticles);
             }
@@ -164,7 +208,7 @@ const SearchPage = () => {
         } finally {
             setIsSmartLoading(false);
         }
-    }, [searchQuery, maxResults, recencyIndex]);
+    }, [searchQuery, maxResults, recencyIndex, dispatch]);
 
     // Initialize from URL ?q=...
     useEffect(() => {
@@ -181,6 +225,7 @@ const SearchPage = () => {
             setHasMore(true);
             setIsLoadingArticles(false);
             fetchedKeyRef.current = null;
+            restorationAttemptedRef.current = false;
         }
     }, [searchParams]);
 
@@ -196,13 +241,52 @@ const SearchPage = () => {
         if (fetchedKeyRef.current === key) return;
         fetchedKeyRef.current = key;
 
+        // Try to restore from cache
+        if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
+            restorationAttemptedRef.current = true;
+
+            const restoredArticles: Article[] = [];
+            for (const id of cachedListState.articleIds) {
+                const article = allArticlesMap[id] as Article | undefined;
+                if (article) {
+                    restoredArticles.push(article);
+                }
+            }
+
+            if (restoredArticles.length > 0) {
+                setArticles(restoredArticles);
+                setLastDateReceived(cachedListState.lastDateReceived);
+                setHasMore(cachedListState.hasMore);
+                setIsLoadingArticles(false);
+
+                // Queue scroll position restoration
+                setPendingScrollPosition(cachedListState.scrollPosition);
+                return;
+            }
+        }
+
+        restorationAttemptedRef.current = true;
+
+        // No cache, load fresh
         setArticles([]);
         setLastDateReceived(null);
         setHasMore(true);
 
         loadArticles(true);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isLoading, searchParams, searchQuery, searchMode]);
+    }, [isLoading, searchParams, searchQuery, searchMode, cachedListState, allArticlesMap]); // intentionally NOT depending on loadArticles
+
+    // Restore scroll position after articles are rendered
+    useLayoutEffect(() => {
+        if (pendingScrollPosition !== null && articles.length > 0) {
+            // Double RAF ensures DOM is fully painted before scrolling
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    window.scrollTo(0, pendingScrollPosition);
+                    setPendingScrollPosition(null);
+                });
+            });
+        }
+    }, [pendingScrollPosition, articles.length]);
 
     const lastArticleRef = useCallback(
         (node: HTMLDivElement) => {
@@ -229,6 +313,9 @@ const SearchPage = () => {
         setHasSearched(true);
         trackEvent(`search_${searchMode}`, {search_term: q});
 
+        // Reset restoration flag for new search
+        restorationAttemptedRef.current = false;
+
         if (searchMode === 'classic') {
             // Reflect in URL (triggers effect above to reset & fetch)
             setSearchParams({q}, {replace: true});
@@ -249,6 +336,7 @@ const SearchPage = () => {
         setHasMore(true);
         setIsLoadingArticles(false);
         fetchedKeyRef.current = null;
+        restorationAttemptedRef.current = false;
 
         // Remove ?q from URL
         setSearchParams((prev) => {
@@ -265,6 +353,7 @@ const SearchPage = () => {
         setSmartResults([]);
         setHasSearched(false);
         fetchedKeyRef.current = null;
+        restorationAttemptedRef.current = false;
     };
 
     useEffect(() => () => observer.current?.disconnect(), []);
@@ -436,6 +525,13 @@ const SearchPage = () => {
                                             sourceInfo={allSources[article.source]}
                                             variant="compact"
                                             highlightKeyword={searchQuery}
+                                            onNavigate={searchMode === 'classic' ? () => {
+                                                saveListState({
+                                                    articleIds: articles.map(a => a.id),
+                                                    lastDateReceived: lastDateReceivedRef.current,
+                                                    hasMore: hasMoreRef.current,
+                                                });
+                                            } : undefined}
                                         />
                                     </div>
                                 ))}
@@ -477,6 +573,14 @@ const SearchPage = () => {
                     </div>
                 )}
             </div>
+
+            {/* Floating refresh button (classic mode only) */}
+            {searchMode === 'classic' && hasSearched && (
+                <RefreshButton
+                    onRefresh={handleRefresh}
+                    isLoading={isLoadingArticles}
+                />
+            )}
         </Layout>
     );
 };

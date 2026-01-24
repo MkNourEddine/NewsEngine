@@ -118,6 +118,7 @@ interface NewsCardProps {
     sourceInfo: any;
     highlightKeyword?: string | string[];
     variant?: 'compact' | 'standard';
+    onNavigate?: () => void;
 }
 
 const NewsCard: React.FC<NewsCardProps> = ({
@@ -125,6 +126,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                                                sourceInfo,
                                                highlightKeyword,
                                                variant = 'standard',
+                                               onNavigate,
                                            }) => {
     const [imgError, setImgError] = React.useState(false);
 
@@ -185,8 +187,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
             )}
 
             <div
-                className={`pointer-events-none absolute bottom-3 ${
-                    isArabic ? 'right-3' : 'left-3'
+                className={`pointer-events-none absolute bottom-3 ${isArabic ? 'right-3' : 'left-3'
                 } inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-100 dark:ring-slate-700/80`}
                 style={{borderLeft: `4px solid ${sourceColor}`}}
             >
@@ -198,8 +199,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
                     />
                 ) : null}
                 <span className="truncate">
-          {sourceInfo?.name || article.source}
-        </span>
+                    {sourceInfo?.name || article.source}
+                </span>
             </div>
         </>
     );
@@ -229,22 +230,22 @@ const NewsCard: React.FC<NewsCardProps> = ({
                             {sectionLabel && (
                                 <span
                                     className="inline-flex items-center rounded-full bg-slate-100/90 px-2 py-0.5 text-[11px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">
-                  {sectionLabel}
-                </span>
+                                    {sectionLabel}
+                                </span>
                             )}
                             {authorLabel && (
                                 <span className="inline-flex items-center gap-1 text-xs sm:text-[13px]">
-                  <span className="opacity-70">By</span>
-                  <span className="font-medium text-slate-800 dark:text-slate-100">
-                    {authorLabel}
-                  </span>
-                </span>
+                                    <span className="opacity-70">By</span>
+                                    <span className="font-medium text-slate-800 dark:text-slate-100">
+                                        {authorLabel}
+                                    </span>
+                                </span>
                             )}
                         </div>
 
                         <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500 sm:text-xs">
-              {relativeTime}
-            </span>
+                            {relativeTime}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -294,24 +295,24 @@ const NewsCard: React.FC<NewsCardProps> = ({
                             />
                         ) : null}
                         <span className="max-w-[120px] truncate sm:max-w-[180px]">
-              {sourceInfo?.name || article.source}
-            </span>
+                            {sourceInfo?.name || article.source}
+                        </span>
                         {sectionLabel && (
                             <span
                                 className="inline-flex items-center rounded-full bg-slate-100/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">
-                {sectionLabel}
-              </span>
+                                {sectionLabel}
+                            </span>
                         )}
                         {authorLabel && (
                             <span className="hidden items-center gap-1 sm:inline-flex">
-                <span className="opacity-70">·</span>
-                <span className="truncate max-w-[140px]">{authorLabel}</span>
-              </span>
+                                <span className="opacity-70">·</span>
+                                <span className="truncate max-w-[140px]">{authorLabel}</span>
+                            </span>
                         )}
                     </div>
                     <span className="tabular-nums text-slate-400 dark:text-slate-500">
-            {relativeTime}
-          </span>
+                        {relativeTime}
+                    </span>
                 </div>
             </div>
         </div>
@@ -330,6 +331,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
             <Link
                 to={`/article/${article.source}/${article.id}`}
                 className="flex h-full flex-1 flex-col"
+                onClick={() => onNavigate?.()}
             >
                 {variant === 'compact' ? compactContent : standardContent}
             </Link>
@@ -341,8 +343,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 rel="noopener noreferrer"
                 referrerPolicy="no-referrer"
                 onClick={e => e.stopPropagation()}
-                className={`group absolute top-3 ${
-                    isArabic ? 'left-3' : 'right-3'
+                className={`group absolute top-3 ${isArabic ? 'left-3' : 'right-3'
                 } inline-flex items-center rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800`}
             >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0"/>
@@ -359,8 +360,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
             ${hoverLabelMarginClass}
           `}
                 >
-          Visit Original Source
-        </span>
+                    Visit Original Source
+                </span>
                 <span className="sm:hidden ml-1">Open</span>
             </a>
         </div>

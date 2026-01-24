@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useRef, useCallback, useMemo} from 'react';
+import React, {useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
@@ -6,14 +6,18 @@ import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
 import {RefreshCw, AlertTriangle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
-import {useDispatch} from 'react-redux';
-import type {AppDispatch} from '@/store';
-import {fetchArticles, fetchArticlesOldestFirst} from "@/lib/repos/articleRepo.ts";
+import {useDispatch, useSelector} from 'react-redux';
+import type {AppDispatch, RootState} from '@/store';
+import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
+import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
+import RefreshButton from "@/components/RefreshButton.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
 
 const appUrl = import.meta.env.VITE_APP_URL;
+const PAGE_KEY = "index";
 
 const Index = () => {
     const {pathname} = useLocation();
@@ -22,6 +26,7 @@ const Index = () => {
 
     const dispatch = useDispatch<AppDispatch>();
 
+    // Local state
     const [articles, setArticles] = useState<Article[]>([]);
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -31,6 +36,18 @@ const Index = () => {
     const observer = useRef<IntersectionObserver | null>(null);
     const lastDateReceivedRef = useRef(lastDateReceived);
     const hasMoreRef = useRef(hasMore);
+    const restorationAttemptedRef = useRef(false);
+    const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
+
+    // Redux selectors
+    const cachedListState = useSelector((state: RootState) => selectListState(state, PAGE_KEY));
+    const allArticlesMap = useSelector((state: RootState) => state.articles.entities);
+
+    // Scroll position hook
+    const {saveListState} = useScrollPosition({
+        pageKey: PAGE_KEY,
+        enabled: articles.length > 0,
+    });
 
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
@@ -47,6 +64,19 @@ const Index = () => {
     }, [userData?.sources]);
 
     const fetchedKeyRef = useRef<string | null>(null);
+
+    // Save list state before unmounting or when articles change significantly
+    useEffect(() => {
+        return () => {
+            if (articles.length > 0) {
+                saveListState({
+                    articleIds: articles.map(a => a.id),
+                    lastDateReceived: lastDateReceivedRef.current,
+                    hasMore: hasMoreRef.current,
+                });
+            }
+        };
+    }, [articles, saveListState]);
 
     const loadArticles = useCallback(async (firstLoad = false) => {
 
@@ -66,7 +96,6 @@ const Index = () => {
             // ⬇️ call the thunk; it will keep paging until it finds >=1 article or reaches the end
             const result = await dispatch(
                 fetchArticles({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
-                //fetchArticlesOldestFirst({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
             ).unwrap();
 
             if (result.articles.length > 0) {
@@ -84,6 +113,16 @@ const Index = () => {
         }
     }, [dispatch, userData]);
 
+    // Refresh handler for the RefreshButton
+    const handleRefresh = useCallback(() => {
+        dispatch(clearListState(PAGE_KEY));
+        setArticles([]);
+        setLastDateReceived(null);
+        setHasMore(true);
+        fetchedKeyRef.current = null;
+        loadArticles(true);
+    }, [dispatch]); // intentionally NOT depending on loadArticles
+
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
         if (isLoadingArticles) return;
 
@@ -98,6 +137,7 @@ const Index = () => {
         if (node) observer.current.observe(node);
     }, [isLoadingArticles, loadArticles]);
 
+    // Restore from cache or load fresh
     useEffect(() => {
         if (isLoading) return;
 
@@ -107,15 +147,67 @@ const Index = () => {
             return;
         }
 
+        // If sources changed, clear cache and reload
+        if (fetchedKeyRef.current !== null && fetchedKeyRef.current !== sourcesKey) {
+            dispatch(clearListState(PAGE_KEY));
+            setArticles([]);
+            setLastDateReceived(null);
+            setHasMore(true);
+            fetchedKeyRef.current = sourcesKey;
+            loadArticles(true);
+            return;
+        }
+
         if (fetchedKeyRef.current === sourcesKey) return;
 
         fetchedKeyRef.current = sourcesKey;
 
+        // Try to restore from cache (only once per mount)
+        if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
+            restorationAttemptedRef.current = true;
+
+            // Restore articles from Redux entity cache
+            const restoredArticles: Article[] = [];
+            for (const id of cachedListState.articleIds) {
+                const article = allArticlesMap[id] as Article | undefined;
+                if (article) {
+                    restoredArticles.push(article);
+                }
+            }
+
+            if (restoredArticles.length > 0) {
+                setArticles(restoredArticles);
+                setLastDateReceived(cachedListState.lastDateReceived);
+                setHasMore(cachedListState.hasMore);
+                setIsLoadingArticles(false);
+
+                // Queue scroll position restoration
+                setPendingScrollPosition(cachedListState.scrollPosition);
+                return;
+            }
+        }
+
+        restorationAttemptedRef.current = true;
+
+        // No cache or cache invalid, load fresh
         setArticles([]);
         setLastDateReceived(null);
 
         loadArticles(true);
-    }, [isLoading, sourcesKey]); // intentionally NOT depending on loadArticles
+    }, [isLoading, sourcesKey, cachedListState, allArticlesMap, dispatch]); // intentionally NOT depending on loadArticles
+
+    // Restore scroll position after articles are rendered
+    useLayoutEffect(() => {
+        if (pendingScrollPosition !== null && articles.length > 0) {
+            // Double RAF ensures DOM is fully painted before scrolling
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    window.scrollTo(0, pendingScrollPosition);
+                    setPendingScrollPosition(null);
+                });
+            });
+        }
+    }, [pendingScrollPosition, articles.length]);
 
     useEffect(() => () => observer.current?.disconnect(), []);
 
@@ -137,6 +229,14 @@ const Index = () => {
                         article={article}
                         sourceInfo={userData!.sources[article.source]}
                         variant={preferences.cardStyle === "list" ? "compact" : "standard"}
+                        onNavigate={() => {
+                            // Save state right before navigation
+                            saveListState({
+                                articleIds: articles.map(a => a.id),
+                                lastDateReceived: lastDateReceivedRef.current,
+                                hasMore: hasMoreRef.current,
+                            });
+                        }}
                     />
                 </div>
             );
@@ -232,6 +332,12 @@ const Index = () => {
                     </>
                 )}
             </div>
+
+            {/* Floating refresh button */}
+            <RefreshButton
+                onRefresh={handleRefresh}
+                isLoading={isLoadingArticles}
+            />
         </Layout>
     );
 };

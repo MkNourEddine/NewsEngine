@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
@@ -10,8 +10,12 @@ import {Helmet} from 'react-helmet-async';
 import {fetchArticles} from '@/lib/repos/articleRepo.ts';
 import SplashScreen from '@/components/SplashScreen.tsx';
 import {useLocation} from 'react-router-dom';
-import {useDispatch} from 'react-redux';
-import type {AppDispatch} from '@/store';
+import {useDispatch, useSelector} from 'react-redux';
+import type {AppDispatch, RootState} from '@/store';
+import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
+import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
+import RefreshButton from "@/components/RefreshButton.tsx";
+import Article from "@/types/Article.ts";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -23,7 +27,7 @@ const NotificationPage = () => {
     const dispatch = useDispatch<AppDispatch>();
 
     // Articles for the CURRENT tab only (no local keyword filtering)
-    const [articles, setArticles] = useState<any[]>([]);
+    const [articles, setArticles] = useState<Article[]>([]);
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeKeyword, setActiveKeyword] = useState<string | 'all'>('all');
@@ -31,8 +35,23 @@ const NotificationPage = () => {
     const lastDateReceivedRef = useRef(lastDateReceived);
     const [hasMore, setHasMore] = useState(true);
     const hasMoreRef = useRef(hasMore);
+    const restorationAttemptedRef = useRef(false);
+    const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     const observer = useRef<IntersectionObserver | null>(null);
+
+    // Page key for Redux cache (includes active keyword)
+    const pageKey = `notifications_${activeKeyword}`;
+
+    // Redux selectors
+    const cachedListState = useSelector((state: RootState) => selectListState(state, pageKey));
+    const allArticlesMap = useSelector((state: RootState) => state.articles.entities);
+
+    // Scroll position hook
+    const {saveListState} = useScrollPosition({
+        pageKey,
+        enabled: articles.length > 0,
+    });
 
     // keep refs in sync
     useEffect(() => {
@@ -42,6 +61,19 @@ const NotificationPage = () => {
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
+
+    // Save list state before unmounting
+    useEffect(() => {
+        return () => {
+            if (articles.length > 0) {
+                saveListState({
+                    articleIds: articles.map(a => a.id),
+                    lastDateReceived: lastDateReceivedRef.current,
+                    hasMore: hasMoreRef.current,
+                });
+            }
+        };
+    }, [articles, saveListState]);
 
     const keywordsKey = useMemo(() => {
         const keywords = userData?.keywords;
@@ -101,6 +133,17 @@ const NotificationPage = () => {
         }
     }, [dispatch, userData, getKeywordArg]);
 
+    // Refresh handler for the RefreshButton
+    const handleRefresh = useCallback(() => {
+        dispatch(clearListState(pageKey));
+        setArticles([]);
+        setLastDateReceived(null);
+        setHasMore(true);
+        fetchedKeyRef.current = null;
+        restorationAttemptedRef.current = true; // Skip restoration after refresh
+        loadArticles(true);
+    }, [dispatch, pageKey]); // intentionally NOT depending on loadArticles
+
     const lastArticleRef = useCallback(
         (node: HTMLDivElement) => {
             if (isLoadingArticles) return;
@@ -118,32 +161,75 @@ const NotificationPage = () => {
         [isLoadingArticles, loadArticles]
     );
 
-    // When the active keyword tab changes, reset pagination and data and refetch using repo-level filtering
+    // When the active keyword tab changes, reset pagination and try to restore from cache
     useEffect(() => {
-        // Skip on first render where articles are already being loaded
         if (isLoading) return;
 
         if (!keywordsKey) {
             setArticles([]);
             setLastDateReceived(null);
             setHasMore(true);
+            return;
         }
 
         if (fetchedKeyRef.current === keywordsKey) return;
 
         fetchedKeyRef.current = keywordsKey;
 
+        // Reset restoration flag when switching tabs
+        restorationAttemptedRef.current = false;
+
+        // Try to restore from cache
+        if (cachedListState && cachedListState.articleIds.length > 0) {
+            restorationAttemptedRef.current = true;
+
+            const restoredArticles: Article[] = [];
+            for (const id of cachedListState.articleIds) {
+                const article = allArticlesMap[id] as Article | undefined;
+                if (article) {
+                    restoredArticles.push(article);
+                }
+            }
+
+            if (restoredArticles.length > 0) {
+                setArticles(restoredArticles);
+                setLastDateReceived(cachedListState.lastDateReceived);
+                setHasMore(cachedListState.hasMore);
+                setIsLoadingArticles(false);
+
+                // Queue scroll position restoration
+                setPendingScrollPosition(cachedListState.scrollPosition);
+                return;
+            }
+        }
+
+        restorationAttemptedRef.current = true;
+
+        // No cache, load fresh
         setArticles([]);
         setLastDateReceived(null);
         setHasMore(true);
 
         loadArticles(true);
-    }, [isLoading, keywordsKey]); // intentionally NOT depending on loadArticles
+    }, [isLoading, keywordsKey, cachedListState, allArticlesMap]); // intentionally NOT depending on loadArticles
+
+    // Restore scroll position after articles are rendered
+    useLayoutEffect(() => {
+        if (pendingScrollPosition !== null && articles.length > 0) {
+            // Double RAF ensures DOM is fully painted before scrolling
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    window.scrollTo(0, pendingScrollPosition);
+                    setPendingScrollPosition(null);
+                });
+            });
+        }
+    }, [pendingScrollPosition, articles.length]);
 
     useEffect(() => () => observer.current?.disconnect(), []);
 
     // Render helpers
-    const renderArticles = (articlesToRender: any[]) => {
+    const renderArticles = (articlesToRender: Article[]) => {
         const items: React.ReactNode[] = [];
 
         articlesToRender.forEach((article, index) => {
@@ -151,8 +237,8 @@ const NotificationPage = () => {
 
             const highlightKeyword =
                 activeKeyword === 'all'
-                    ? Object.values(userData!.keywords).map((k: any) => k.keyword) // <-- array of strings
-                    : userData?.keywords[activeKeyword]?.keyword;                  // <-- single string
+                    ? Object.values(userData!.keywords).map((k: any) => k.keyword)
+                    : userData?.keywords[activeKeyword]?.keyword;
 
             const articleElement = (
                 <div key={`article-${article.source}-${article.id}`}>
@@ -161,6 +247,13 @@ const NotificationPage = () => {
                         sourceInfo={userData!.sources[article.source]}
                         variant="compact"
                         highlightKeyword={highlightKeyword}
+                        onNavigate={() => {
+                            saveListState({
+                                articleIds: articles.map(a => a.id),
+                                lastDateReceived: lastDateReceivedRef.current,
+                                hasMore: hasMoreRef.current,
+                            });
+                        }}
                     />
                 </div>
             );
@@ -256,6 +349,12 @@ const NotificationPage = () => {
                     </>
                 )}
             </div>
+
+            {/* Floating refresh button */}
+            <RefreshButton
+                onRefresh={handleRefresh}
+                isLoading={isLoadingArticles}
+            />
         </Layout>
     );
 };
