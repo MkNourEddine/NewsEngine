@@ -8,6 +8,7 @@ import {Button} from '@/components/ui/button';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {Helmet} from 'react-helmet-async';
 import {fetchArticles, fetchNewerArticles} from '@/lib/repos/articleRepo.ts';
+import {trackEvent} from '@/lib/firebase';
 import SplashScreen from '@/components/SplashScreen.tsx';
 import {useLocation} from 'react-router-dom';
 import {useDispatch, useSelector} from 'react-redux';
@@ -179,6 +180,11 @@ const NotificationPage = () => {
                 // Prepend newer articles
                 setArticles(prev => [...result.articles, ...prev]);
                 setFirstDateReceived(result.firstDateReceived);
+                trackEvent('pull_to_refresh', {
+                    page: 'notifications',
+                    keyword: activeKeyword,
+                    articles_loaded: result.articles.length
+                });
             }
         } catch (e) {
             console.error('Error loading newer articles:', e);

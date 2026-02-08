@@ -9,6 +9,7 @@ import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
 import {fetchArticles, fetchNewerArticles} from "@/lib/repos/articleRepo.ts";
+import {trackEvent} from "@/lib/firebase";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
@@ -159,6 +160,7 @@ const Index = () => {
                 // Prepend newer articles to the beginning
                 setArticles(prev => [...result.articles, ...prev]);
                 setFirstDateReceived(result.firstDateReceived);
+                trackEvent('pull_to_refresh', {page: 'home', articles_loaded: result.articles.length});
             }
             // Note: We don't set hasMoreNewer = false here because new articles can arrive at any time
             // Users should always be able to scroll up to check for newer news

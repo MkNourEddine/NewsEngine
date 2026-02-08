@@ -248,6 +248,7 @@ const SearchPage = () => {
                 // Prepend newer articles
                 setArticles(prev => [...result.articles, ...prev]);
                 setFirstDateReceived(result.firstDateReceived);
+                trackEvent('pull_to_refresh', {page: 'search', query: q, articles_loaded: result.articles.length});
             }
         } catch (e) {
             console.error('Error loading newer articles:', e);
