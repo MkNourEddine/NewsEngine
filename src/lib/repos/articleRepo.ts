@@ -355,6 +355,124 @@ export const fetchArticlesOldestFirst = createAsyncThunk<
 );
 
 /**
+ * Config for fetching NEWER articles (scroll up).
+ * Fetches articles with dateReceived > cursor, sorted newest first.
+ */
+const newerArticlesConfig: DirectionConfig = {
+    direction: "newestFirst",
+    buildQuery: (cursor, pageSize) => {
+        const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
+        if (cursor !== null) {
+            console.log('hfdg')
+            return query(
+                baseRef,
+                orderByChild(ARTICLE.DATE_RECEIVED),
+                startAt(cursor + 1),
+                limitToFirst(pageSize),
+            );
+        }
+        console.log('hhhhh')
+        // If no cursor, get the newest items
+        return query(
+            baseRef,
+            orderByChild(ARTICLE.DATE_RECEIVED),
+            limitToLast(pageSize),
+        );
+    },
+    // Track the NEWEST item for pagination
+    updateBoundary: (currentBoundary, date) =>
+        currentBoundary === null || date > currentBoundary ? date : currentBoundary,
+    sort: (a, b) => b.dateReceived - a.dateReceived, // newest -> oldest
+};
+
+/**
+ * Fetch articles NEWER than the given cursor (for scroll-up / pull-to-refresh).
+ * Returns articles sorted newest first, and the new boundary is the newest article's date.
+ */
+export const fetchNewerArticles = createAsyncThunk<
+    { articles: Article[]; firstDateReceived: number | null; reachedEnd: boolean },
+    LoadArgs & { firstDateReceived?: number | null },
+    { state: RootState }
+>(
+    "articles/fetchNewerArticles",
+    async ({sourceIds, firstDateReceived = null, limit = 20, keyword}, {getState, dispatch}) => {
+        const MAX_PAGE_SIZE = 200;
+        const GROW_FACTOR = 2;
+        console.log('fetchNewerArticles')
+        const matchesKeyword = createKeywordMatcher(keyword);
+        const aggregated = new Map<string, Article>();
+
+        let cursor = firstDateReceived;
+        let reachedEnd = false;
+        let newestDate: number | null = cursor;
+        let pageSize = Math.max(1, limit);
+
+        while (aggregated.size === 0 && !reachedEnd) {
+            const q = newerArticlesConfig.buildQuery(cursor, pageSize);
+            const snap = await get(q);
+
+            if (!snap.exists()) {
+                reachedEnd = true;
+                break;
+            }
+
+            const page: ArticleGlobal[] = [];
+            let count = 0;
+
+            snap.forEach((child) => {
+                count++;
+                const id = child.key as string;
+                const data = child.val() as { source: string; dateReceived: number };
+                const sourceId = data.source;
+                const dateReceived = data.dateReceived;
+
+                page.push({id, sourceId, dateReceived});
+
+                // Track the newest date
+                if (newestDate === null || dateReceived > newestDate) {
+                    newestDate = dateReceived;
+                }
+
+                return false;
+            });
+
+            if (page.length === 0) {
+                reachedEnd = true;
+                break;
+            }
+
+            // Move cursor to the newest item we've seen
+            cursor = newestDate;
+
+            const addedAny = await hydrateAndCollectArticlesFromPage({
+                page,
+                sourceIds,
+                aggregated,
+                matchesKeyword,
+                getState,
+                dispatch,
+            });
+
+            if (!addedAny) {
+                if (count < pageSize) {
+                    reachedEnd = true;
+                } else {
+                    pageSize = Math.min(pageSize * GROW_FACTOR, MAX_PAGE_SIZE);
+                }
+            }
+        }
+
+        const list = [...aggregated.values()].sort((a, b) => b.dateReceived - a.dateReceived);
+
+        if (list.length > 0) {
+            dispatch(upsertArticles(list));
+        }
+
+        return {articles: list, firstDateReceived: newestDate, reachedEnd};
+    },
+);
+
+/**
  * Thunk version for fetching a single article:
  *  - checks Redux cache
  *  - if missing, hits `articles` then `articles_archive`

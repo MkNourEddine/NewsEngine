@@ -3,15 +3,16 @@ import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {RefreshCw, AlertTriangle} from 'lucide-react';
+import {RefreshCw, AlertTriangle, Coffee, ArrowUp} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
-import {fetchArticles} from "@/lib/repos/articleRepo.ts";
+import {fetchArticles, fetchNewerArticles} from "@/lib/repos/articleRepo.ts";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
+import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
@@ -29,15 +30,19 @@ const Index = () => {
     // Local state
     const [articles, setArticles] = useState<Article[]>([]);
     const [isLoadingArticles, setIsLoadingArticles] = useState(true);
+    const [isLoadingNewer, setIsLoadingNewer] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [hasMore, setHasMore] = useState(true);
     const [lastDateReceived, setLastDateReceived] = useState<number | null>(null);
+    const [firstDateReceived, setFirstDateReceived] = useState<number | null>(null);
 
     const observer = useRef<IntersectionObserver | null>(null);
     const lastDateReceivedRef = useRef(lastDateReceived);
+    const firstDateReceivedRef = useRef(firstDateReceived);
     const hasMoreRef = useRef(hasMore);
     const restorationAttemptedRef = useRef(false);
     const isLoadingRef = useRef(false);
+    const isLoadingNewerRef = useRef(false);
     const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     // Redux selectors
@@ -53,6 +58,10 @@ const Index = () => {
     useEffect(() => {
         lastDateReceivedRef.current = lastDateReceived;
     }, [lastDateReceived]);
+
+    useEffect(() => {
+        firstDateReceivedRef.current = firstDateReceived;
+    }, [firstDateReceived]);
 
     useEffect(() => {
         hasMoreRef.current = hasMore;
@@ -105,6 +114,12 @@ const Index = () => {
             if (result.articles.length > 0) {
                 setArticles(prev => [...prev, ...result.articles]);
                 setLastDateReceived(result.lastDateReceived);
+
+                // On first load, set the firstDateReceived to the newest article
+                if (firstLoad && result.articles.length > 0) {
+                    const newestDate = Math.max(...result.articles.map(a => a.dateReceived));
+                    setFirstDateReceived(newestDate);
+                }
             }
 
             // rely on reachedEnd from the thunk
@@ -118,16 +133,56 @@ const Index = () => {
         }
     }, [dispatch, userData]);
 
+    // Load NEWER articles (pull-to-refresh)
+    const loadNewerArticles = useCallback(async () => {
+        // Prevent duplicate concurrent calls
+        if (isLoadingNewerRef.current) return;
+
+        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+            return;
+        }
+
+        if (!firstDateReceivedRef.current) return;
+
+        isLoadingNewerRef.current = true;
+        setIsLoadingNewer(true);
+        setError(null);
+
+        try {
+            const sourceIds = Object.keys(userData.sources);
+
+            const result = await dispatch(
+                fetchNewerArticles({sourceIds, firstDateReceived: firstDateReceivedRef.current})
+            ).unwrap();
+
+            if (result.articles.length > 0) {
+                // Prepend newer articles to the beginning
+                setArticles(prev => [...result.articles, ...prev]);
+                setFirstDateReceived(result.firstDateReceived);
+            }
+            // Note: We don't set hasMoreNewer = false here because new articles can arrive at any time
+            // Users should always be able to scroll up to check for newer news
+        } catch (e) {
+            console.error('Error loading newer articles:', e);
+            // Don't show error for newer articles - it's optional
+        } finally {
+            isLoadingNewerRef.current = false;
+            setIsLoadingNewer(false);
+        }
+    }, [dispatch, userData]);
+
     // Refresh handler for the RefreshButton
     const handleRefresh = useCallback(() => {
         dispatch(clearListState(PAGE_KEY));
         setArticles([]);
         setLastDateReceived(null);
+        setFirstDateReceived(null);
         setHasMore(true);
         fetchedKeyRef.current = null;
         loadArticles(true);
     }, [dispatch]); // intentionally NOT depending on loadArticles
 
+    // Observer for the LAST article (scroll down - load older)
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
         if (isLoadingArticles) return;
 
@@ -216,7 +271,11 @@ const Index = () => {
         }
     }, [pendingScrollPosition, articles.length]);
 
-    useEffect(() => () => observer.current?.disconnect(), []);
+    useEffect(() => {
+        return () => {
+            observer.current?.disconnect();
+        };
+    }, []);
 
     // Function to render articles with ads (unchanged)
     const renderArticles = () => {
@@ -313,27 +372,62 @@ const Index = () => {
                     </div>
                 ) : (
                     <>
-                        <div
-                            className={
-                                preferences.cardStyle === "masonry"
-                                    ? "card-masonry"
-                                    : preferences.cardStyle === "list"
-                                        ? "card-list"
-                                        : "card-grid"
-                            }
-                        >
-                            {renderArticles()}
-                        </div>
+                        <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
+                            <div
+                                className={
+                                    preferences.cardStyle === "masonry"
+                                        ? "card-masonry"
+                                        : preferences.cardStyle === "list"
+                                            ? "card-list"
+                                            : "card-grid"
+                                }
+                            >
+                                {renderArticles()}
+                            </div>
+                        </PullToRefresh>
 
+                        {/* Loading indicator for older articles */}
                         {isLoadingArticles && articles.length > 0 && (
-                            <div className="flex justify-center py-4">
+                            <div className="flex items-center justify-center gap-2 py-4">
                                 <RefreshCw className="animate-spin text-gray-400" size={24}/>
+                                <span
+                                    className="text-sm text-gray-500 dark:text-gray-400">Loading more articles...</span>
                             </div>
                         )}
 
+                        {/* Bottom end-of-feed message - End of the archives */}
                         {!hasMore && articles.length > 0 && (
-                            <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                                You've reached the end of the news feed
+                            <div className="relative overflow-hidden rounded-2xl mt-4">
+                                <div
+                                    className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
+                                <div
+                                    className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
+                                    <div className="flex flex-col items-center gap-3">
+                                        <div className="relative">
+                                            <div
+                                                className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
+                                            <div
+                                                className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
+                                                <Coffee className="w-6 h-6 text-white"/>
+                                            </div>
+                                        </div>
+                                        <div className="text-center">
+                                            <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
+                                                End of the archives
+                                            </h3>
+                                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                                                You've read all available headlines. Pull down for the latest!
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
+                                            className="flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 bg-slate-100/50 dark:bg-slate-900/30 hover:bg-slate-200/50 dark:hover:bg-slate-800/30 rounded-full transition-all duration-200 hover:scale-105"
+                                        >
+                                            <ArrowUp className="w-4 h-4"/>
+                                            Back to top
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         )}
                     </>
