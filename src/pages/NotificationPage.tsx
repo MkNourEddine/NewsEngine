@@ -3,11 +3,11 @@ import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle, RefreshCw, Bell} from 'lucide-react';
+import {AlertTriangle, RefreshCw, Bell, Smartphone, MousePointer2} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {Helmet} from 'react-helmet-async';
-import {fetchArticles} from '@/lib/repos/articleRepo.ts';
+import {fetchArticles, fetchNewerArticles} from '@/lib/repos/articleRepo.ts';
 import SplashScreen from '@/components/SplashScreen.tsx';
 import {useLocation} from 'react-router-dom';
 import {useDispatch, useSelector} from 'react-redux';
@@ -15,6 +15,7 @@ import type {AppDispatch, RootState} from '@/store';
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
+import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 
 const appUrl = import.meta.env.VITE_APP_URL;
@@ -39,6 +40,12 @@ const NotificationPage = () => {
     const isLoadingRef = useRef(false);
     const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
+    // Newer articles state
+    const [firstDateReceived, setFirstDateReceived] = useState<number | null>(null);
+    const firstDateReceivedRef = useRef(firstDateReceived);
+    const [isLoadingNewer, setIsLoadingNewer] = useState(false);
+    const isLoadingNewerRef = useRef(false);
+
     const observer = useRef<IntersectionObserver | null>(null);
 
     // Page key for Redux cache (includes active keyword)
@@ -62,6 +69,10 @@ const NotificationPage = () => {
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
+
+    useEffect(() => {
+        firstDateReceivedRef.current = firstDateReceived;
+    }, [firstDateReceived]);
 
     // Save list state before unmounting
     useEffect(() => {
@@ -127,6 +138,11 @@ const NotificationPage = () => {
             if (res.articles.length > 0) {
                 setArticles(prev => [...prev, ...res.articles]);
                 setLastDateReceived(res.lastDateReceived);
+                // Set first date received on first load for pull-to-refresh
+                // Use the newest article's date (first in the sorted array)
+                if (firstLoad) {
+                    setFirstDateReceived(res.articles[0].dateReceived);
+                }
             }
 
             setHasMore(!res.reachedEnd);
@@ -138,11 +154,46 @@ const NotificationPage = () => {
         }
     }, [dispatch, userData, getKeywordArg]);
 
+    // Load NEWER articles (pull-to-refresh)
+    const loadNewerArticles = useCallback(async () => {
+        if (isLoadingNewerRef.current) return;
+
+        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+            return;
+        }
+
+        if (!firstDateReceivedRef.current) return;
+
+        isLoadingNewerRef.current = true;
+        setIsLoadingNewer(true);
+
+        try {
+            const sourceIds = Object.keys(userData.sources);
+            const keyword = getKeywordArg();
+
+            const result = await dispatch(
+                fetchNewerArticles({sourceIds, firstDateReceived: firstDateReceivedRef.current, keyword})
+            ).unwrap();
+
+            if (result.articles.length > 0) {
+                // Prepend newer articles
+                setArticles(prev => [...result.articles, ...prev]);
+                setFirstDateReceived(result.firstDateReceived);
+            }
+        } catch (e) {
+            console.error('Error loading newer articles:', e);
+        } finally {
+            isLoadingNewerRef.current = false;
+            setIsLoadingNewer(false);
+        }
+    }, [dispatch, userData, getKeywordArg]);
+
     // Refresh handler for the RefreshButton
     const handleRefresh = useCallback(() => {
         dispatch(clearListState(pageKey));
         setArticles([]);
         setLastDateReceived(null);
+        setFirstDateReceived(null);
         setHasMore(true);
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = true; // Skip restoration after refresh
@@ -349,7 +400,24 @@ const NotificationPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="space-y-4">{renderArticles(articles)}</div>
+                                    <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
+                                        {/* Device-aware hint for getting newer articles */}
+                                        <div
+                                            className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
+                                            {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
+                                                <>
+                                                    <Smartphone className="w-4 h-4"/>
+                                                    <span>Pull down to check for newer articles</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <MousePointer2 className="w-4 h-4"/>
+                                                    <span>Scroll up to check for newer articles</span>
+                                                </>
+                                            )}
+                                        </div>
+                                        <div className="space-y-4">{renderArticles(articles)}</div>
+                                    </PullToRefresh>
                                 )}
                             </TabsContent>
                         </Tabs>

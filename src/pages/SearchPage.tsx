@@ -5,13 +5,13 @@ import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 import {Tabs, TabsList, TabsTrigger, TabsContent} from '@/components/ui/tabs';
 import {Slider} from '@/components/ui/slider';
-import {Search as SearchIcon, X, RefreshCw, Sparkles, BookOpen} from 'lucide-react';
+import {Search as SearchIcon, X, RefreshCw, Sparkles, BookOpen, Smartphone, MousePointer2} from 'lucide-react';
 import NewsCard from '@/components/NewsCard';
 import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation, useSearchParams} from "react-router-dom";
-import {fetchArticleById, fetchArticles} from "@/lib/repos/articleRepo.ts";
+import {fetchArticleById, fetchArticles, fetchNewerArticles} from "@/lib/repos/articleRepo.ts";
 import {fetchSources} from "@/lib/repos/sourceRepo.ts";
 import {useDispatch, useSelector} from "react-redux";
 import type {AppDispatch, RootState} from "@/store";
@@ -19,6 +19,7 @@ import {performConfigurableSemanticSearch} from "@/lib/repos/semanticSearchRepo"
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
+import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {
     getPrefs,
@@ -85,6 +86,12 @@ const SearchPage = () => {
 
     const observer = useRef<IntersectionObserver | null>(null);
 
+    // Newer articles state for classic mode
+    const [firstDateReceived, setFirstDateReceived] = useState<number | null>(null);
+    const firstDateReceivedRef = useRef(firstDateReceived);
+    const [isLoadingNewer, setIsLoadingNewer] = useState(false);
+    const isLoadingNewerRef = useRef(false);
+
     // Page key for Redux cache (includes search mode and query)
     const currentQuery = searchParams.get("q") || searchQuery;
     const classicPageKey = `search_classic_${currentQuery.trim().toLowerCase()}`;
@@ -110,6 +117,10 @@ const SearchPage = () => {
     useEffect(() => {
         hasMoreRef.current = hasMore;
     }, [hasMore]);
+
+    useEffect(() => {
+        firstDateReceivedRef.current = firstDateReceived;
+    }, [firstDateReceived]);
 
     // Save list state before unmounting (both modes)
     useEffect(() => {
@@ -183,6 +194,10 @@ const SearchPage = () => {
             if (res.articles.length > 0) {
                 setArticles(prev => [...prev, ...res.articles]);
                 setLastDateReceived(res.lastDateReceived);
+                // Set first date received on first load for pull-to-refresh
+                if (firstLoad) {
+                    setFirstDateReceived(res.articles[0].dateReceived);
+                }
             }
 
             setHasMore(!res.reachedEnd);
@@ -199,11 +214,48 @@ const SearchPage = () => {
         dispatch(clearListState(pageKey));
         setArticles([]);
         setLastDateReceived(null);
+        setFirstDateReceived(null);
         setHasMore(true);
         fetchedKeyRef.current = null;
         restorationAttemptedRef.current = true;
         loadArticles(true);
     }, [dispatch, pageKey, loadArticles]);
+
+    // Load NEWER articles (pull-to-refresh) for classic mode
+    const loadNewerArticles = useCallback(async () => {
+        if (isLoadingNewerRef.current) return;
+
+        if (!isSourcesLoaded || Object.keys(allSources).length === 0) {
+            return;
+        }
+
+        if (!firstDateReceivedRef.current) return;
+
+        const q = (searchParams.get("q") || searchQuery).trim();
+        if (!q) return;
+
+        isLoadingNewerRef.current = true;
+        setIsLoadingNewer(true);
+
+        try {
+            const sourceIds = Object.keys(allSources);
+
+            const result = await dispatch(
+                fetchNewerArticles({sourceIds, firstDateReceived: firstDateReceivedRef.current, keyword: q})
+            ).unwrap();
+
+            if (result.articles.length > 0) {
+                // Prepend newer articles
+                setArticles(prev => [...result.articles, ...prev]);
+                setFirstDateReceived(result.firstDateReceived);
+            }
+        } catch (e) {
+            console.error('Error loading newer articles:', e);
+        } finally {
+            isLoadingNewerRef.current = false;
+            setIsLoadingNewer(false);
+        }
+    }, [dispatch, allSources, isSourcesLoaded, searchParams, searchQuery]);
 
     // Smart search function
     const performSmartSearch = useCallback(async () => {
@@ -615,60 +667,87 @@ const SearchPage = () => {
                                         : "Try different keywords or check your spelling."}
                                 </p>
                             </div>
+                        ) : searchMode === 'classic' ? (
+                            <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
+                                {/* Device-aware hint for getting newer articles */}
+                                <div
+                                    className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
+                                    {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
+                                        <>
+                                            <Smartphone className="w-4 h-4"/>
+                                            <span>Pull down to check for newer results</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <MousePointer2 className="w-4 h-4"/>
+                                            <span>Scroll up to check for newer results</span>
+                                        </>
+                                    )}
+                                </div>
+                                <div className="space-y-4">
+                                    {currentResults.map((article, index) => (
+                                        <div
+                                            key={`${article.source}-${article.id}`}
+                                            ref={index === currentResults.length - 1 ? lastArticleRef : undefined}
+                                        >
+                                            <NewsCard
+                                                article={article}
+                                                sourceInfo={allSources[article.source]}
+                                                variant="compact"
+                                                highlightKeyword={searchQuery}
+                                                onNavigate={() => {
+                                                    saveListState({
+                                                        articleIds: articles.map(a => a.id),
+                                                        lastDateReceived: lastDateReceivedRef.current,
+                                                        hasMore: hasMoreRef.current,
+                                                    });
+                                                }}
+                                            />
+                                        </div>
+                                    ))}
+
+                                    {/* spinner while loading more */}
+                                    {isLoadingArticles && hasMore && (
+                                        <div className="h-4 w-full flex justify-center items-center py-4">
+                                            <RefreshCw className="animate-spin text-gray-400" size={24}/>
+                                        </div>
+                                    )}
+
+                                    {/* sentinel for infinite scroll */}
+                                    <div ref={lastArticleRef} className="h-4 w-full"></div>
+
+                                    {!hasMore && articles.length > 0 && (
+                                        <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                                            You've reached the end of the search results
+                                        </div>
+                                    )}
+                                </div>
+                            </PullToRefresh>
                         ) : (
                             <div className="space-y-4">
-                                {currentResults.map((article, index) => (
-                                    <div
-                                        key={`${article.source}-${article.id}`}
-                                        ref={searchMode === 'classic' && index === currentResults.length - 1 ? lastArticleRef : undefined}
-                                    >
+                                {currentResults.map((article) => (
+                                    <div key={`${article.source}-${article.id}`}>
                                         <NewsCard
                                             article={article}
                                             sourceInfo={allSources[article.source]}
                                             variant="compact"
                                             highlightKeyword={searchQuery}
                                             onNavigate={() => {
-                                                if (searchMode === 'classic') {
-                                                    saveListState({
-                                                        articleIds: articles.map(a => a.id),
-                                                        lastDateReceived: lastDateReceivedRef.current,
-                                                        hasMore: hasMoreRef.current,
-                                                    });
-                                                } else {
-                                                    saveListState({
-                                                        articleIds: smartResults.map(a => a.id),
-                                                        lastDateReceived: null,
-                                                        hasMore: false,
-                                                        isSmartSearch: true,
-                                                        smartSearchQuery: searchQuery,
-                                                        smartSearchSettings: {
-                                                            maxResults,
-                                                            recencyIndex,
-                                                        },
-                                                    });
-                                                }
+                                                saveListState({
+                                                    articleIds: smartResults.map(a => a.id),
+                                                    lastDateReceived: null,
+                                                    hasMore: false,
+                                                    isSmartSearch: true,
+                                                    smartSearchQuery: searchQuery,
+                                                    smartSearchSettings: {
+                                                        maxResults,
+                                                        recencyIndex,
+                                                    },
+                                                });
                                             }}
                                         />
                                     </div>
                                 ))}
-
-                                {/* spinner while loading more (classic mode) */}
-                                {searchMode === 'classic' && isLoadingArticles && hasMore && (
-                                    <div className="h-4 w-full flex justify-center items-center py-4">
-                                        <RefreshCw className="animate-spin text-gray-400" size={24}/>
-                                    </div>
-                                )}
-
-                                {/* sentinel for infinite scroll (classic mode only) */}
-                                {searchMode === 'classic' && (
-                                    <div ref={lastArticleRef} className="h-4 w-full"></div>
-                                )}
-
-                                {searchMode === 'classic' && !hasMore && articles.length > 0 && (
-                                    <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                                        You've reached the end of the search results
-                                    </div>
-                                )}
                             </div>
                         )}
 
