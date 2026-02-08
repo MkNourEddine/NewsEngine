@@ -363,7 +363,7 @@ const newerArticlesConfig: DirectionConfig = {
     buildQuery: (cursor, pageSize) => {
         const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
         if (cursor !== null) {
-            console.log('hfdg')
+
             return query(
                 baseRef,
                 orderByChild(ARTICLE.DATE_RECEIVED),
@@ -371,7 +371,7 @@ const newerArticlesConfig: DirectionConfig = {
                 limitToFirst(pageSize),
             );
         }
-        console.log('hhhhh')
+
         // If no cursor, get the newest items
         return query(
             baseRef,
@@ -398,7 +398,7 @@ export const fetchNewerArticles = createAsyncThunk<
     async ({sourceIds, firstDateReceived = null, limit = 20, keyword}, {getState, dispatch}) => {
         const MAX_PAGE_SIZE = 200;
         const GROW_FACTOR = 2;
-        console.log('fetchNewerArticles')
+
         const matchesKeyword = createKeywordMatcher(keyword);
         const aggregated = new Map<string, Article>();
 

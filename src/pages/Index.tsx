@@ -3,7 +3,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {RefreshCw, AlertTriangle, Coffee, ArrowUp} from 'lucide-react';
+import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, MousePointer2} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
@@ -373,6 +373,23 @@ const Index = () => {
                 ) : (
                     <>
                         <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
+                            {/* Device-aware hint for getting newer articles */}
+                            {articles.length > 0 && (
+                                <div
+                                    className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
+                                    {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
+                                        <>
+                                            <Smartphone className="w-4 h-4"/>
+                                            <span>Pull down to check for newer articles</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <MousePointer2 className="w-4 h-4"/>
+                                            <span>Scroll up to check for newer articles</span>
+                                        </>
+                                    )}
+                                </div>
+                            )}
                             <div
                                 className={
                                     preferences.cardStyle === "masonry"
