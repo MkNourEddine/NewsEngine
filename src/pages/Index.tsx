@@ -3,7 +3,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, MousePointer2} from 'lucide-react';
+import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, Mouse} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
@@ -83,6 +83,7 @@ const Index = () => {
                 saveListState({
                     articleIds: articles.map(a => a.id),
                     lastDateReceived: lastDateReceivedRef.current,
+                    firstDateReceived: firstDateReceivedRef.current,
                     hasMore: hasMoreRef.current,
                 });
             }
@@ -242,6 +243,7 @@ const Index = () => {
             if (restoredArticles.length > 0) {
                 setArticles(restoredArticles);
                 setLastDateReceived(cachedListState.lastDateReceived);
+                setFirstDateReceived(cachedListState.firstDateReceived);
                 setHasMore(cachedListState.hasMore);
                 setIsLoadingArticles(false);
 
@@ -386,7 +388,7 @@ const Index = () => {
                                         </>
                                     ) : (
                                         <>
-                                            <MousePointer2 className="w-4 h-4"/>
+                                            <Mouse className="w-4 h-4"/>
                                             <span>Scroll up to check for newer articles</span>
                                         </>
                                     )}

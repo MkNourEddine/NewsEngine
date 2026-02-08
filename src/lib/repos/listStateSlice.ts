@@ -4,6 +4,7 @@ import {createSlice, PayloadAction} from "@reduxjs/toolkit";
 export interface ListState {
     articleIds: string[];
     lastDateReceived: number | null;
+    firstDateReceived: number | null;
     hasMore: boolean;
     scrollPosition: number;
     lastUpdated: number;
@@ -19,6 +20,7 @@ export interface ListState {
 const emptyListState: ListState = {
     articleIds: [],
     lastDateReceived: null,
+    firstDateReceived: null,
     hasMore: true,
     scrollPosition: 0,
     lastUpdated: 0,

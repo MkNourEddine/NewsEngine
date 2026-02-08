@@ -56,6 +56,7 @@ export function useScrollPosition({
         (state: {
             articleIds: string[];
             lastDateReceived: number | null;
+            firstDateReceived?: number | null;
             hasMore: boolean;
             isSmartSearch?: boolean;
             smartSearchQuery?: string;
@@ -71,6 +72,7 @@ export function useScrollPosition({
                     pageKey,
                     listState: {
                         ...state,
+                        firstDateReceived: state.firstDateReceived ?? null,
                         scrollPosition: lastSavedPosition.current,
                     },
                 })

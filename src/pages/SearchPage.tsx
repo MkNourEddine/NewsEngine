@@ -5,7 +5,7 @@ import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 import {Tabs, TabsList, TabsTrigger, TabsContent} from '@/components/ui/tabs';
 import {Slider} from '@/components/ui/slider';
-import {Search as SearchIcon, X, RefreshCw, Sparkles, BookOpen, Smartphone, MousePointer2} from 'lucide-react';
+import {Search as SearchIcon, X, RefreshCw, Sparkles, BookOpen, Smartphone, Mouse} from 'lucide-react';
 import NewsCard from '@/components/NewsCard';
 import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
@@ -129,6 +129,7 @@ const SearchPage = () => {
                 saveListState({
                     articleIds: articles.map(a => a.id),
                     lastDateReceived: lastDateReceivedRef.current,
+                    firstDateReceived: firstDateReceivedRef.current,
                     hasMore: hasMoreRef.current,
                 });
             } else if (searchMode === 'smart' && smartResults.length > 0) {
@@ -346,6 +347,7 @@ const SearchPage = () => {
             if (restoredArticles.length > 0) {
                 setArticles(restoredArticles);
                 setLastDateReceived(cachedClassicState.lastDateReceived);
+                setFirstDateReceived(cachedClassicState.firstDateReceived);
                 setHasMore(cachedClassicState.hasMore);
                 setIsLoadingArticles(false);
 
@@ -680,7 +682,7 @@ const SearchPage = () => {
                                         </>
                                     ) : (
                                         <>
-                                            <MousePointer2 className="w-4 h-4"/>
+                                            <Mouse className="w-4 h-4"/>
                                             <span>Scroll up to check for newer results</span>
                                         </>
                                     )}
