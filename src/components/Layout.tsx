@@ -25,9 +25,10 @@ import UserMenu from "@/components/UserMenu.tsx";
 
 interface LayoutProps {
     children: React.ReactNode;
+    fluid?: boolean;
 }
 
-const Layout: React.FC<LayoutProps> = ({children}) => {
+const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
     const location = useLocation();
     const {preferences, updatePreferences, customerData} = useAuth();
     const [isScrolled, setIsScrolled] = useState(false);
@@ -57,6 +58,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
     const navLinks = [
         {path: '/', label: 'News', icon: <Newspaper size={20}/>},
         {path: '/notifications', label: 'Notifications', icon: <Bell size={20}/>},
+        {path: '/live', label: 'Live Feed', icon: <Crown size={20} className="text-yellow-500"/>},
         {path: '/settings', label: 'Settings', icon: <Settings size={20}/>},
         {path: '/about', label: 'About', icon: <Info size={20}/>},
     ];
@@ -71,8 +73,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
             className={`flex flex-col min-h-screen ${isUpgradePage || isSubscriptionPage ? "bg-background" : "bg-gray-50 dark:bg-gray-900"}`}>
             {/* Header */}
             <header
-                className={`sticky top-0 z-10 bg-white dark:bg-gray-800 ${
-                    isScrolled ? 'shadow-md' : ''
+                className={`sticky top-0 z-10 bg-white dark:bg-gray-800 ${isScrolled ? 'shadow-md' : ''
                 } transition-shadow duration-300`}
             >
                 <div className="container mx-auto px-4 py-3 flex items-center justify-between">
@@ -90,10 +91,9 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                             <Link
                                 key={link.path}
                                 to={link.path}
-                                className={`px-3 py-2 rounded-md flex items-center ${
-                                    location.pathname === link.path
-                                        ? 'bg-blue-50 text-blue-600 dark:bg-gray-700 dark:text-blue-400'
-                                        : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
+                                className={`px-3 py-2 rounded-md flex items-center ${location.pathname === link.path
+                                    ? 'bg-blue-50 text-blue-600 dark:bg-gray-700 dark:text-blue-400'
+                                    : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
                                 }`}
                             >
                                 {link.icon}
@@ -208,7 +208,7 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                             </Tooltip>
                         </TooltipProvider>
 
-                        <UserMenu />
+                        <UserMenu/>
 
                         {/* Mobile Menu Button */}
                         <div className="md:hidden">
@@ -242,10 +242,9 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                                                     <li key={link.path}>
                                                         <Link
                                                             to={link.path}
-                                                            className={`flex items-center px-4 py-3 rounded-md ${
-                                                                location.pathname === link.path
-                                                                    ? 'bg-blue-50 text-blue-600 dark:bg-gray-700 dark:text-blue-400'
-                                                                    : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
+                                                            className={`flex items-center px-4 py-3 rounded-md ${location.pathname === link.path
+                                                                ? 'bg-blue-50 text-blue-600 dark:bg-gray-700 dark:text-blue-400'
+                                                                : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
                                                             }`}
                                                             onClick={() => setIsMobileMenuOpen(false)}
                                                         >
@@ -339,10 +338,10 @@ const Layout: React.FC<LayoutProps> = ({children}) => {
                 </div>
             </header>
 
-            <SignInBanner />
+            <SignInBanner/>
 
             {/* Main Content */}
-            <main className="flex-grow container mx-auto px-4 py-6">
+            <main className={`flex-grow ${fluid ? '' : 'container'} mx-auto px-4 py-6`}>
                 {children}
             </main>
 

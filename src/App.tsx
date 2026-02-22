@@ -18,6 +18,7 @@ import UpgradeCancel from "@/pages/UpgradeCancel.tsx";
 import UpgradeSuccess from "@/pages/UpgradeSuccess.tsx";
 import {Helmet, HelmetProvider} from "react-helmet-async";
 import SubscriptionPage from "@/pages/SubscriptionPage.tsx";
+import RealtimePage from "@/pages/RealtimePage.tsx";
 import HeadHardReset from "@/components/HeadHardReset.tsx";
 import {Provider} from "react-redux";
 import {store} from "@/store.ts";
@@ -76,6 +77,7 @@ const AppRoutes = () => {
                 <Route path="/contact" element={<ContactPage/>}/>
                 <Route path="/privacy" element={<PrivacyPage/>}/>
                 <Route path="/subscription" element={<SubscriptionPage/>}/>
+                <Route path="/live" element={<RealtimePage/>}/>
                 <Route path="/upgrade" element={<UpgradePage/>}/>
                 <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
                 <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>

@@ -1,0 +1,426 @@
+import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {useAuth} from "@/contexts/AuthContext";
+import Layout from "@/components/Layout";
+import Masonry from "react-masonry-css";
+import RealtimeCard from "@/components/RealtimeCard";
+import {useRealtimeArticles} from "@/hooks/useRealtimeArticles";
+import {useDispatch} from "react-redux";
+import {trimArticles} from "@/lib/repos/realtimeSlice";
+import {
+    Crown,
+    Maximize,
+    Minimize,
+    WifiOff,
+    ArrowRight,
+    AlertTriangle,
+    RefreshCw,
+} from "lucide-react";
+import {Button} from "@/components/ui/button";
+import {Link, useLocation} from "react-router-dom";
+import {Helmet} from "react-helmet-async";
+import SplashScreen from "@/components/SplashScreen";
+import type {AppDispatch} from "@/store";
+
+const appUrl = import.meta.env.VITE_APP_URL;
+
+// ---------------------------------------------------------------------------
+// Subscription status map (mirrors SubscriptionPage)
+// ---------------------------------------------------------------------------
+const subscriptionMessages: Record<
+    string,
+    { title: string; description: string; action: string; actionLink: string }
+> = {
+    incomplete: {
+        title: "Payment Incomplete",
+        description:
+            "Your subscription was created but the first payment hasn't been completed yet. Please complete your payment to access the Live Feed.",
+        action: "Complete Payment",
+        actionLink: "/subscription",
+    },
+    incomplete_expired: {
+        title: "Payment Expired",
+        description:
+            "Your initial payment wasn't completed in time. Please subscribe again to access the Live Feed.",
+        action: "Subscribe Again",
+        actionLink: "/upgrade",
+    },
+    trialing: {
+        title: "Trial Period",
+        description:
+            "You're on a free trial! The Live Feed will be fully available once your trial activates.",
+        action: "View Subscription",
+        actionLink: "/subscription",
+    },
+    past_due: {
+        title: "Payment Past Due",
+        description:
+            "A recent payment failed. Please update your payment method to continue using the Live Feed.",
+        action: "Update Payment",
+        actionLink: "/subscription",
+    },
+    unpaid: {
+        title: "Subscription Unpaid",
+        description:
+            "Your subscription is currently suspended due to unpaid charges. Please update your payment to reactivate.",
+        action: "Reactivate",
+        actionLink: "/subscription",
+    },
+    canceled: {
+        title: "Subscription Canceled",
+        description:
+            "Your subscription has been canceled. Renew your premium plan to access the Live Feed again.",
+        action: "Renew Subscription",
+        actionLink: "/upgrade",
+    },
+    paused: {
+        title: "Subscription Paused",
+        description:
+            "Your subscription is paused. Resume it to access the Live Feed and all premium features.",
+        action: "Resume Subscription",
+        actionLink: "/subscription",
+    },
+};
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+const RealtimePage = () => {
+    const {pathname} = useLocation();
+    const canonical = `${appUrl}${pathname}`;
+
+    const {userData, customerData, isLoading} = useAuth();
+    const dispatch = useDispatch<AppDispatch>();
+
+    // Subscription check
+    const subscriptionStatus = customerData?.subscription?.status;
+    const isPremium = subscriptionStatus === "active";
+    const hasCustomer = !!customerData?.stripeCustomerId;
+
+    // Fullscreen state
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Source IDs
+    const sourceIds = useMemo(
+        () =>
+            userData?.sources ? Object.keys(userData.sources) : [],
+        [userData?.sources]
+    );
+
+    // Realtime hook
+    const {articles, isListening} = useRealtimeArticles({
+        sourceIds,
+        enabled: isPremium && sourceIds.length > 0,
+    });
+
+    // All user keywords (for showing matching keywords on cards)
+    const allKeywords = useMemo(() => {
+        if (!userData?.keywords) return undefined;
+        return Object.values(userData.keywords).map((k: any) => k.keyword as string);
+    }, [userData?.keywords]);
+
+    // Trim articles to viewport capacity on resize
+    useEffect(() => {
+        if (!containerRef.current) return;
+
+        const observer = new ResizeObserver(() => {
+            // Very rough heuristic — keep at most 60 articles to prevent overflow
+            dispatch(trimArticles(60));
+        });
+
+        observer.observe(containerRef.current);
+        return () => observer.disconnect();
+    }, [dispatch]);
+
+    // Fullscreen toggle
+    const toggleFullscreen = useCallback(async () => {
+        try {
+            if (!document.fullscreenElement) {
+                await document.documentElement.requestFullscreen();
+                setIsFullscreen(true);
+            } else {
+                await document.exitFullscreen();
+                setIsFullscreen(false);
+            }
+        } catch (e) {
+            console.error("Fullscreen error:", e);
+        }
+    }, []);
+
+    // Listen for fullscreen change (e.g. pressing Esc)
+    useEffect(() => {
+        const handler = () => {
+            const fs = !!document.fullscreenElement;
+            setIsFullscreen(fs);
+            document.body.style.overflow = fs ? "hidden" : "";
+        };
+        document.addEventListener("fullscreenchange", handler);
+        return () => {
+            document.removeEventListener("fullscreenchange", handler);
+            document.body.style.overflow = "";
+        };
+    }, []);
+
+
+    // -----------------------------------------------------------------------
+    // Loading state
+    // -----------------------------------------------------------------------
+    if (isLoading || !userData) {
+        return <SplashScreen/>;
+    }
+
+    // -----------------------------------------------------------------------
+    // Non-premium: subscription issue messages
+    // -----------------------------------------------------------------------
+    if (!isPremium) {
+        // Determine if user has a subscription with a non-active status
+        const statusMsg =
+            subscriptionStatus && subscriptionMessages[subscriptionStatus]
+                ? subscriptionMessages[subscriptionStatus]
+                : null;
+
+        return (
+            <Layout fluid>
+                <Helmet>
+                    <title>Live Feed | News Engine</title>
+                    <link rel="canonical" href={canonical}/>
+                    <meta property="og:url" content={canonical}/>
+                    <meta property="og:title" content="Live Feed | News Engine"/>
+                    <meta
+                        name="description"
+                        content="Watch breaking news arrive in real time with News Engine's Live Feed. A premium feature for subscribers."
+                    />
+                </Helmet>
+
+                <div className="flex items-center justify-center min-h-[60vh]">
+                    <div className="max-w-md w-full text-center space-y-6 p-8">
+                        {/* Crown icon */}
+                        <div className="relative mx-auto w-fit">
+                            <div className="absolute inset-0 bg-yellow-400/20 rounded-full blur-2xl animate-pulse"/>
+                            <div
+                                className="relative p-5 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full shadow-lg">
+                                <Crown className="h-10 w-10 text-white"/>
+                            </div>
+                        </div>
+
+                        {statusMsg ? (
+                            // Non-active subscription status
+                            <>
+                                <div>
+                                    <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50">
+                                        {statusMsg.title}
+                                    </h2>
+                                    <p className="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
+                                        {statusMsg.description}
+                                    </p>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                    <Link to={statusMsg.actionLink}>
+                                        <Button
+                                            size="lg"
+                                            className="bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-white shadow-md w-full sm:w-auto"
+                                        >
+                                            <AlertTriangle className="h-4 w-4 mr-2"/>
+                                            {statusMsg.action}
+                                        </Button>
+                                    </Link>
+                                </div>
+                            </>
+                        ) : (
+                            // No subscription at all
+                            <>
+                                <div>
+                                    <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50">
+                                        Live Feed is a Premium Feature
+                                    </h2>
+                                    <p className="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
+                                        Upgrade to Premium to watch breaking news arrive in real time.
+                                        Get instant access to a live, full-screen news experience
+                                        with articles as they happen.
+                                    </p>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                    <Link to="/upgrade">
+                                        <Button
+                                            size="lg"
+                                            className="bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-white shadow-md w-full sm:w-auto"
+                                        >
+                                            <Crown className="h-4 w-4 mr-2"/>
+                                            Upgrade to Premium
+                                            <ArrowRight className="h-4 w-4 ml-2"/>
+                                        </Button>
+                                    </Link>
+                                </div>
+                                <p className="text-xs text-slate-400 dark:text-slate-500">
+                                    Starting at $1/month · Cancel anytime
+                                </p>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </Layout>
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Premium: Live Feed
+    // -----------------------------------------------------------------------
+    const feedContent = (
+        <div
+            ref={containerRef}
+            className={`realtime-feed-container ${isFullscreen ? "realtime-fullscreen" : ""
+            }`}
+        >
+            {/* Fullscreen floating header */}
+            {isFullscreen && (
+                <div className="realtime-fullscreen-bar">
+                    <div className="flex items-center gap-2">
+                        <img
+                            src="/logo.png"
+                            alt="News Engine"
+                            className="h-6"
+                        />
+                        <span className="text-sm font-semibold text-slate-200">
+                            News Engine
+                        </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 text-xs">
+                            {isListening ? (
+                                <>
+                                    <span className="realtime-pulse"/>
+                                    <span className="text-green-400">Live</span>
+                                </>
+                            ) : (
+                                <>
+                                    <WifiOff className="h-3.5 w-3.5 text-slate-400"/>
+                                    <span className="text-slate-400">
+                                        Connecting…
+                                    </span>
+                                </>
+                            )}
+                        </div>
+                        <button
+                            onClick={toggleFullscreen}
+                            className="p-1.5 rounded-md hover:bg-white/10 text-slate-300 transition-colors"
+                            title="Exit full screen"
+                        >
+                            <Minimize className="h-4 w-4"/>
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Articles masonry grid */}
+            {articles.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-center">
+                    <RefreshCw className="h-8 w-8 animate-spin text-slate-400 mb-4"/>
+                    <p className="text-slate-500 dark:text-slate-400">
+                        Waiting for articles to arrive…
+                    </p>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+                        New articles will appear here automatically
+                    </p>
+                </div>
+            ) : (
+                <Masonry
+                    breakpointCols={{
+                        default: 5,
+                        1536: 5,
+                        1280: 4,
+                        1024: 3,
+                        640: 2,
+                        0: 1,
+                    }}
+                    className={`realtime-masonry ${isFullscreen ? "realtime-masonry-fullscreen" : ""}`}
+                    columnClassName="realtime-masonry-column"
+                >
+                    {articles.map((article) => (
+                        <div
+                            key={`rt-${article.source}-${article.id}`}
+                            className="realtime-masonry-item"
+                        >
+                            <RealtimeCard
+                                article={article}
+                                sourceInfo={
+                                    userData!.sources[article.source]
+                                }
+                                highlightKeyword={allKeywords}
+                                userKeywords={userData?.keywords}
+                            />
+                        </div>
+                    ))}
+                </Masonry>
+            )}
+        </div>
+    );
+
+    // In fullscreen mode, skip the Layout wrapper
+    if (isFullscreen) {
+        return (
+            <>
+                <Helmet>
+                    <title>Live Feed | News Engine</title>
+                </Helmet>
+                {feedContent}
+            </>
+        );
+    }
+
+    return (
+        <Layout fluid>
+            <Helmet>
+                <title>Live Feed | News Engine</title>
+                <link rel="canonical" href={canonical}/>
+                <meta property="og:url" content={canonical}/>
+                <meta
+                    property="og:title"
+                    content="Live Feed | News Engine"
+                />
+                <meta
+                    name="description"
+                    content="Watch breaking news arrive in real time with News Engine's Live Feed."
+                />
+            </Helmet>
+
+            <div className="space-y-4">
+                {/* Page header */}
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <Crown className="h-5 w-5 text-yellow-500"/>
+                        <h1 className="text-2xl font-bold">Live Feed</h1>
+                        <div className="flex items-center gap-1.5 ml-3 text-xs">
+                            {isListening ? (
+                                <>
+                                    <span className="realtime-pulse"/>
+                                    <span className="text-green-600 dark:text-green-400 font-medium">
+                                        Live
+                                    </span>
+                                </>
+                            ) : (
+                                <>
+                                    <WifiOff className="h-3.5 w-3.5 text-slate-400"/>
+                                    <span className="text-slate-400">
+                                        Connecting…
+                                    </span>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    <button
+                        onClick={toggleFullscreen}
+                        className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                        title="Full screen"
+                    >
+                        <Maximize className="h-5 w-5"/>
+                    </button>
+                </div>
+
+                {feedContent}
+            </div>
+        </Layout>
+    );
+};
+
+export default RealtimePage;
