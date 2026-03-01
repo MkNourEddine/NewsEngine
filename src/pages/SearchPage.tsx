@@ -21,6 +21,8 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
+import AdsterraAd from "@/components/AdsterraAd";
+import {getSubscriptionLimits} from "@/lib/subscription";
 import {
     getPrefs,
     setPrefs,
@@ -44,7 +46,8 @@ const SearchPage = () => {
     const canonical = `${appUrl}${pathname}`;
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const {userData, isLoading} = useAuth();
+    const {userData, customerData, isLoading} = useAuth();
+    const {hasAds} = getSubscriptionLimits(customerData);
     const dispatch = useDispatch<AppDispatch>();
 
     // Search mode (load from preferences)
@@ -689,24 +692,30 @@ const SearchPage = () => {
                                 </div>
                                 <div className="space-y-4">
                                     {currentResults.map((article, index) => (
-                                        <div
-                                            key={`${article.source}-${article.id}`}
-                                            ref={index === currentResults.length - 1 ? lastArticleRef : undefined}
-                                        >
-                                            <NewsCard
-                                                article={article}
-                                                sourceInfo={allSources[article.source]}
-                                                variant="compact"
-                                                highlightKeyword={searchQuery}
-                                                onNavigate={() => {
-                                                    saveListState({
-                                                        articleIds: articles.map(a => a.id),
-                                                        lastDateReceived: lastDateReceivedRef.current,
-                                                        hasMore: hasMoreRef.current,
-                                                    });
-                                                }}
-                                            />
-                                        </div>
+                                        <React.Fragment key={`${article.source}-${article.id}`}>
+                                            <div
+                                                ref={index === currentResults.length - 1 ? lastArticleRef : undefined}
+                                            >
+                                                <NewsCard
+                                                    article={article}
+                                                    sourceInfo={allSources[article.source]}
+                                                    variant="compact"
+                                                    highlightKeyword={searchQuery}
+                                                    onNavigate={() => {
+                                                        saveListState({
+                                                            articleIds: articles.map(a => a.id),
+                                                            lastDateReceived: lastDateReceivedRef.current,
+                                                            hasMore: hasMoreRef.current,
+                                                        });
+                                                    }}
+                                                />
+                                            </div>
+                                            {hasAds && (index + 1) % 5 === 0 && (
+                                                <div key={`ad-${index}`}>
+                                                    <AdsterraAd/>
+                                                </div>
+                                            )}
+                                        </React.Fragment>
                                     ))}
 
                                     {/* spinner while loading more */}
@@ -728,28 +737,35 @@ const SearchPage = () => {
                             </PullToRefresh>
                         ) : (
                             <div className="space-y-4">
-                                {currentResults.map((article) => (
-                                    <div key={`${article.source}-${article.id}`}>
-                                        <NewsCard
-                                            article={article}
-                                            sourceInfo={allSources[article.source]}
-                                            variant="compact"
-                                            highlightKeyword={searchQuery}
-                                            onNavigate={() => {
-                                                saveListState({
-                                                    articleIds: smartResults.map(a => a.id),
-                                                    lastDateReceived: null,
-                                                    hasMore: false,
-                                                    isSmartSearch: true,
-                                                    smartSearchQuery: searchQuery,
-                                                    smartSearchSettings: {
-                                                        maxResults,
-                                                        recencyIndex,
-                                                    },
-                                                });
-                                            }}
-                                        />
-                                    </div>
+                                {currentResults.map((article, index) => (
+                                    <React.Fragment key={`${article.source}-${article.id}`}>
+                                        <div>
+                                            <NewsCard
+                                                article={article}
+                                                sourceInfo={allSources[article.source]}
+                                                variant="compact"
+                                                highlightKeyword={searchQuery}
+                                                onNavigate={() => {
+                                                    saveListState({
+                                                        articleIds: smartResults.map(a => a.id),
+                                                        lastDateReceived: null,
+                                                        hasMore: false,
+                                                        isSmartSearch: true,
+                                                        smartSearchQuery: searchQuery,
+                                                        smartSearchSettings: {
+                                                            maxResults,
+                                                            recencyIndex,
+                                                        },
+                                                    });
+                                                }}
+                                            />
+                                        </div>
+                                        {hasAds && (index + 1) % 5 === 0 && (
+                                            <div key={`ad-smart-${index}`}>
+                                                <AdsterraAd/>
+                                            </div>
+                                        )}
+                                    </React.Fragment>
                                 ))}
                             </div>
                         )}

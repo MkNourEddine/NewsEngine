@@ -17,6 +17,8 @@ import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
+import AdsterraAd from "@/components/AdsterraAd";
+import {getSubscriptionLimits} from "@/lib/subscription";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const PAGE_KEY = "index";
@@ -24,7 +26,7 @@ const PAGE_KEY = "index";
 const Index = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
-    const {userData, isLoading, preferences} = useAuth();
+    const {userData, customerData, isLoading, preferences} = useAuth();
 
     const dispatch = useDispatch<AppDispatch>();
 
@@ -281,7 +283,9 @@ const Index = () => {
         };
     }, []);
 
-    // Function to render articles with ads (unchanged)
+    const {hasAds} = getSubscriptionLimits(customerData);
+
+    // Function to render articles with ads
     const renderArticles = () => {
         const items: React.ReactNode[] = [];
 
@@ -319,6 +323,15 @@ const Index = () => {
                 );
             } else {
                 items.push(articleElement);
+            }
+
+            // Inject an ad after every 5th article for free users
+            if (hasAds && (index + 1) % 5 === 0) {
+                items.push(
+                    <div key={`ad-${index}`}>
+                        <AdsterraAd/>
+                    </div>
+                );
             }
         });
 

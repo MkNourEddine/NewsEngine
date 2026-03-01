@@ -9,6 +9,8 @@ import {toast} from "@/hooks/use-toast";
 import type Article from "@/types/Article.ts";
 import {formatDate} from "@/lib/utils.ts";
 import {LANGUAGE} from "@/constants/dbSchema.ts";
+import AdsterraAd from "@/components/AdsterraAd";
+import {getSubscriptionLimits} from "@/lib/subscription";
 
 interface ArticleReaderProps {
     article: Article;
@@ -17,7 +19,8 @@ interface ArticleReaderProps {
 
 const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const navigate = useNavigate();
-    const {preferences} = useAuth();
+    const {preferences, customerData} = useAuth();
+    const {hasAds} = getSubscriptionLimits(customerData);
     const [fontSize, setFontSize] = useState(preferences.fontSize);
 
     const appUrl = import.meta.env.VITE_APP_URL;
@@ -160,8 +163,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
 
                 {/* Title */}
                 <h1
-                    className={`text-2xl sm:text-3xl font-bold mb-3 ${
-                        isArabic ? "font-arabic text-right" : ""
+                    className={`text-2xl sm:text-3xl font-bold mb-3 ${isArabic ? "font-arabic text-right" : ""
                     }`}
                     dir={isArabic ? "rtl" : "ltr"}
                 >
@@ -171,8 +173,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                 {/* trailText */}
                 {article.trailText && (
                     <p
-                        className={`mb-4 text-gray-700 dark:text-gray-300 ${
-                            isArabic ? "font-arabic text-right" : ""
+                        className={`mb-4 text-gray-700 dark:text-gray-300 ${isArabic ? "font-arabic text-right" : ""
                         }`}
                         dir={isArabic ? "rtl" : "ltr"}
                     >
@@ -182,8 +183,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
 
                 {/* Meta */}
                 <div
-                    className={`flex flex-col text-sm text-gray-600 dark:text-gray-400 mb-4 ${
-                        isArabic ? "font-arabic text-right items-end" : "items-start"
+                    className={`flex flex-col text-sm text-gray-600 dark:text-gray-400 mb-4 ${isArabic ? "font-arabic text-right items-end" : "items-start"
                     }`}
                     dir={isArabic ? "rtl" : "ltr"}
                 >
@@ -224,6 +224,13 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                 )}
 
                 <Separator className="my-6"/>
+
+                {/* Adsterra Ad for free users */}
+                {hasAds && (
+                    <div className="mb-6">
+                        <AdsterraAd/>
+                    </div>
+                )}
 
                 {/* Article Content */}
                 <div

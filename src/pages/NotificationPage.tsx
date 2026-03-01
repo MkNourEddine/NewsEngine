@@ -18,6 +18,8 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import RefreshButton from "@/components/RefreshButton.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
+import AdsterraAd from "@/components/AdsterraAd";
+import {getSubscriptionLimits} from "@/lib/subscription";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -25,7 +27,7 @@ const NotificationPage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
 
-    const {userData, isLoading} = useAuth();
+    const {userData, customerData, isLoading} = useAuth();
     const dispatch = useDispatch<AppDispatch>();
 
     // Articles for the CURRENT tab only (no local keyword filtering)
@@ -294,6 +296,8 @@ const NotificationPage = () => {
 
     useEffect(() => () => observer.current?.disconnect(), []);
 
+    const {hasAds} = getSubscriptionLimits(customerData);
+
     // Render helpers
     const renderArticles = (articlesToRender: Article[]) => {
         const items: React.ReactNode[] = [];
@@ -332,6 +336,15 @@ const NotificationPage = () => {
                 );
             } else {
                 items.push(articleElement);
+            }
+
+            // Inject an ad after every 5th article for free users
+            if (hasAds && (index + 1) % 5 === 0) {
+                items.push(
+                    <div key={`ad-${index}`}>
+                        <AdsterraAd/>
+                    </div>
+                );
             }
         });
 

@@ -94,7 +94,6 @@ const RealtimePage = () => {
     // Subscription check
     const subscriptionStatus = customerData?.subscription?.status;
     const isPremium = subscriptionStatus === "active";
-    const hasCustomer = !!customerData?.stripeCustomerId;
 
     // Fullscreen state
     const [isFullscreen, setIsFullscreen] = useState(false);
