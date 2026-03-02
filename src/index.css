@@ -122,6 +122,13 @@
     .card-masonry {
         @apply columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6;
     }
+
+    /* Ad spanning full width in grid and masonry layouts */
+    .ad-full-width {
+        grid-column: 1 / -1;
+        column-span: all;
+        break-inside: avoid;
+    }
 }
 
 .splash-screen {

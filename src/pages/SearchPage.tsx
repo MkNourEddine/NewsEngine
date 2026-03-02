@@ -710,7 +710,7 @@ const SearchPage = () => {
                                                     }}
                                                 />
                                             </div>
-                                            {hasAds && (index + 1) % 5 === 0 && (
+                                            {hasAds && index + 1 === 6 && (
                                                 <div key={`ad-${index}`}>
                                                     <AdsterraAd/>
                                                 </div>
@@ -760,7 +760,7 @@ const SearchPage = () => {
                                                 }}
                                             />
                                         </div>
-                                        {hasAds && (index + 1) % 5 === 0 && (
+                                        {hasAds && index + 1 === 6 && (
                                             <div key={`ad-smart-${index}`}>
                                                 <AdsterraAd/>
                                             </div>

@@ -338,10 +338,10 @@ const NotificationPage = () => {
                 items.push(articleElement);
             }
 
-            // Inject an ad after every 5th article for free users
-            if (hasAds && (index + 1) % 5 === 0) {
+            // Inject a single ad after the 6th article for free users
+            if (hasAds && index + 1 === 6) {
                 items.push(
-                    <div key={`ad-${index}`}>
+                    <div key={`ad-${index}`} className="ad-full-width">
                         <AdsterraAd/>
                     </div>
                 );
