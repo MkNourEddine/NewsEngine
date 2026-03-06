@@ -19,7 +19,7 @@ interface ArticleReaderProps {
 
 const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const navigate = useNavigate();
-    const {preferences, customerData} = useAuth();
+    const {preferences, customerData, isLoading} = useAuth();
     const {hasAds} = getSubscriptionLimits(customerData);
     const [fontSize, setFontSize] = useState(preferences.fontSize);
 
@@ -225,8 +225,8 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
 
                 <Separator className="my-6"/>
 
-                {/* Adsterra Ad for free users */}
-                {hasAds && (
+                {/* Adsterra Ad for free users (wait for subscription data before rendering) */}
+                {!isLoading && hasAds && (
                     <div className="mb-6">
                         <AdsterraAd/>
                     </div>
