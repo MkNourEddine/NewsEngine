@@ -1,6 +1,9 @@
 import {createSlice, PayloadAction} from "@reduxjs/toolkit";
 import Article from "@/types/Article.ts";
 
+/** Maximum number of articles kept in the realtime feed to prevent memory bloat. */
+const MAX_ARTICLES = 60;
+
 export interface RealtimeArticle extends Article {
     /** true for a few seconds after the article is first received in realtime */
     isNew?: boolean;
@@ -21,12 +24,18 @@ const realtimeSlice = createSlice({
     initialState,
     reducers: {
         setInitialArticles(state, action: PayloadAction<Article[]>) {
-            state.articles = action.payload.map(a => ({...a, isNew: false}));
+            state.articles = action.payload
+                .slice(0, MAX_ARTICLES)
+                .map(a => ({...a, isNew: false}));
         },
         addRealtimeArticle(state, action: PayloadAction<Article>) {
             // Avoid duplicates
             if (state.articles.some(a => a.id === action.payload.id)) return;
             state.articles.unshift({...action.payload, isNew: true});
+            // Drop oldest articles beyond the cap
+            if (state.articles.length > MAX_ARTICLES) {
+                state.articles = state.articles.slice(0, MAX_ARTICLES);
+            }
         },
         clearNewFlag(state, action: PayloadAction<string>) {
             const article = state.articles.find(a => a.id === action.payload);
