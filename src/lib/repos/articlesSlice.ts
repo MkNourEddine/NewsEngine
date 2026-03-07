@@ -1,15 +1,24 @@
-import {createSlice, createEntityAdapter} from "@reduxjs/toolkit";
+import {createSlice, createEntityAdapter, PayloadAction} from "@reduxjs/toolkit";
 import Article from "@/types/Article.ts";
 
-const articlesAdapter = createEntityAdapter<Article>({
-    sortComparer: (a, b) => b.dateReceived - a.dateReceived,
-});
+/** Maximum number of full article details kept in the store. */
+const MAX_ARTICLES = 1000;
+
+const articlesAdapter = createEntityAdapter<Article>();
 
 const articlesSlice = createSlice({
     name: "articles",
     initialState: articlesAdapter.getInitialState(),
     reducers: {
-        upsertArticles: articlesAdapter.upsertMany
+        upsertArticles(state, action: PayloadAction<Article[]>) {
+            articlesAdapter.upsertMany(state, action.payload);
+            // Drop oldest articles beyond the cap
+            if (state.ids.length > MAX_ARTICLES) {
+                // FIFO: remove the earliest-inserted entries (front of the array)
+                const idsToRemove = state.ids.slice(0, state.ids.length - MAX_ARTICLES);
+                articlesAdapter.removeMany(state, idsToRemove as string[]);
+            }
+        },
     },
 });
 
