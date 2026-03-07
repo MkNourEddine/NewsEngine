@@ -11,7 +11,7 @@ import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation, useSearchParams} from "react-router-dom";
-import {fetchArticleById, fetchArticles, fetchNewerArticles} from "@/lib/repos/articleRepo.ts";
+import {fetchArticleById, fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/repos/articleRepo.ts";
 import {fetchSources} from "@/lib/repos/sourceRepo.ts";
 import {useDispatch, useSelector} from "react-redux";
 import type {AppDispatch, RootState} from "@/store";
@@ -104,7 +104,6 @@ const SearchPage = () => {
     // Redux selectors
     const cachedClassicState = useSelector((state: RootState) => selectListState(state, classicPageKey));
     const cachedSmartState = useSelector((state: RootState) => selectListState(state, smartPageKey));
-    const allArticlesMap = useSelector((state: RootState) => state.articles.entities);
 
     // Scroll position hook (enabled for both classic and smart when there are results)
     const currentResults = searchMode === 'classic' ? articles : smartResults;
@@ -334,30 +333,34 @@ const SearchPage = () => {
         fetchedKeyRef.current = key;
 
         // Try to restore from cache
-        // Capture allArticlesMap at this moment to avoid dependency on it
-        const currentArticlesMap = allArticlesMap;
         if (!restorationAttemptedRef.current && cachedClassicState && cachedClassicState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
-            const restoredArticles: Article[] = [];
-            for (const id of cachedClassicState.articleIds) {
-                const article = currentArticlesMap[id] as Article | undefined;
-                if (article) {
-                    restoredArticles.push(article);
-                }
-            }
-
-            if (restoredArticles.length > 0) {
-                setArticles(restoredArticles);
-                setLastDateReceived(cachedClassicState.lastDateReceived);
-                setFirstDateReceived(cachedClassicState.firstDateReceived);
-                setHasMore(cachedClassicState.hasMore);
-                setIsLoadingArticles(false);
-
-                // Queue scroll position restoration
-                setPendingScrollPosition(cachedClassicState.scrollPosition);
-                return;
-            }
+            // Hydrate articles from cache, re-fetching any evicted by FIFO cap
+            dispatch(hydrateArticlesByIds({articleIds: cachedClassicState.articleIds}))
+                .unwrap()
+                .then((restoredArticles) => {
+                    if (restoredArticles.length > 0) {
+                        setArticles(restoredArticles);
+                        setLastDateReceived(cachedClassicState.lastDateReceived);
+                        setFirstDateReceived(cachedClassicState.firstDateReceived);
+                        setHasMore(cachedClassicState.hasMore);
+                        setIsLoadingArticles(false);
+                        setPendingScrollPosition(cachedClassicState.scrollPosition);
+                    } else {
+                        setArticles([]);
+                        setLastDateReceived(null);
+                        setHasMore(true);
+                        loadArticles(true);
+                    }
+                })
+                .catch(() => {
+                    setArticles([]);
+                    setLastDateReceived(null);
+                    setHasMore(true);
+                    loadArticles(true);
+                });
+            return;
         }
 
         restorationAttemptedRef.current = true;
@@ -368,7 +371,7 @@ const SearchPage = () => {
         setHasMore(true);
 
         loadArticles(true);
-    }, [isLoading, searchParams, searchQuery, searchMode, cachedClassicState, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
+    }, [isLoading, searchParams, searchQuery, searchMode, cachedClassicState, loadArticles, dispatch]);
 
     // Restore scroll position after articles are rendered (both modes)
     useLayoutEffect(() => {
@@ -393,33 +396,31 @@ const SearchPage = () => {
         if (restorationAttemptedRef.current) return;
 
         // Try to restore from cache
-        const currentArticlesMap = allArticlesMap;
         if (cachedSmartState && cachedSmartState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
-            const restoredArticles: Article[] = [];
-            for (const id of cachedSmartState.articleIds) {
-                const article = currentArticlesMap[id] as Article | undefined;
-                if (article) {
-                    restoredArticles.push(article);
-                }
-            }
+            // Hydrate articles from cache, re-fetching any evicted by FIFO cap
+            dispatch(hydrateArticlesByIds({articleIds: cachedSmartState.articleIds}))
+                .unwrap()
+                .then((restoredArticles) => {
+                    if (restoredArticles.length > 0) {
+                        setSmartResults(restoredArticles);
+                        setHasSearched(true);
 
-            if (restoredArticles.length > 0) {
-                setSmartResults(restoredArticles);
-                setHasSearched(true);
+                        // Restore settings if available
+                        if (cachedSmartState.smartSearchSettings) {
+                            setMaxResults(cachedSmartState.smartSearchSettings.maxResults);
+                            setRecencyIndex(cachedSmartState.smartSearchSettings.recencyIndex);
+                        }
 
-                // Restore settings if available
-                if (cachedSmartState.smartSearchSettings) {
-                    setMaxResults(cachedSmartState.smartSearchSettings.maxResults);
-                    setRecencyIndex(cachedSmartState.smartSearchSettings.recencyIndex);
-                }
-
-                // Queue scroll position restoration
-                setPendingScrollPosition(cachedSmartState.scrollPosition);
-            }
+                        setPendingScrollPosition(cachedSmartState.scrollPosition);
+                    }
+                })
+                .catch(() => {
+                    // Silently fail — user can re-search
+                });
         }
-    }, [isLoading, searchMode, searchQuery, smartResults.length, cachedSmartState, allArticlesMap]);
+    }, [isLoading, searchMode, searchQuery, smartResults.length, cachedSmartState, dispatch]);
 
     const lastArticleRef = useCallback(
         (node: HTMLDivElement) => {

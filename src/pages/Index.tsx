@@ -8,7 +8,7 @@ import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
-import {fetchArticles, fetchNewerArticles} from "@/lib/repos/articleRepo.ts";
+import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/repos/articleRepo.ts";
 import {trackEvent} from "@/lib/firebase";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
@@ -50,7 +50,6 @@ const Index = () => {
 
     // Redux selectors
     const cachedListState = useSelector((state: RootState) => selectListState(state, PAGE_KEY));
-    const allArticlesMap = useSelector((state: RootState) => state.articles.entities);
 
     // Scroll position hook
     const {saveListState} = useScrollPosition({
@@ -228,31 +227,33 @@ const Index = () => {
         fetchedKeyRef.current = sourcesKey;
 
         // Try to restore from cache (only once per mount)
-        // Capture allArticlesMap at this moment to avoid dependency on it
-        const currentArticlesMap = allArticlesMap;
         if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
-            // Restore articles from Redux entity cache
-            const restoredArticles: Article[] = [];
-            for (const id of cachedListState.articleIds) {
-                const article = currentArticlesMap[id] as Article | undefined;
-                if (article) {
-                    restoredArticles.push(article);
-                }
-            }
-
-            if (restoredArticles.length > 0) {
-                setArticles(restoredArticles);
-                setLastDateReceived(cachedListState.lastDateReceived);
-                setFirstDateReceived(cachedListState.firstDateReceived);
-                setHasMore(cachedListState.hasMore);
-                setIsLoadingArticles(false);
-
-                // Queue scroll position restoration
-                setPendingScrollPosition(cachedListState.scrollPosition);
-                return;
-            }
+            // Hydrate articles from cache, re-fetching any evicted by FIFO cap
+            dispatch(hydrateArticlesByIds({articleIds: cachedListState.articleIds}))
+                .unwrap()
+                .then((restoredArticles) => {
+                    if (restoredArticles.length > 0) {
+                        setArticles(restoredArticles);
+                        setLastDateReceived(cachedListState.lastDateReceived);
+                        setFirstDateReceived(cachedListState.firstDateReceived);
+                        setHasMore(cachedListState.hasMore);
+                        setIsLoadingArticles(false);
+                        setPendingScrollPosition(cachedListState.scrollPosition);
+                    } else {
+                        // All articles gone, load fresh
+                        setArticles([]);
+                        setLastDateReceived(null);
+                        loadArticles(true);
+                    }
+                })
+                .catch(() => {
+                    setArticles([]);
+                    setLastDateReceived(null);
+                    loadArticles(true);
+                });
+            return;
         }
 
         restorationAttemptedRef.current = true;
@@ -262,7 +263,7 @@ const Index = () => {
         setLastDateReceived(null);
 
         loadArticles(true);
-    }, [isLoading, sourcesKey, cachedListState, dispatch, loadArticles]); // allArticlesMap excluded to prevent re-runs after fetch
+    }, [isLoading, sourcesKey, cachedListState, dispatch, loadArticles]);
 
     // Restore scroll position after articles are rendered
     useLayoutEffect(() => {

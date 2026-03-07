@@ -502,6 +502,72 @@ export const fetchArticleById = createAsyncThunk<
 );
 
 /**
+ * Hydrate a list of article IDs from the Redux cache, re-fetching any
+ * that were evicted by the FIFO cap.  Returns articles in the same order
+ * as the input `articleIds` (missing / unfetchable entries are omitted).
+ */
+export const hydrateArticlesByIds = createAsyncThunk<
+    Article[],
+    { articleIds: string[] },
+    { state: RootState }
+>(
+    "articles/hydrateArticlesByIds",
+    async ({articleIds}, {getState, dispatch}) => {
+        const state = getState();
+        const results: (Article | null)[] = new Array(articleIds.length).fill(null);
+        const missingIndices: number[] = [];
+
+        // 1. Collect cached hits & identify misses
+        for (let i = 0; i < articleIds.length; i++) {
+            const cached = articlesSelectors.selectById(state, articleIds[i]);
+            if (cached) {
+                results[i] = cached as Article;
+            } else {
+                missingIndices.push(i);
+            }
+        }
+
+        // 2. Nothing to re-fetch
+        if (missingIndices.length === 0) {
+            return results.filter((a): a is Article => a !== null);
+        }
+
+        // 3. Look up sourceIds from articles_global for each missing ID
+        const fetched = await Promise.all(
+            missingIndices.map(async (idx) => {
+                const articleId = articleIds[idx];
+                try {
+                    const globalSnap = await get(
+                        ref(database, `${COLLECTIONS.ARTICLES_GLOBAL}/${articleId}`),
+                    );
+                    if (!globalSnap.exists()) return null;
+
+                    const globalData = globalSnap.val() as { source: string };
+                    return fetchArticleFromDb(globalData.source, articleId);
+                } catch {
+                    return null;
+                }
+            }),
+        );
+
+        // 4. Upsert all successfully fetched articles back into Redux
+        const validFetched = fetched.filter((a): a is Article => a !== null);
+        if (validFetched.length > 0) {
+            dispatch(upsertArticles(validFetched));
+        }
+
+        // 5. Merge fetched articles back into results in order
+        for (let j = 0; j < missingIndices.length; j++) {
+            if (fetched[j]) {
+                results[missingIndices[j]] = fetched[j];
+            }
+        }
+
+        return results.filter((a): a is Article => a !== null);
+    },
+);
+
+/**
  * Fetch a single source's info from `sources/{sourceId}`.
  */
 export async function getSourceInfoById(sourceId: string): Promise<any | null> {
