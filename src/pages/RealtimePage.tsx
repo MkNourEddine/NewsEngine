@@ -160,6 +160,49 @@ const RealtimePage = () => {
         };
     }, []);
 
+    // -----------------------------------------------------------------------
+    // Wake Lock — prevent the device from sleeping while viewing the feed
+    // -----------------------------------------------------------------------
+    useEffect(() => {
+        if (!isPremium) return;
+
+        let wakeLock: WakeLockSentinel | null = null;
+        let released = false;
+
+        const requestWakeLock = async () => {
+            try {
+                if ("wakeLock" in navigator) {
+                    wakeLock = await navigator.wakeLock.request("screen");
+                    wakeLock.addEventListener("release", () => {
+                        console.log("[RealtimePage] Wake Lock released");
+                    });
+                    console.log("[RealtimePage] Wake Lock acquired");
+                }
+            } catch (e) {
+                console.warn("[RealtimePage] Wake Lock request failed:", e);
+            }
+        };
+
+        // Re-acquire the lock when the tab becomes visible again
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible" && !released) {
+                requestWakeLock();
+            }
+        };
+
+        requestWakeLock();
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+            released = true;
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+            if (wakeLock) {
+                wakeLock.release().catch(() => {
+                });
+            }
+        };
+    }, [isPremium]);
+
 
     // -----------------------------------------------------------------------
     // Loading state
