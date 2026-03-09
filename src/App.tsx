@@ -22,6 +22,7 @@ import RealtimePage from "@/pages/RealtimePage.tsx";
 import HeadHardReset from "@/components/HeadHardReset.tsx";
 import {Provider} from "react-redux";
 import {store} from "@/store.ts";
+import {RefreshProvider} from "@/contexts/RefreshContext.tsx";
 
 // Disable browser's default scroll restoration to use custom implementation
 if ('scrollRestoration' in window.history) {
@@ -67,22 +68,24 @@ const AppRoutes = () => {
                 <meta name="twitter:image" content={ogImage}/>
             </Helmet>
 
-            <Routes>
-                <Route path="/" element={<Index/>}/>
-                <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
-                <Route path="/notifications" element={<NotificationPage/>}/>
-                <Route path="/settings" element={<SettingsPage/>}/>
-                <Route path="/search" element={<SearchPage/>}/>
-                <Route path="/about" element={<AboutPage/>}/>
-                <Route path="/contact" element={<ContactPage/>}/>
-                <Route path="/privacy" element={<PrivacyPage/>}/>
-                <Route path="/subscription" element={<SubscriptionPage/>}/>
-                <Route path="/live" element={<RealtimePage/>}/>
-                <Route path="/upgrade" element={<UpgradePage/>}/>
-                <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
-                <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
-                <Route path="*" element={<NotFound/>}/>
-            </Routes>
+            <RefreshProvider>
+                <Routes>
+                    <Route path="/" element={<Index/>}/>
+                    <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
+                    <Route path="/notifications" element={<NotificationPage/>}/>
+                    <Route path="/settings" element={<SettingsPage/>}/>
+                    <Route path="/search" element={<SearchPage/>}/>
+                    <Route path="/about" element={<AboutPage/>}/>
+                    <Route path="/contact" element={<ContactPage/>}/>
+                    <Route path="/privacy" element={<PrivacyPage/>}/>
+                    <Route path="/subscription" element={<SubscriptionPage/>}/>
+                    <Route path="/live" element={<RealtimePage/>}/>
+                    <Route path="/upgrade" element={<UpgradePage/>}/>
+                    <Route path="/upgrade/success" element={<UpgradeSuccess/>}/>
+                    <Route path="/upgrade/cancel" element={<UpgradeCancel/>}/>
+                    <Route path="*" element={<NotFound/>}/>
+                </Routes>
+            </RefreshProvider>
         </>
     );
 };

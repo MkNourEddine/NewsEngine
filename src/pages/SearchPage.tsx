@@ -18,7 +18,7 @@ import type {AppDispatch, RootState} from "@/store";
 import {performConfigurableSemanticSearch} from "@/lib/repos/semanticSearchRepo";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
-import RefreshButton from "@/components/RefreshButton.tsx";
+import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import AdsterraAd from "@/components/AdsterraAd";
@@ -223,6 +223,12 @@ const SearchPage = () => {
         restorationAttemptedRef.current = true;
         loadArticles(true);
     }, [dispatch, pageKey, loadArticles]);
+
+    // Register this page's refresh handler with the global FloatingActions (classic mode only)
+    useRegisterRefresh(
+        searchMode === 'classic' && hasSearched ? handleRefresh : null,
+        isLoadingArticles
+    );
 
     // Load NEWER articles (pull-to-refresh) for classic mode
     const loadNewerArticles = useCallback(async () => {
@@ -789,13 +795,6 @@ const SearchPage = () => {
                 )}
             </div>
 
-            {/* Floating refresh button (classic mode only) */}
-            {searchMode === 'classic' && hasSearched && (
-                <RefreshButton
-                    onRefresh={handleRefresh}
-                    isLoading={isLoadingArticles}
-                />
-            )}
         </Layout>
     );
 };

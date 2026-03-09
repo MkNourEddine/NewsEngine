@@ -22,6 +22,7 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 import {trackEvent} from '@/lib/firebase';
 import SignInBanner from "@/components/SignInBanner.tsx";
 import UserMenu from "@/components/UserMenu.tsx";
+import FloatingActions from "@/components/FloatingActions.tsx";
 
 interface LayoutProps {
     children: React.ReactNode;
@@ -372,6 +373,9 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                     © {new Date().getFullYear()} News Engine. All rights reserved.
                 </div>
             </footer>
+
+            {/* Global floating action buttons */}
+            <FloatingActions/>
         </div>
     );
 };

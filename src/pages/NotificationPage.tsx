@@ -15,7 +15,7 @@ import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
-import RefreshButton from "@/components/RefreshButton.tsx";
+import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import AdsterraAd from "@/components/AdsterraAd";
@@ -207,6 +207,9 @@ const NotificationPage = () => {
         restorationAttemptedRef.current = true; // Skip restoration after refresh
         loadArticles(true);
     }, [dispatch, pageKey, loadArticles]);
+
+    // Register this page's refresh handler with the global FloatingActions
+    useRegisterRefresh(handleRefresh, isLoadingArticles);
 
     const lastArticleRef = useCallback(
         (node: HTMLDivElement) => {
@@ -449,11 +452,6 @@ const NotificationPage = () => {
                 )}
             </div>
 
-            {/* Floating refresh button */}
-            <RefreshButton
-                onRefresh={handleRefresh}
-                isLoading={isLoadingArticles}
-            />
         </Layout>
     );
 };

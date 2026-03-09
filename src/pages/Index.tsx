@@ -12,7 +12,7 @@ import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/rep
 import {trackEvent} from "@/lib/firebase";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
-import RefreshButton from "@/components/RefreshButton.tsx";
+import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
@@ -185,6 +185,9 @@ const Index = () => {
         fetchedKeyRef.current = null;
         loadArticles(true);
     }, [dispatch]); // intentionally NOT depending on loadArticles
+
+    // Register this page's refresh handler with the global FloatingActions
+    useRegisterRefresh(handleRefresh, isLoadingArticles);
 
     // Observer for the LAST article (scroll down - load older)
     const lastArticleRef = useCallback((node: HTMLDivElement) => {
@@ -469,11 +472,6 @@ const Index = () => {
                 )}
             </div>
 
-            {/* Floating refresh button */}
-            <RefreshButton
-                onRefresh={handleRefresh}
-                isLoading={isLoadingArticles}
-            />
         </Layout>
     );
 };
