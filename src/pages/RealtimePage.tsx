@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import Masonry from "react-masonry-css";
 import RealtimeCard from "@/components/RealtimeCard";
 import {useRealtimeArticles} from "@/hooks/useRealtimeArticles";
+import {useAdAccess} from "@/hooks/useAdAccess";
 import {useDispatch} from "react-redux";
 import {trimArticles} from "@/lib/repos/realtimeSlice";
 import {
@@ -14,6 +15,11 @@ import {
     ArrowRight,
     AlertTriangle,
     RefreshCw,
+    Tv,
+    Clock,
+    ExternalLink,
+    Timer,
+    Sparkles,
 } from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Link, useLocation} from "react-router-dom";
@@ -88,12 +94,19 @@ const RealtimePage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
 
-    const {userData, customerData, isLoading} = useAuth();
+    const {user, userData, customerData, isLoading} = useAuth();
     const dispatch = useDispatch<AppDispatch>();
 
     // Subscription check
     const subscriptionStatus = customerData?.subscription?.status;
     const isPremium = subscriptionStatus === "active";
+
+    // Ad-gated access for non-premium users
+    const {hasAdAccess, remainingMinutes, isWaitingForReturn, openAdLink} =
+        useAdAccess(user?.uid, isPremium);
+
+    // Whether the user can see the feed (premium OR ad-granted)
+    const canAccessFeed = isPremium || hasAdAccess;
 
     // Fullscreen state
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -109,7 +122,7 @@ const RealtimePage = () => {
     // Realtime hook
     const {articles, isListening} = useRealtimeArticles({
         sourceIds,
-        enabled: isPremium && sourceIds.length > 0,
+        enabled: canAccessFeed && sourceIds.length > 0,
     });
 
     // All user keywords (for showing matching keywords on cards)
@@ -164,7 +177,7 @@ const RealtimePage = () => {
     // Wake Lock — prevent the device from sleeping while viewing the feed
     // -----------------------------------------------------------------------
     useEffect(() => {
-        if (!isPremium) return;
+        if (!canAccessFeed) return;
 
         let wakeLock: WakeLockSentinel | null = null;
         let released = false;
@@ -201,7 +214,7 @@ const RealtimePage = () => {
                 });
             }
         };
-    }, [isPremium]);
+    }, [canAccessFeed]);
 
 
     // -----------------------------------------------------------------------
@@ -212,9 +225,9 @@ const RealtimePage = () => {
     }
 
     // -----------------------------------------------------------------------
-    // Non-premium: subscription issue messages
+    // Non-premium & no ad access: show gate
     // -----------------------------------------------------------------------
-    if (!isPremium) {
+    if (!canAccessFeed) {
         // Determine if user has a subscription with a non-active status
         const statusMsg =
             subscriptionStatus && subscriptionMessages[subscriptionStatus]
@@ -235,7 +248,7 @@ const RealtimePage = () => {
                 </Helmet>
 
                 <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="max-w-md w-full text-center space-y-6 p-8">
+                    <div className="max-w-lg w-full text-center space-y-8 p-8">
                         {/* Crown icon */}
                         <div className="relative mx-auto w-fit">
                             <div className="absolute inset-0 bg-yellow-400/20 rounded-full blur-2xl animate-pulse"/>
@@ -298,6 +311,60 @@ const RealtimePage = () => {
                                 </p>
                             </>
                         )}
+
+                        {/* ─── Ad-gated free access option ─── */}
+                        <div className="ad-gate-section">
+                            <div className="ad-gate-divider">
+                                <div className="ad-gate-divider-line"/>
+                                <span className="ad-gate-divider-text">or try it free</span>
+                                <div className="ad-gate-divider-line"/>
+                            </div>
+
+                            <div className="ad-gate-card">
+                                <div className="ad-gate-card-icon">
+                                    <Tv className="h-6 w-6 text-blue-600 dark:text-blue-400"/>
+                                </div>
+                                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
+                                    Watch a Short Ad
+                                </h3>
+                                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                                    Get <strong>1 hour of free access</strong> to the Live Feed
+                                    by visiting a sponsor link. You can renew anytime!
+                                </p>
+
+                                <Button
+                                    size="lg"
+                                    onClick={openAdLink}
+                                    disabled={isWaitingForReturn}
+                                    className="ad-gate-button"
+                                >
+                                    {isWaitingForReturn ? (
+                                        <>
+                                            <Clock className="h-4 w-4 mr-2 animate-spin"/>
+                                            Waiting for you to return…
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ExternalLink className="h-4 w-4 mr-2"/>
+                                            Watch Ad & Unlock 1 Hour
+                                            <Sparkles className="h-4 w-4 ml-2"/>
+                                        </>
+                                    )}
+                                </Button>
+
+                                {isWaitingForReturn && (
+                                    <p className="text-xs text-blue-600 dark:text-blue-400 animate-pulse">
+                                        Visit the sponsor page, then come back here
+                                    </p>
+                                )}
+
+                                <div
+                                    className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                                    <Timer className="h-3 w-3"/>
+                                    <span>Access lasts 1 hour · Renewable unlimited times</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </Layout>
@@ -426,6 +493,39 @@ const RealtimePage = () => {
             </Helmet>
 
             <div className="space-y-4">
+                {/* Ad-access countdown banner */}
+                {hasAdAccess && !isPremium && (
+                    <div className="ad-countdown-banner">
+                        <div className="flex items-center gap-2">
+                            <Timer className="h-4 w-4 text-blue-600 dark:text-blue-400"/>
+                            <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                {remainingMinutes > 1
+                                    ? `${remainingMinutes} minutes remaining`
+                                    : "Less than a minute remaining"}
+                            </span>
+                        </div>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={openAdLink}
+                            disabled={isWaitingForReturn}
+                            className="ad-countdown-renew"
+                        >
+                            {isWaitingForReturn ? (
+                                <>
+                                    <Clock className="h-3.5 w-3.5 mr-1.5 animate-spin"/>
+                                    Waiting…
+                                </>
+                            ) : (
+                                <>
+                                    <RefreshCw className="h-3.5 w-3.5 mr-1.5"/>
+                                    Watch Ad to Extend
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                )}
+
                 {/* Page header */}
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
