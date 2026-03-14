@@ -17,7 +17,7 @@ import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
-import AdsterraAd from "@/components/AdsterraAd";
+import PropellerAd from "@/components/PropellerAd";
 import {getSubscriptionLimits} from "@/lib/subscription";
 
 const appUrl = import.meta.env.VITE_APP_URL;
@@ -329,14 +329,6 @@ const Index = () => {
                 items.push(articleElement);
             }
 
-            // Inject a single ad after the 6th article for free users
-            if (hasAds && index + 1 === 6) {
-                items.push(
-                    <div key={`ad-${index}`} className="ad-full-width">
-                        <AdsterraAd/>
-                    </div>
-                );
-            }
         });
 
         return items;
@@ -348,6 +340,7 @@ const Index = () => {
 
     return (
         <Layout>
+            {hasAds && <PropellerAd/>}
             <Helmet>
                 <title>Latest News | News Engine - Global News Aggregator</title>
 

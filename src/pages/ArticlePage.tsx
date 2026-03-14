@@ -1,4 +1,7 @@
 import React, {useEffect, useState} from "react";
+import {useAuth} from "@/contexts/AuthContext";
+import {getSubscriptionLimits} from "@/lib/subscription";
+import PropellerAd from "@/components/PropellerAd";
 import {useParams} from "react-router-dom";
 import {trackEvent} from "@/lib/firebase";
 import Layout from "@/components/Layout";
@@ -26,6 +29,8 @@ const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
+    const {customerData} = useAuth();
+    const {hasAds} = getSubscriptionLimits(customerData);
 
     const dispatch = useDispatch<AppDispatch>();
 
@@ -137,6 +142,7 @@ const ArticlePage = () => {
 
     return (
         <Layout>
+            {hasAds && <PropellerAd/>}
             {/* SEO meta when article & sourceInfo available */}
             {article && sourceInfo && (
                 <Helmet>

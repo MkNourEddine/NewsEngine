@@ -18,7 +18,7 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
-import AdsterraAd from "@/components/AdsterraAd";
+import PropellerAd from "@/components/PropellerAd";
 import {getSubscriptionLimits} from "@/lib/subscription";
 
 const appUrl = import.meta.env.VITE_APP_URL;
@@ -344,14 +344,6 @@ const NotificationPage = () => {
                 items.push(articleElement);
             }
 
-            // Inject a single ad after the 6th article for free users
-            if (hasAds && index + 1 === 6) {
-                items.push(
-                    <div key={`ad-${index}`} className="ad-full-width">
-                        <AdsterraAd/>
-                    </div>
-                );
-            }
         });
 
         return items;
@@ -365,6 +357,7 @@ const NotificationPage = () => {
 
     return (
         <Layout>
+            {hasAds && <PropellerAd/>}
             <Helmet>
                 <title>Notifications | News Engine</title>
 

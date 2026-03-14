@@ -21,7 +21,7 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
-import AdsterraAd from "@/components/AdsterraAd";
+import PropellerAd from "@/components/PropellerAd";
 import {getSubscriptionLimits} from "@/lib/subscription";
 import {
     getPrefs,
@@ -534,6 +534,7 @@ const SearchPage = () => {
 
     return (
         <Layout>
+            {hasAds && <PropellerAd/>}
 
             <Helmet>
                 <title>Search News | News Engine</title>
@@ -717,11 +718,6 @@ const SearchPage = () => {
                                                     }}
                                                 />
                                             </div>
-                                            {hasAds && index + 1 === 6 && (
-                                                <div key={`ad-${index}`}>
-                                                    <AdsterraAd/>
-                                                </div>
-                                            )}
                                         </React.Fragment>
                                     ))}
 
@@ -767,11 +763,6 @@ const SearchPage = () => {
                                                 }}
                                             />
                                         </div>
-                                        {hasAds && index + 1 === 6 && (
-                                            <div key={`ad-smart-${index}`}>
-                                                <AdsterraAd/>
-                                            </div>
-                                        )}
                                     </React.Fragment>
                                 ))}
                             </div>

@@ -9,8 +9,6 @@ import {toast} from "@/hooks/use-toast";
 import type Article from "@/types/Article.ts";
 import {formatDate} from "@/lib/utils.ts";
 import {LANGUAGE} from "@/constants/dbSchema.ts";
-import AdsterraAd from "@/components/AdsterraAd";
-import {getSubscriptionLimits} from "@/lib/subscription";
 
 interface ArticleReaderProps {
     article: Article;
@@ -19,8 +17,7 @@ interface ArticleReaderProps {
 
 const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
     const navigate = useNavigate();
-    const {preferences, customerData, isLoading} = useAuth();
-    const {hasAds} = getSubscriptionLimits(customerData);
+    const {preferences} = useAuth();
     const [fontSize, setFontSize] = useState(preferences.fontSize);
 
     const appUrl = import.meta.env.VITE_APP_URL;
@@ -225,12 +222,6 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
 
                 <Separator className="my-6"/>
 
-                {/* Adsterra Ad for free users (wait for subscription data before rendering) */}
-                {!isLoading && hasAds && (
-                    <div className="mb-6">
-                        <AdsterraAd/>
-                    </div>
-                )}
 
                 {/* Article Content */}
                 <div
