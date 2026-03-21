@@ -18,8 +18,6 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
-import PropellerAd from "@/components/PropellerAd";
-import {getSubscriptionLimits} from "@/lib/subscription";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -27,7 +25,7 @@ const NotificationPage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
 
-    const {userData, customerData, isLoading} = useAuth();
+    const {userData, isLoading} = useAuth();
     const dispatch = useDispatch<AppDispatch>();
 
     // Articles for the CURRENT tab only (no local keyword filtering)
@@ -302,8 +300,6 @@ const NotificationPage = () => {
 
     useEffect(() => () => observer.current?.disconnect(), []);
 
-    const {hasAds} = getSubscriptionLimits(customerData);
-
     // Render helpers
     const renderArticles = (articlesToRender: Article[]) => {
         const items: React.ReactNode[] = [];
@@ -357,7 +353,6 @@ const NotificationPage = () => {
 
     return (
         <Layout>
-            {hasAds && <PropellerAd/>}
             <Helmet>
                 <title>Notifications | News Engine</title>
 

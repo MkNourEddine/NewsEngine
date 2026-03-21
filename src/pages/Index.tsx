@@ -17,8 +17,6 @@ import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
-import PropellerAd from "@/components/PropellerAd";
-import {getSubscriptionLimits} from "@/lib/subscription";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const PAGE_KEY = "index";
@@ -26,7 +24,7 @@ const PAGE_KEY = "index";
 const Index = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
-    const {userData, customerData, isLoading, preferences} = useAuth();
+    const {userData, isLoading, preferences} = useAuth();
 
     const dispatch = useDispatch<AppDispatch>();
 
@@ -287,8 +285,6 @@ const Index = () => {
         };
     }, []);
 
-    const {hasAds} = getSubscriptionLimits(customerData);
-
     // Function to render articles with ads
     const renderArticles = () => {
         const items: React.ReactNode[] = [];
@@ -340,7 +336,6 @@ const Index = () => {
 
     return (
         <Layout>
-            {hasAds && <PropellerAd/>}
             <Helmet>
                 <title>Latest News | News Engine - Global News Aggregator</title>
 

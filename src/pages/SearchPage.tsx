@@ -21,8 +21,6 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
-import PropellerAd from "@/components/PropellerAd";
-import {getSubscriptionLimits} from "@/lib/subscription";
 import {
     getPrefs,
     setPrefs,
@@ -46,8 +44,7 @@ const SearchPage = () => {
     const canonical = `${appUrl}${pathname}`;
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const {userData, customerData, isLoading} = useAuth();
-    const {hasAds} = getSubscriptionLimits(customerData);
+    const {isLoading} = useAuth();
     const dispatch = useDispatch<AppDispatch>();
 
     // Search mode (load from preferences)
@@ -534,8 +531,6 @@ const SearchPage = () => {
 
     return (
         <Layout>
-            {hasAds && <PropellerAd/>}
-
             <Helmet>
                 <title>Search News | News Engine</title>
 
