@@ -23,6 +23,7 @@ import {trackEvent} from '@/lib/firebase';
 import SignInBanner from "@/components/SignInBanner.tsx";
 import UserMenu from "@/components/UserMenu.tsx";
 import FloatingActions from "@/components/FloatingActions.tsx";
+import {useMonetag} from "@/hooks/useMonetag";
 
 interface LayoutProps {
     children: React.ReactNode;
@@ -32,6 +33,7 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
     const location = useLocation();
     const {preferences, updatePreferences, customerData} = useAuth();
+    useMonetag();
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
