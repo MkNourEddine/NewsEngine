@@ -173,6 +173,40 @@ const RealtimePage = () => {
         };
     }, []);
 
+    // Auto-hide mouse cursor after 3 s of inactivity in fullscreen
+    useEffect(() => {
+        if (!isFullscreen || !containerRef.current) return;
+
+        const IDLE_MS = 3000;
+        const container = containerRef.current;
+        let timer: ReturnType<typeof setTimeout>;
+
+        const showCursor = () => {
+            container.classList.remove("realtime-cursor-hidden");
+        };
+
+        const hideCursor = () => {
+            container.classList.add("realtime-cursor-hidden");
+        };
+
+        const resetTimer = () => {
+            showCursor();
+            clearTimeout(timer);
+            timer = setTimeout(hideCursor, IDLE_MS);
+        };
+
+        // Start the idle timer immediately
+        timer = setTimeout(hideCursor, IDLE_MS);
+
+        container.addEventListener("mousemove", resetTimer);
+
+        return () => {
+            clearTimeout(timer);
+            container.removeEventListener("mousemove", resetTimer);
+            showCursor();
+        };
+    }, [isFullscreen]);
+
     // -----------------------------------------------------------------------
     // Wake Lock — prevent the device from sleeping while viewing the feed
     // -----------------------------------------------------------------------
