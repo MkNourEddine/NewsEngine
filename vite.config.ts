@@ -90,20 +90,23 @@ function i18nHtmlPlugin(): Plugin {
 
     return {
         name: "i18n-html-transform",
-        transformIndexHtml(html) {
-            return html
-                .replace(/%VITE_LANG%/g, lang)
-                .replace(/%VITE_DIR%/g, dir)
-                .replace(/%SITE_URL%/g, siteUrl)
-                .replace(/%CANONICAL_URL%/g, `${siteUrl}/`)
-                .replace(/%META_TITLE%/g, meta.title)
-                .replace(/%META_DESC%/g, meta.desc)
-                .replace(/%META_KEYWORDS%/g, meta.keywords)
-                .replace(/%OG_LOCALE%/g, meta.ogLocale)
-                .replace(/%OG_IMAGE_ALT%/g, meta.ogImageAlt)
-                .replace(/%NOSCRIPT_TEXT%/g, meta.noscript)
-                .replace("<!-- %HREFLANG_TAGS% -->", hreflangTags)
-                .replace("<!-- %LANG_DETECT_SCRIPT% -->", langDetectScript);
+        transformIndexHtml: {
+            order: "pre",
+            handler(html) {
+                return html
+                    .replace(/%VITE_LANG%/g, lang)
+                    .replace(/%VITE_DIR%/g, dir)
+                    .replace(/%SITE_URL%/g, siteUrl)
+                    .replace(/%CANONICAL_URL%/g, `${siteUrl}/`)
+                    .replace(/%META_TITLE%/g, meta.title)
+                    .replace(/%META_DESC%/g, meta.desc)
+                    .replace(/%META_KEYWORDS%/g, meta.keywords)
+                    .replace(/%OG_LOCALE%/g, meta.ogLocale)
+                    .replace(/%OG_IMAGE_ALT%/g, meta.ogImageAlt)
+                    .replace(/%NOSCRIPT_TEXT%/g, meta.noscript)
+                    .replace("<!-- %HREFLANG_TAGS% -->", hreflangTags)
+                    .replace("<!-- %LANG_DETECT_SCRIPT% -->", langDetectScript);
+            },
         },
     };
 }
