@@ -24,6 +24,7 @@ import HeadHardReset from "@/components/HeadHardReset.tsx";
 import {Provider} from "react-redux";
 import {store} from "@/store.ts";
 import {RefreshProvider} from "@/contexts/RefreshContext.tsx";
+import {t, currentLangMeta} from "@/i18n";
 
 // Disable browser's default scroll restoration to use custom implementation
 if ('scrollRestoration' in window.history) {
@@ -44,9 +45,8 @@ const ScrollToTop = () => {
 
 const AppRoutes = () => {
 
-    const title = "News Engine - Global News Aggregator";
-    const description =
-        "News Engine is a modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests.";
+    const title = t('meta.homeTitle');
+    const description = t('meta.homeDesc');
     const ogImage = `${appUrl}/cover.png`;
 
     return (
@@ -68,7 +68,7 @@ const AppRoutes = () => {
                 <meta property="og:image:alt" content="News Engine — latest global headlines"/>
                 <meta property="og:url" content={appUrl}/>
                 <meta property="og:site_name" content="News Engine"/>
-                <meta property="og:locale" content="en_US"/>
+                <meta property="og:locale" content={currentLangMeta.locale.replace('-', '_')}/>
 
                 {/* Twitter */}
                 <meta name="twitter:card" content="summary_large_image"/>

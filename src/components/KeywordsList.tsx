@@ -1,6 +1,7 @@
 import React from 'react';
 import {Button} from "@/components/ui/button";
 import {Bell, BellOff, Trash2} from "lucide-react";
+import {t} from "@/i18n";
 
 interface Keyword {
     id: string;
@@ -27,9 +28,9 @@ const KeywordsList: React.FC<KeywordsListProps> = ({
     if (keywordsList.length === 0) {
         return (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 text-center">
-                <p className="text-gray-500 dark:text-gray-400 mb-2">No keywords added yet</p>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">{t('keyword.noKeywords')}</p>
                 <p className="text-sm text-gray-400 dark:text-gray-500">
-                    Add keywords to track specific topics in your news feed
+                    {t('keyword.noKeywordsDesc')}
                 </p>
             </div>
         );

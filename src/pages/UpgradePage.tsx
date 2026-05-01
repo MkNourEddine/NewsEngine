@@ -8,6 +8,7 @@ import {useAuth} from "@/contexts/AuthContext.tsx";
 import {getSubscriptionLimits} from "@/lib/subscription.ts";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
+import {t} from '@/i18n';
 import {Link, useLocation} from "react-router-dom";
 
 const appUrl = import.meta.env.VITE_APP_URL;
@@ -74,13 +75,13 @@ export default function UpgradePage() {
             <Layout>
 
                 <Helmet>
-                    <title>Already Premium | News Engine</title>
+                    <title>{t('meta.alreadyPremiumTitle')}</title>
 
                     <link rel="canonical" href={canonical}/>
                     <meta property="og:url" content={canonical}/>
 
-                    <meta property="og:title" content="Already Premium | News Engine"/>
-                    <meta name="twitter:title" content="Already Premium | News Engine"/>
+                    <meta property="og:title" content={t('meta.alreadyPremiumTitle')}/>
+                    <meta name="twitter:title" content={t('meta.alreadyPremiumTitle')}/>
                 </Helmet>
 
                 <div className="min-h-screen">
@@ -93,11 +94,9 @@ export default function UpgradePage() {
                                             <Crown className="h-8 w-8 text-news-yellow"/>
                                         </div>
                                         <div>
-                                            <h2 className="text-2xl font-bold">You're already Premium!</h2>
+                                            <h2 className="text-2xl font-bold">{t('upgrade.alreadyPremium')}</h2>
                                             <p className="text-muted-foreground">
-                                                You have access to all premium features. Manage your subscription from
-                                                your
-                                                account settings.
+                                                {t('upgrade.alreadyPremiumDesc')}
                                             </p>
                                         </div>
                                         <div className="flex gap-2 justify-center">
@@ -106,14 +105,14 @@ export default function UpgradePage() {
                                                     variant="outline"
                                                     size="lg">
                                                     <ArrowLeft className="h-4 w-4 mr-2"/>
-                                                    Go to Dashboard
+                                                    {t('upgrade.goToDashboard')}
                                                 </Button>
                                             </Link>
                                             <Link to="/subscription">
                                                 <Button
                                                     size="lg"
                                                     className="inline-flex items-center bg-news-blue hover:bg-news-blue/90">
-                                                    Manage Subscription
+                                                    {t('upgrade.manageSubscription')}
                                                     <ArrowRight className="h-4 w-4 ml-2"/>
                                                 </Button>
                                             </Link>
@@ -132,13 +131,13 @@ export default function UpgradePage() {
         <Layout>
 
             <Helmet>
-                <title>Upgrade | News Engine</title>
+                <title>{t('meta.upgradeTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Upgrade | News Engine"/>
-                <meta name="twitter:title" content="Upgrade | News Engine"/>
+                <meta property="og:title" content={t('meta.upgradeTitle')}/>
+                <meta name="twitter:title" content={t('meta.upgradeTitle')}/>
             </Helmet>
 
             <div className="min-h-screen">
@@ -148,12 +147,10 @@ export default function UpgradePage() {
                         <div className="text-center space-y-6">
                             <div className="space-y-4">
                                 <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-news-blue via-news-teal to-news-purple bg-clip-text text-transparent">
-                                    Supercharge Your News Experience
+                                    {t('upgrade.heroTitle')}
                                 </h1>
                                 <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                                    Transform how you consume news with unlimited sources, intelligent filtering, and
-                                    personalized
-                                    notifications. Join thousands who've upgraded their information diet.
+                                    {t('upgrade.heroDesc')}
                                 </p>
                             </div>
                         </div>
@@ -166,29 +163,28 @@ export default function UpgradePage() {
                                         <div className="p-2 bg-news-red/10 rounded-full">
                                             <Zap className="h-4 w-4 text-news-red"/>
                                         </div>
-                                        <h3 className="font-semibold text-news-red">You're hitting your limits</h3>
+                                        <h3 className="font-semibold text-news-red">{t('upgrade.hittingLimits')}</h3>
                                     </div>
                                     <p className="text-sm text-muted-foreground">
-                                        Don't let restrictions hold back your news discovery. Upgrade now to unlock
-                                        unlimited potential.
+                                        {t('upgrade.hittingLimitsDesc')}
                                     </p>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                                         <div className="flex justify-between p-3 bg-background/50 rounded-lg">
-                                            <span>Sources:</span>
+                                            <span>{t('upgrade.sources')}</span>
                                             <span
                                                 className={sourcesCount >= limits.maxSources ? "text-news-red font-medium" : ""}>
                                                 {sourcesCount} / {limits.maxSources}
                                             </span>
                                         </div>
                                         <div className="flex justify-between p-3 bg-background/50 rounded-lg">
-                                            <span>Keywords:</span>
+                                            <span>{t('upgrade.keywords')}</span>
                                             <span
                                                 className={keywordsCount >= limits.maxKeywords ? "text-news-red font-medium" : ""}>
                                                 {keywordsCount} / {limits.maxKeywords}
                                             </span>
                                         </div>
                                         <div className="flex justify-between p-3 bg-background/50 rounded-lg">
-                                            <span>Daily Notifications:</span>
+                                            <span>{t('upgrade.dailyNotifications')}</span>
                                             <span
                                                 className={dailyCount >= limits.maxNotificationsPerDay ? "text-news-red font-medium" : ""}>
                                                 {dailyCount} / {limits.maxNotificationsPerDay}
@@ -204,17 +200,17 @@ export default function UpgradePage() {
                             <Card className="relative">
                                 <CardHeader className="pb-4">
                                     <CardTitle className="flex items-center justify-between">
-                                        <span className="text-xl">Free Plan</span>
+                                        <span className="text-xl">{t('upgrade.freePlan')}</span>
                                         <Badge variant="outline" className="text-xs">
-                                            Current
+                                            {t('upgrade.current')}
                                         </Badge>
                                     </CardTitle>
-                                    <p className="text-sm text-muted-foreground">Perfect for getting started</p>
+                                    <p className="text-sm text-muted-foreground">{t('upgrade.perfectStart')}</p>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     <div className="text-center">
                                         <div className="text-4xl font-bold">$0</div>
-                                        <div className="text-sm text-muted-foreground">Forever free</div>
+                                        <div className="text-sm text-muted-foreground">{t('upgrade.freeForever')}</div>
                                     </div>
 
                                     <Separator/>
@@ -223,25 +219,23 @@ export default function UpgradePage() {
                                         <li className="flex items-start gap-3">
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
-                                                <span className="text-sm font-medium">5 keywords maximum</span>
-                                                <p className="text-xs text-muted-foreground">Track your most important
-                                                    topics</p>
+                                                <span className="text-sm font-medium">{t('upgrade.freeKeywords')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.freeKeywordsDesc')}</p>
                                             </div>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
-                                                <span className="text-sm font-medium">10 news sources maximum</span>
-                                                <p className="text-xs text-muted-foreground">Follow your favorite
-                                                    publications</p>
+                                                <span className="text-sm font-medium">{t('upgrade.freeSources')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.freeSourcesDesc')}</p>
                                             </div>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
-                                                <span className="text-sm font-medium">20 notifications per day</span>
-                                                <p className="text-xs text-muted-foreground">Stay informed without
-                                                    overwhelm</p>
+                                                <span
+                                                    className="text-sm font-medium">{t('upgrade.freeNotifications')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.freeNotificationsDesc')}</p>
                                             </div>
                                         </li>
                                         <li className="flex items-start gap-3 opacity-60">
@@ -250,9 +244,8 @@ export default function UpgradePage() {
                                                 <div className="w-2 h-2 bg-news-red rounded-full"></div>
                                             </div>
                                             <div>
-                                                <span className="text-sm">Includes advertisements</span>
-                                                <p className="text-xs text-muted-foreground">Ads help keep the service
-                                                    free</p>
+                                                <span className="text-sm">{t('upgrade.includesAds')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.includesAdsDesc')}</p>
                                             </div>
                                         </li>
                                     </ul>
@@ -265,7 +258,7 @@ export default function UpgradePage() {
                                     <Badge variant="outline"
                                            className="bg-news-yellow text-black font-medium px-4 py-1">
                                         <Crown className="h-3 w-3 mr-1"/>
-                                        Most Popular
+                                        {t('upgrade.mostPopular')}
                                     </Badge>
                                 </div>
 
@@ -274,19 +267,20 @@ export default function UpgradePage() {
 
                                 <CardHeader className="pb-4 relative">
                                     <CardTitle className="flex items-center justify-between">
-                                        <span className="text-xl">Premium Plan</span>
+                                        <span className="text-xl">{t('upgrade.premiumPlan')}</span>
                                         <Badge variant="outline"
                                                className="bg-news-yellow/10 text-news-yellow border-news-yellow/20">
                                             <Zap className="h-3 w-3 mr-1"/>
-                                            Upgrade
+                                            {t('upgrade.title')}
                                         </Badge>
                                     </CardTitle>
-                                    <p className="text-sm text-muted-foreground">Unlimited news intelligence</p>
+                                    <p className="text-sm text-muted-foreground">{t('upgrade.unlimitedIntelligence')}</p>
                                 </CardHeader>
                                 <CardContent className="space-y-6 relative">
                                     <div className="text-center">
-                                        <div className="text-4xl font-bold">$1</div>
-                                        <div className="text-sm text-muted-foreground">per month • Cancel anytime</div>
+                                        <div className="text-4xl font-bold">{t('upgrade.premiumPrice')}</div>
+                                        <div
+                                            className="text-sm text-muted-foreground">{t('upgrade.premiumPriceDesc')}</div>
                                     </div>
 
                                     <Separator/>
@@ -296,37 +290,32 @@ export default function UpgradePage() {
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
                                             <span
-                                                className="text-sm font-bold text-news-yellow">Unlimited keywords</span>
-                                                <p className="text-xs text-muted-foreground">Track every topic that
-                                                    matters
-                                                    to you</p>
+                                                className="text-sm font-bold text-news-yellow">{t('upgrade.unlimitedKeywords')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.unlimitedKeywordsDesc')}</p>
                                             </div>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
                                             <span
-                                                className="text-sm font-bold text-news-yellow">Unlimited news sources</span>
-                                                <p className="text-xs text-muted-foreground">Access global news from any
-                                                    publication</p>
+                                                className="text-sm font-bold text-news-yellow">{t('upgrade.unlimitedSources')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.unlimitedSourcesDesc')}</p>
                                             </div>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
                                             <span
-                                                className="text-sm font-bold text-news-yellow">Unlimited notifications</span>
-                                                <p className="text-xs text-muted-foreground">Never miss breaking news
-                                                    again</p>
+                                                className="text-sm font-bold text-news-yellow">{t('upgrade.unlimitedNotifications')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.unlimitedNotificationsDesc')}</p>
                                             </div>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <Check className="h-5 w-5 text-news-green mt-0.5 flex-shrink-0"/>
                                             <div>
                                             <span
-                                                className="text-sm font-bold text-news-yellow">Ad-free experience</span>
-                                                <p className="text-xs text-muted-foreground">Pure, distraction-free news
-                                                    consumption</p>
+                                                className="text-sm font-bold text-news-yellow">{t('upgrade.adFree')}</span>
+                                                <p className="text-xs text-muted-foreground">{t('upgrade.adFreeDesc')}</p>
                                             </div>
                                         </li>
                                     </ul>
@@ -340,18 +329,18 @@ export default function UpgradePage() {
                                         {isLoading ? (
                                             <>
                                                 <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
-                                                Processing...
+                                                {t('upgrade.processing')}
                                             </>
                                         ) : (
                                             <>
                                                 <Crown className="h-4 w-4 mr-2"/>
-                                                Upgrade to Premium
+                                                {t('upgrade.upgradeButton')}
                                             </>
                                         )}
                                     </Button>
 
                                     <p className="text-xs text-center text-muted-foreground">
-                                        🔒 Secure payment powered by Stripe
+                                        {t('upgrade.securePayment')}
                                     </p>
                                 </CardContent>
                             </Card>
@@ -359,10 +348,10 @@ export default function UpgradePage() {
 
                         <Card className="overflow-hidden">
                             <div className="bg-gradient-to-r from-news-blue/10 via-news-teal/10 to-news-purple/10 p-6">
-                                <CardTitle className="text-2xl text-center mb-2">Why Premium Users Love News
-                                    Engine</CardTitle>
+                                <CardTitle
+                                    className="text-2xl text-center mb-2">{t('upgrade.whyPremiumTitle')}</CardTitle>
                                 <p className="text-center text-muted-foreground">
-                                    Join thousands who've transformed their news experience
+                                    {t('upgrade.whyPremiumDesc')}
                                 </p>
                             </div>
                             <CardContent className="p-8">
@@ -373,12 +362,9 @@ export default function UpgradePage() {
                                             <Zap className="h-8 w-8 text-news-blue"/>
                                         </div>
                                         <div>
-                                            <h3 className="font-bold text-lg mb-2">Unlimited Everything</h3>
+                                            <h3 className="font-bold text-lg mb-2">{t('upgrade.benefit1Title')}</h3>
                                             <p className="text-sm text-muted-foreground leading-relaxed">
-                                                Break free from restrictions. Track unlimited sources, keywords, and get
-                                                as
-                                                many notifications as
-                                                you need.
+                                                {t('upgrade.benefit1Desc')}
                                             </p>
                                         </div>
                                     </div>
@@ -389,12 +375,9 @@ export default function UpgradePage() {
                                             <Check className="h-8 w-8 text-news-green"/>
                                         </div>
                                         <div>
-                                            <h3 className="font-bold text-lg mb-2">Crystal Clear Focus</h3>
+                                            <h3 className="font-bold text-lg mb-2">{t('upgrade.benefit2Title')}</h3>
                                             <p className="text-sm text-muted-foreground leading-relaxed">
-                                                Enjoy a completely ad-free experience. Pure news, zero distractions,
-                                                maximum
-                                                focus on what
-                                                matters.
+                                                {t('upgrade.benefit2Desc')}
                                             </p>
                                         </div>
                                     </div>
@@ -405,11 +388,9 @@ export default function UpgradePage() {
                                             <Crown className="h-8 w-8 text-news-teal"/>
                                         </div>
                                         <div>
-                                            <h3 className="font-bold text-lg mb-2">VIP Treatment</h3>
+                                            <h3 className="font-bold text-lg mb-2">{t('upgrade.benefit3Title')}</h3>
                                             <p className="text-sm text-muted-foreground leading-relaxed">
-                                                Get priority support when you need help. Our team is here to ensure your
-                                                news experience is
-                                                perfect.
+                                                {t('upgrade.benefit3Desc')}
                                             </p>
                                         </div>
                                     </div>
@@ -420,11 +401,9 @@ export default function UpgradePage() {
                                             <Zap className="h-8 w-8 text-news-purple"/>
                                         </div>
                                         <div>
-                                            <h3 className="font-bold text-lg mb-2">Future-Ready</h3>
+                                            <h3 className="font-bold text-lg mb-2">{t('upgrade.benefit4Title')}</h3>
                                             <p className="text-sm text-muted-foreground leading-relaxed">
-                                                Be the first to experience new features and improvements. Shape the
-                                                future
-                                                of news consumption.
+                                                {t('upgrade.benefit4Desc')}
                                             </p>
                                         </div>
                                     </div>

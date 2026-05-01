@@ -5,6 +5,7 @@ import {Switch} from "@/components/ui/switch";
 import {Label} from "@/components/ui/label";
 import {PlusCircle} from "lucide-react";
 import {useToast} from "@/hooks/use-toast";
+import {t} from "@/i18n";
 
 interface KeywordFormProps {
     onAddKeyword: (keyword: string, notificationEnabled: boolean) => Promise<void>;
@@ -21,8 +22,8 @@ const KeywordForm: React.FC<KeywordFormProps> = ({onAddKeyword}) => {
 
         if (!keyword.trim()) {
             toast({
-                title: "Keyword Required",
-                description: "Please enter a keyword to add",
+                title: t('keyword.required'),
+                description: t('keyword.requiredDesc'),
                 variant: "destructive"
             });
             return;
@@ -34,13 +35,13 @@ const KeywordForm: React.FC<KeywordFormProps> = ({onAddKeyword}) => {
             await onAddKeyword(keyword.trim(), notificationEnabled);
             setKeyword('');
             toast({
-                title: "Keyword Added",
-                description: `"${keyword}" added to your keywords list`,
+                title: t('keyword.added'),
+                description: `"${keyword}" ${t('keyword.addedDesc')}`,
             });
         } catch (error) {
             toast({
-                title: "Error Adding Keyword",
-                description: "There was a problem adding your keyword. Please try again.",
+                title: t('keyword.errorAdding'),
+                description: t('keyword.errorAddingDesc'),
                 variant: "destructive"
             });
         } finally {
@@ -51,30 +52,30 @@ const KeywordForm: React.FC<KeywordFormProps> = ({onAddKeyword}) => {
     return (
         <form onSubmit={handleSubmit} className="space-y-4 p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
             <div>
-                <Label htmlFor="keyword">Add Keyword</Label>
+                <Label htmlFor="keyword">{t('keyword.addLabel')}</Label>
                 <div className="flex gap-2 mt-1">
                     <Input
                         id="keyword"
-                        placeholder="Enter keyword or phrase"
+                        placeholder={t('keyword.placeholder')}
                         value={keyword}
                         onChange={(e) => setKeyword(e.target.value)}
                         className="flex-grow"
                     />
                     <Button type="submit" disabled={isSubmitting || !keyword.trim()}>
                         <PlusCircle className="mr-2" size={16}/>
-                        Add
+                        {t('keyword.addButton')}
                     </Button>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Add keywords to track specific topics in your news feed
+                    {t('keyword.trackDesc')}
                 </p>
             </div>
 
             <div className="flex items-center justify-between">
                 <div>
-                    <Label htmlFor="notifications" className="mb-1 block">Enable Notifications</Label>
+                    <Label htmlFor="notifications" className="mb-1 block">{t('keyword.enableNotifications')}</Label>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Receive notifications for articles with this keyword
+                        {t('keyword.notificationDesc')}
                     </p>
                 </div>
                 <Switch

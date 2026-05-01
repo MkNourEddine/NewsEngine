@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="%VITE_LANG%" dir="%VITE_DIR%">
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -10,33 +10,34 @@
     <link rel="apple-touch-icon" href="/logo.png"/>
     <meta name="theme-color" content="#111827"/>
 
-    <title>News Engine - Global News Aggregator</title>
+    <title>%META_TITLE%</title>
     <meta name="description"
-          content="News Engine is a modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+          content="%META_DESC%"/>
     <meta name="keywords"
-          content="news aggregator, global news aggregator, real-time news, live news updates, personalized news app, multilingual news, world news today, breaking news alerts, news from multiple sources, customizable news feed, AI news search, semantic news search, news app with push notifications, international news in English, noticias en español, actualités en français, best news aggregator app 2026"/>
+          content="%META_KEYWORDS%"/>
     <meta name="author" content="News Engine"/>
-    <link rel="canonical" href="https://newsengine.co/"/>
+    <link rel="canonical" href="%CANONICAL_URL%"/>
+    <!-- %HREFLANG_TAGS% -->
 
     <!-- Open Graph -->
-    <meta property="og:title" content="News Engine - Global News Aggregator"/>
+    <meta property="og:title" content="%META_TITLE%"/>
     <meta property="og:description"
-          content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
+          content="%META_DESC%"/>
     <meta property="og:type" content="website"/>
-    <meta property="og:image" content="https://newsengine.co/cover.png"/>
+    <meta property="og:image" content="%SITE_URL%/cover.png"/>
     <meta property="og:image:width" content="1536">
     <meta property="og:image:height" content="1024">
-    <meta property="og:image:alt" content="News Engine — latest global headlines">
-    <meta property="og:url" content="https://newsengine.co/"/>
+    <meta property="og:image:alt" content="%OG_IMAGE_ALT%">
+    <meta property="og:url" content="%CANONICAL_URL%"/>
     <meta property="og:site_name" content="News Engine"/>
-    <meta property="og:locale" content="en_US"/>
+    <meta property="og:locale" content="%OG_LOCALE%"/>
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image"/>
-    <meta name="twitter:title" content="News Engine - Global News Aggregator"/>
+    <meta name="twitter:title" content="%META_TITLE%"/>
     <meta name="twitter:description"
-          content="News Engine - A modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests."/>
-    <meta name="twitter:image" content="https://newsengine.co/cover.png"/>
+          content="%META_DESC%"/>
+    <meta name="twitter:image" content="%SITE_URL%/cover.png"/>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -52,17 +53,17 @@
                 {
                     "@type": "Organization",
                     "name": "News Engine",
-                    "url": "https://newsengine.co/",
-                    "logo": "https://newsengine.co/logo.png"
+                    "url": "%SITE_URL%/",
+                    "logo": "%SITE_URL%/logo.png"
                 },
                 {
                     "@type": "WebSite",
                     "name": "News Engine",
-                    "url": "https://newsengine.co/",
-                    "inLanguage": "en",
+                    "url": "%SITE_URL%/",
+                    "inLanguage": "%VITE_LANG%",
                     "potentialAction": {
                         "@type": "SearchAction",
-                        "target": "https://newsengine.co/search?q={search_term_string}",
+                        "target": "%SITE_URL%/search?q={search_term_string}",
                         "query-input": "required name=search_term_string"
                     }
                 }
@@ -71,12 +72,11 @@
     </script>
 </head>
 <body>
-
+<!-- %LANG_DETECT_SCRIPT% -->
 <div id="root"></div>
 
 <noscript>
-    <p>News Engine works best with JavaScript enabled. Explore the latest headlines across World, Business, Technology,
-        Sports, and more.</p>
+    <p>%NOSCRIPT_TEXT%</p>
 </noscript>
 
 <script type="module" src="/src/main.tsx"></script>

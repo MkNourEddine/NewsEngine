@@ -1,6 +1,7 @@
 import * as React from "react";
 import {useEffect, useState} from "react";
 import {Button} from "@/components/ui/button";
+import {t} from '@/i18n';
 import {useAuth} from "@/contexts/AuthContext";
 import EmailAuthDialog from "@/components/EmailAuthDialog";
 import {
@@ -10,6 +11,7 @@ import {
     X,
     User as UserIcon,
     Link2,
+    Chrome,
 } from "lucide-react";
 
 const DISMISS_KEY = "signInBannerDismissed";
@@ -76,11 +78,9 @@ const SignInBanner: React.FC = () => {
                         <UserIcon className="h-4 w-4"/>
                     </div>
                     <div className="min-w-0">
-                        <h3 className="text-base font-semibold leading-6">
-                            Sign in to personalize your experience
-                        </h3>
+                        <h3 className="text-lg font-semibold">{t('auth.signInTitle')}</h3>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Use Google or email to save preferences and sync across devices.
+                            {t('auth.signInDesc')}
                         </p>
                     </div>
                 </div>
@@ -95,13 +95,13 @@ const SignInBanner: React.FC = () => {
                         {isLoading ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
                         ) : (
-                            <LogIn className="mr-2 h-4 w-4"/>
+                            <Chrome className="h-4 w-4 mr-2"/>
                         )}
                         {popupBlocked
-                            ? "Popup blocked – allow popups and try again"
+                            ? t('auth.popupBlocked')
                             : isLoading
-                                ? "Opening Google…"
-                                : "Continue with Google"}
+                                ? t('auth.openingGoogle')
+                                : t('auth.continueWithGoogle')}
                     </Button>
 
                     <Button
@@ -115,12 +115,12 @@ const SignInBanner: React.FC = () => {
                         ) : (
                             <Link2 className="mr-2 h-4 w-4"/>
                         )}
-                        Keep guest data
+                        {t('auth.keepGuestData')}
                     </Button>
 
                     <EmailAuthDialog
                         triggerClassName="w-full sm:w-auto sm:flex-1 md:flex-none"
-                        triggerText="Use Email"
+                        triggerText={t('auth.useEmail')}
                         defaultTab="signin"
                     />
 

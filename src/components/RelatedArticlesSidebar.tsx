@@ -12,6 +12,7 @@ import {
     type RelatedRef,
 } from "@/lib/repos/articleRepo";
 import {performSemanticSearch} from "@/lib/repos/semanticSearchRepo";
+import {t} from "@/i18n";
 
 export interface RelatedItem {
     article: Article;
@@ -327,7 +328,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
               disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:translate-y-0`}
                         >
                             <ChevronLeft className="w-4 h-4"/>
-                            <span className="hidden sm:inline">Previous</span>
+                            <span className="hidden sm:inline">{t('common.previous')}</span>
                         </button>
 
                         <button
@@ -341,7 +342,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
               active:scale-95
               disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:translate-y-0`}
                         >
-                            <span className="hidden sm:inline">Next</span>
+                            <span className="hidden sm:inline">{t('common.next')}</span>
                             <ChevronRight className="w-4 h-4"/>
                         </button>
                     </div>

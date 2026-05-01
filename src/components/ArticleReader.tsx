@@ -9,6 +9,7 @@ import {toast} from "@/hooks/use-toast";
 import type Article from "@/types/Article.ts";
 import {formatDate} from "@/lib/utils.ts";
 import {LANGUAGE} from "@/constants/dbSchema.ts";
+import {t} from "@/i18n";
 
 interface ArticleReaderProps {
     article: Article;
@@ -70,8 +71,8 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
             } else {
                 await navigator.clipboard.writeText(shareData.url);
                 toast({
-                    title: "Link Copied!",
-                    description: "Article link copied to clipboard",
+                    title: t('article.linkCopied'),
+                    description: t('article.linkCopiedDesc'),
                     duration: 3000,
                 });
             }
@@ -232,7 +233,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                         formatArticleText(article.text)
                     ) : (
                         <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                            <p>This article content is not available.</p>
+                            <p>{t('article.contentNotAvailable')}</p>
                             <Button variant="outline" className="mt-4 bg-transparent" asChild>
                                 <a
                                     href={article.url}
@@ -240,7 +241,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                                     rel="noopener noreferrer"
                                     referrerPolicy="no-referrer"
                                 >
-                                    Read at Source
+                                    {t('article.readAtSource')}
                                     <ExternalLink size={16} className="ml-2"/>
                                 </a>
                             </Button>

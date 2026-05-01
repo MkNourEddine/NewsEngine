@@ -5,6 +5,7 @@ import {Label} from "@/components/ui/label";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Search, Bell, BellOff} from "lucide-react";
+import {t} from "@/i18n";
 
 interface Source {
     id: string;
@@ -80,7 +81,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                 <div className="relative flex-grow">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16}/>
                     <Input
-                        placeholder="Search sources..."
+                        placeholder={t('sources.searchPlaceholder')}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="pl-10"
@@ -94,7 +95,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                         onClick={() => setLanguageFilter(null)}
                         className="text-xs"
                     >
-                        All
+                        {t('common.all')}
                     </Button>
                     {languages.map(lang => (
                         <Button
@@ -175,7 +176,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                                             htmlFor={`notifications-${source.id}`}
                                             className="text-xs text-gray-600 dark:text-gray-400 cursor-pointer"
                                         >
-                                            Notifications
+                                            {t('sources.notifications')}
                                         </Label>
                                     </div>
                                     <Button
@@ -195,7 +196,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
 
             {filteredSources.length === 0 && (
                 <div className="text-center py-8">
-                    <p className="text-gray-500 dark:text-gray-400">No sources found matching your criteria.</p>
+                    <p className="text-gray-500 dark:text-gray-400">{t('sources.noMatch')}</p>
                 </div>
             )}
         </div>

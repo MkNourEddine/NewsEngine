@@ -1,10 +1,12 @@
 import React, {useState} from 'react';
 import {Button} from "@/components/ui/button";
+import {t} from '@/i18n';
 import {Input} from "@/components/ui/input";
 import {Textarea} from "@/components/ui/textarea";
 import {useToast} from "@/hooks/use-toast";
 import {Label} from "@/components/ui/label";
 import {useAuth} from "@/contexts/AuthContext.tsx";
+import {Loader2, Send} from "lucide-react";
 
 const ContactForm: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -32,8 +34,8 @@ const ContactForm: React.FC = () => {
         // Validate form
         if (!formData.name || !formData.email || !formData.message) {
             toast({
-                title: "Missing Fields",
-                description: "Please fill in all required fields",
+                title: t('contact.missingFields'),
+                description: t('contact.missingFieldsDesc'),
                 variant: "destructive"
             });
             return;
@@ -43,8 +45,8 @@ const ContactForm: React.FC = () => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(formData.email)) {
             toast({
-                title: "Invalid Email",
-                description: "Please enter a valid email address",
+                title: t('contact.invalidEmail'),
+                description: t('contact.invalidEmailDesc'),
                 variant: "destructive"
             });
             return;
@@ -70,9 +72,8 @@ const ContactForm: React.FC = () => {
             if (!response.ok) throw new Error("Network response was not ok");
 
             toast({
-                title: "Message Sent!",
-                description:
-                    "Thank you for contacting us. We’ve received your message and will reply soon.",
+                title: t('contact.successTitle'),
+                description: t('contact.successDesc'),
             });
 
             setFormData({
@@ -83,8 +84,8 @@ const ContactForm: React.FC = () => {
             });
         } catch (error) {
             toast({
-                title: "Error",
-                description: "There was a problem sending your message. Please try again.",
+                title: t('contact.errorTitle'),
+                description: t('contact.errorDesc'),
                 variant: "destructive",
             });
         } finally {
@@ -97,12 +98,12 @@ const ContactForm: React.FC = () => {
             <div className="space-y-4">
                 <div>
                     <Label htmlFor="name" className="block mb-1">
-                        Name <span className="text-red-500">*</span>
+                        {t('contact.nameLabel')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                         id="name"
                         name="name"
-                        placeholder="Your name"
+                        placeholder={t('contact.namePlaceholder')}
                         value={formData.name}
                         onChange={handleChange}
                         required
@@ -111,13 +112,13 @@ const ContactForm: React.FC = () => {
 
                 <div>
                     <Label htmlFor="email" className="block mb-1">
-                        Email <span className="text-red-500">*</span>
+                        {t('contact.emailLabel')} <span className="text-red-500">*</span>
                     </Label>
                     <Input
                         id="email"
                         name="email"
                         type="email"
-                        placeholder="your.email@example.com"
+                        placeholder={t('contact.emailPlaceholder')}
                         value={formData.email}
                         onChange={handleChange}
                         required
@@ -126,12 +127,12 @@ const ContactForm: React.FC = () => {
 
                 <div>
                     <Label htmlFor="subject" className="block mb-1">
-                        Subject
+                        {t('contact.subjectLabel')}
                     </Label>
                     <Input
                         id="subject"
                         name="subject"
-                        placeholder="Message subject"
+                        placeholder={t('contact.subjectPlaceholder')}
                         value={formData.subject}
                         onChange={handleChange}
                     />
@@ -139,12 +140,12 @@ const ContactForm: React.FC = () => {
 
                 <div>
                     <Label htmlFor="message" className="block mb-1">
-                        Message <span className="text-red-500">*</span>
+                        {t('contact.messageLabel')} <span className="text-red-500">*</span>
                     </Label>
                     <Textarea
                         id="message"
                         name="message"
-                        placeholder="Your message"
+                        placeholder={t('contact.messagePlaceholder')}
                         rows={5}
                         value={formData.message}
                         onChange={handleChange}
@@ -158,11 +159,21 @@ const ContactForm: React.FC = () => {
                 className="w-full"
                 disabled={isSubmitting}
             >
-                {isSubmitting ? "Sending..." : "Send Message"}
+                {isSubmitting ? (
+                    <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin"/>
+                        {t('contact.sending')}
+                    </>
+                ) : (
+                    <>
+                        <Send className="h-4 w-4 mr-2"/>
+                        {t('contact.submit')}
+                    </>
+                )}
             </Button>
 
             <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                By submitting this form, you agree to our privacy policy and terms of service.
+                {t('contact.formDisclaimer')}
             </p>
         </form>
     );

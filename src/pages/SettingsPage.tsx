@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {t} from '@/i18n';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
@@ -8,7 +9,7 @@ import {Slider} from '@/components/ui/slider';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {Button} from '@/components/ui/button';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle, ExternalLink, Loader2, RefreshCw} from 'lucide-react';
+import {AlertTriangle, ExternalLink, Loader2, RefreshCw, Rss, Bell, SlidersHorizontal, User} from 'lucide-react';
 import SourcesGrid from '@/components/SourcesGrid';
 import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
@@ -51,7 +52,7 @@ const SettingsPage = () => {
                 setIsLoadingSources(false);
             } catch (error) {
                 console.error('Error fetching sources:', error);
-                setError('Failed to load news sources. Please try again later.');
+                setError(t('settings.errorLoadingSources'));
                 setIsLoadingSources(false);
             }
         };
@@ -81,14 +82,14 @@ const SettingsPage = () => {
             await saveUserSources(user.uid, updatedSources);
 
             toast({
-                title: enabled ? "Source Added" : "Source Removed",
-                description: `${sources[sourceId].name} has been ${enabled ? 'added to' : 'removed from'} your sources.`
+                title: enabled ? t('settings.sourceAdded') : t('settings.sourceRemoved'),
+                description: enabled ? `${sources[sourceId].name} ${t('settings.sourceAddedDesc')}` : `${sources[sourceId].name} ${t('settings.sourceRemovedDesc')}`
             });
         } catch (error) {
             console.error('Error updating source:', error);
             toast({
-                title: "Error",
-                description: "Failed to update source. Please try again.",
+                title: t('settings.error'),
+                description: t('settings.errorUpdatingSource'),
                 variant: "destructive"
             });
         } finally {
@@ -114,14 +115,14 @@ const SettingsPage = () => {
             await saveUserSources(user.uid, updatedSources);
 
             toast({
-                title: "Notifications Updated",
-                description: `Notifications for ${sources[sourceId].name} have been ${enabled ? 'enabled' : 'disabled'}.`
+                title: t('settings.notificationsUpdated'),
+                description: enabled ? `${t('settings.notificationsEnabled')}${sources[sourceId].name}` : `${t('settings.notificationsDisabled')}${sources[sourceId].name}`
             });
         } catch (error) {
             console.error('Error updating source notifications:', error);
             toast({
-                title: "Error",
-                description: "Failed to update notifications. Please try again.",
+                title: t('settings.error'),
+                description: t('settings.errorUpdatingNotifications'),
                 variant: "destructive"
             });
         } finally {
@@ -148,14 +149,14 @@ const SettingsPage = () => {
             await deleteUserKeyword(user.uid, keywordId);
 
             toast({
-                title: "Keyword Deleted",
-                description: "The keyword has been removed from your list."
+                title: t('settings.keywordDeleted'),
+                description: t('settings.keywordDeletedDesc')
             });
         } catch (error) {
             console.error('Error deleting keyword:', error);
             toast({
-                title: "Error",
-                description: "Failed to delete keyword. Please try again.",
+                title: t('settings.error'),
+                description: t('settings.errorDeletingKeyword'),
                 variant: "destructive"
             });
         } finally {
@@ -181,14 +182,14 @@ const SettingsPage = () => {
             await updateUserKeywordNotification(user.uid, keywordId, enabled);
 
             toast({
-                title: "Notifications Updated",
-                description: `Notifications for this keyword have been ${enabled ? 'enabled' : 'disabled'}.`
+                title: t('settings.notificationsUpdated'),
+                description: enabled ? t('settings.keywordNotificationsEnabled') : t('settings.keywordNotificationsDisabled')
             });
         } catch (error) {
             console.error('Error updating keyword notifications:', error);
             toast({
-                title: "Error",
-                description: "Failed to update notifications. Please try again.",
+                title: t('settings.error'),
+                description: t('settings.errorUpdatingNotifications'),
                 variant: "destructive"
             });
         } finally {
@@ -199,20 +200,20 @@ const SettingsPage = () => {
     const handleResetPreferences = async () => {
         if (!user) return;
 
-        const confirmed = window.confirm("Are you sure? This will delete all your data and reset your account.");
+        const confirmed = window.confirm(t('settings.confirmReset'));
         if (!confirmed) return;
 
         try {
             setIsResetting(true);
             await resetUserData(user.uid);
             toast({
-                title: "Preferences Reset",
-                description: "Your account has been reset successfully.",
+                title: t('settings.preferencesReset'),
+                description: t('settings.preferencesResetDesc'),
             });
         } catch (err) {
             toast({
-                title: "Error",
-                description: "Failed to reset account. Please try again.",
+                title: t('settings.error'),
+                description: t('settings.errorResettingAccount'),
                 variant: "destructive",
             });
         } finally {
@@ -233,24 +234,24 @@ const SettingsPage = () => {
         <Layout>
 
             <Helmet>
-                <title>Settings | News Engine</title>
+                <title>{t('meta.settingsTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Settings | News Engine"/>
-                <meta name="twitter:title" content="Settings | News Engine"/>
+                <meta property="og:title" content={t('meta.settingsTitle')}/>
+                <meta name="twitter:title" content={t('meta.settingsTitle')}/>
 
-                <meta name="description" content="Manage your preferences, language, and notification settings."/>
+                <meta name="description" content={t('meta.settingsDesc')}/>
                 <meta property="og:description"
-                      content="Manage your preferences, language, and notification settings."/>
+                      content={t('meta.settingsDesc')}/>
                 <meta name="twitter:description"
-                      content="Manage your preferences, language, and notification settings."/>
+                      content={t('meta.settingsDesc')}/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">
                 <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold">Settings</h1>
+                    <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
                     {(isLoadingSources || isSaving) && (
                         <RefreshCw className="animate-spin text-gray-400" size={20}/>
                     )}
@@ -259,24 +260,35 @@ const SettingsPage = () => {
                 {error && (
                     <Alert variant="destructive" className="mb-6">
                         <AlertTriangle className="h-4 w-4"/>
-                        <AlertTitle>Error</AlertTitle>
+                        <AlertTitle>{t('settings.error')}</AlertTitle>
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 )}
 
                 <Tabs defaultValue="sources" className="space-y-6">
                     <TabsList className="mb-2">
-                        <TabsTrigger value="sources">News Sources</TabsTrigger>
-                        <TabsTrigger value="keywords">Keywords</TabsTrigger>
-                        <TabsTrigger value="preferences">Preferences</TabsTrigger>
-                        <TabsTrigger value="account">Account</TabsTrigger>
+                        <TabsTrigger value="sources" className="flex items-center gap-2">
+                            <Rss size={16}/>
+                            {t('settings.sources')}
+                        </TabsTrigger>
+                        <TabsTrigger value="keywords" className="flex items-center gap-2">
+                            <Bell size={16}/>
+                            {t('settings.keywords')}
+                        </TabsTrigger>
+                        <TabsTrigger value="preferences" className="flex items-center gap-2">
+                            <SlidersHorizontal size={16}/>
+                            {t('settings.preferences')}
+                        </TabsTrigger>
+                        <TabsTrigger value="account" className="flex items-center gap-2">
+                            <User size={16}/>
+                            {t('settings.account')}
+                        </TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="sources">
-                        <h2 className="text-xl font-semibold mb-4">Manage News Sources</h2>
+                        <h2 className="text-xl font-semibold mb-4">{t('settings.manageSources')}</h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-6">
-                            Select the news sources you want to see in your feed. You can also toggle notifications for
-                            each source.
+                            {t('settings.manageSourcesDesc')}
                         </p>
 
                         {isLoadingSources ? (
@@ -297,16 +309,16 @@ const SettingsPage = () => {
                     </TabsContent>
 
                     <TabsContent value="keywords">
-                        <h2 className="text-xl font-semibold mb-4">Keyword Notifications</h2>
+                        <h2 className="text-xl font-semibold mb-4">{t('settings.keywordNotifications')}</h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-6">
-                            Add keywords to receive notifications when they appear in news articles.
+                            {t('settings.keywordNotificationsDesc')}
                         </p>
 
                         <div className="space-y-6">
                             <KeywordForm onAddKeyword={handleAddKeyword}/>
 
                             <div>
-                                <h3 className="text-lg font-medium mb-3">Your Keywords</h3>
+                                <h3 className="text-lg font-medium mb-3">{t('settings.yourKeywords')}</h3>
                                 <KeywordsList
                                     keywords={userData?.keywords || {}}
                                     onDeleteKeyword={handleDeleteKeyword}
@@ -317,11 +329,11 @@ const SettingsPage = () => {
                     </TabsContent>
 
                     <TabsContent value="preferences">
-                        <h2 className="text-xl font-semibold mb-4">Appearance & Reading</h2>
+                        <h2 className="text-xl font-semibold mb-4">{t('settings.appearanceAndReading')}</h2>
                         <div className="space-y-6 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                    <Label htmlFor="darkMode">Dark Mode</Label>
+                                    <Label htmlFor="darkMode">{t('settings.darkMode')}</Label>
                                     <Switch
                                         id="darkMode"
                                         checked={preferences.darkMode}
@@ -329,12 +341,12 @@ const SettingsPage = () => {
                                     />
                                 </div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    Switch between light and dark theme
+                                    {t('settings.darkModeDesc')}
                                 </p>
                             </div>
 
                             <div className="space-y-3">
-                                <Label htmlFor="fontSize">Font Size</Label>
+                                <Label htmlFor="fontSize">{t('settings.fontSize')}</Label>
                                 <div className="flex items-center gap-4">
                                     <span className="text-sm">A</span>
                                     <Slider

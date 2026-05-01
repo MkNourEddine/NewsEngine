@@ -1,4 +1,5 @@
 import React from "react";
+import {t} from '@/i18n';
 import {Link, useLocation} from "react-router-dom";
 import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout";
@@ -15,13 +16,13 @@ export default function UpgradeCancelPage() {
     return (
         <Layout>
             <Helmet>
-                <title>Upgrade Cancelled | News Engine</title>
+                <title>{t('meta.upgradeCancelTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Upgrade Cancelled | News Engine"/>
-                <meta name="twitter:title" content="Upgrade Cancelled | News Engine"/>
+                <meta property="og:title" content={t('meta.upgradeCancelTitle')}/>
+                <meta name="twitter:title" content={t('meta.upgradeCancelTitle')}/>
             </Helmet>
 
             <div className="min-h-screen">
@@ -37,36 +38,37 @@ export default function UpgradeCancelPage() {
 
                                     {/* Cancel Message */}
                                     <div className="space-y-2">
-                                        <h1 className="text-3xl font-bold">Upgrade Cancelled</h1>
+                                        <h1 className="text-3xl font-bold">{t('upgradeCancel.title')}</h1>
                                         <p className="text-lg text-muted-foreground">
-                                            No worries! Your upgrade was cancelled.
+                                            {t('upgradeCancel.subtitle')}
                                         </p>
                                     </div>
 
                                     {/* Reassurance */}
                                     <div className="p-4 bg-muted/50 rounded-lg">
                                         <p className="text-sm text-muted-foreground">
-                                            You haven’t been charged. You can keep using News Engine on the free plan.
+                                            {t('upgradeCancel.notCharged')}
                                         </p>
                                     </div>
 
                                     {/* Still interested section */}
                                     <div className="space-y-4">
-                                        <h2 className="text-xl font-semibold">Still interested in Premium?</h2>
+                                        <h2 className="text-xl font-semibold">{t('upgradeCancel.stillInterested')}</h2>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
                                             <div
                                                 className="flex items-center gap-3 p-3 bg-background rounded-lg border">
                                                 <Crown className="h-5 w-5 text-news-yellow flex-shrink-0"/>
-                                                <span className="text-sm">Unlimited everything</span>
+                                                <span
+                                                    className="text-sm">{t('upgradeCancel.unlimitedEverything')}</span>
                                             </div>
                                             <div
                                                 className="flex items-center gap-3 p-3 bg-background rounded-lg border">
                                                 <Crown className="h-5 w-5 text-news-yellow flex-shrink-0"/>
-                                                <span className="text-sm">Ad-free experience</span>
+                                                <span className="text-sm">{t('upgrade.adFree')}</span>
                                             </div>
                                         </div>
                                         <p className="text-sm text-muted-foreground">
-                                            Premium is just $1/month and you can cancel anytime.
+                                            {t('upgradeCancel.premiumJust')}
                                         </p>
                                     </div>
 
@@ -75,14 +77,14 @@ export default function UpgradeCancelPage() {
                                         <Link to="/">
                                             <Button size="lg" variant="outline">
                                                 <ArrowLeft className="h-4 w-4 mr-2"/>
-                                                Back to Dashboard
+                                                {t('upgradeCancel.backToDashboard')}
                                             </Button>
                                         </Link>
                                         <Link to="/upgrade">
                                             <Button size="lg"
                                                     className="bg-news-yellow hover:bg-news-yellow/90 text-black">
                                                 <Crown className="h-4 w-4 mr-2"/>
-                                                Try Again
+                                                {t('upgradeCancel.tryAgain')}
                                             </Button>
                                         </Link>
                                     </div>
@@ -90,8 +92,7 @@ export default function UpgradeCancelPage() {
                                     {/* Support */}
                                     <div className="pt-6 border-t">
                                         <p className="text-sm text-muted-foreground">
-                                            Had trouble with the upgrade process? Contact our support team for
-                                            assistance.
+                                            {t('upgradeCancel.trouble')}
                                         </p>
                                     </div>
                                 </div>

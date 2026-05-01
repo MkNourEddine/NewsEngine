@@ -1,4 +1,5 @@
 import React from 'react';
+import {t} from '@/i18n';
 import Layout from '@/components/Layout';
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
@@ -13,145 +14,103 @@ const PrivacyPage = () => {
         <Layout>
 
             <Helmet>
-                <title>Privacy Policy | News Engine</title>
+                <title>{t('meta.privacyTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
-                <meta property="og:title" content="Privacy Policy | News Engine"/>
-                <meta name="twitter:title" content="Privacy Policy | News Engine"/>
+                <meta property="og:title" content={t('meta.privacyTitle')}/>
+                <meta name="twitter:title" content={t('meta.privacyTitle')}/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto prose dark:prose-invert">
-                <h1>Privacy Policy</h1>
-                <p className="text-gray-500 dark:text-gray-400">Last updated: March 23, 2025</p>
+                <h1>{t('privacy.title')}</h1>
+                <p className="text-gray-500 dark:text-gray-400">{t('privacy.lastUpdated')}</p>
 
                 <section>
-                    <h2>Introduction</h2>
-                    <p>
-                        At News Engine, we respect your privacy and are committed to protecting your personal data. This
-                        privacy policy will inform you about how we look after your personal data when you visit our
-                        website and tell you about your privacy rights and how the law protects you.
-                    </p>
+                    <h2>{t('privacy.introTitle')}</h2>
+                    <p>{t('privacy.introDesc')}</p>
                 </section>
 
                 <section>
-                    <h2>Information We Collect</h2>
-                    <p>We collect the following types of information:</p>
+                    <h2>{t('privacy.collectTitle')}</h2>
+                    <p>{t('privacy.collectDesc')}</p>
                     <ul>
                         <li>
-                            <strong>User Preferences:</strong> Information about your preferred news sources, languages,
-                            countries, and keywords for notifications.
+                            <strong>{t('privacy.collectItem1Title')}</strong> {t('privacy.collectItem1Desc')}
                         </li>
                         <li>
-                            <strong>Usage Data:</strong> Information about how you use our website, including which
-                            articles you view.
+                            <strong>{t('privacy.collectItem2Title')}</strong> {t('privacy.collectItem2Desc')}
                         </li>
                         <li>
-                            <strong>Device Information:</strong> Information about the device and browser you use to
-                            access our service.
+                            <strong>{t('privacy.collectItem3Title')}</strong> {t('privacy.collectItem3Desc')}
                         </li>
                     </ul>
                 </section>
 
                 <section>
-                    <h2>How We Use Your Information</h2>
-                    <p>We use your personal information for the following purposes:</p>
+                    <h2>{t('privacy.useTitle')}</h2>
+                    <p>{t('privacy.useDesc')}</p>
                     <ul>
-                        <li>To provide and maintain our service</li>
-                        <li>To personalize your news feed based on your preferences</li>
-                        <li>To send you notifications about news matching your keywords</li>
-                        <li>To improve our service and user experience</li>
-                        <li>To analyze usage patterns and optimize our website</li>
+                        <li>{t('privacy.useItem1')}</li>
+                        <li>{t('privacy.useItem2')}</li>
+                        <li>{t('privacy.useItem3')}</li>
+                        <li>{t('privacy.useItem4')}</li>
+                        <li>{t('privacy.useItem5')}</li>
                     </ul>
                 </section>
 
                 <section>
-                    <h2>Data Security</h2>
-                    <p>
-                        We implement appropriate security measures to protect your personal information from
-                        unauthorized access, alteration, disclosure, or destruction. All data is stored securely in
-                        Firebase's infrastructure with restricted access.
-                    </p>
+                    <h2>{t('privacy.securityTitle')}</h2>
+                    <p>{t('privacy.securityDesc')}</p>
                 </section>
 
                 <section>
-                    <h2>Data Retention</h2>
-                    <p>
-                        We will retain your personal information only for as long as necessary to fulfill the purposes
-                        outlined in this privacy policy. We will also retain and use your information to the extent
-                        necessary to comply with our legal obligations, resolve disputes, and enforce our policies.
-                    </p>
+                    <h2>{t('privacy.retentionTitle')}</h2>
+                    <p>{t('privacy.retentionDesc')}</p>
                 </section>
 
                 <section>
-                    <h2>Your Rights</h2>
-                    <p>Depending on your location, you may have the following rights regarding your personal data:</p>
+                    <h2>{t('privacy.rightsTitle')}</h2>
+                    <p>{t('privacy.rightsDesc')}</p>
                     <ul>
-                        <li>The right to access your personal data</li>
-                        <li>The right to rectification of inaccurate data</li>
-                        <li>The right to erasure of your personal data</li>
-                        <li>The right to restrict processing of your personal data</li>
-                        <li>The right to data portability</li>
-                        <li>The right to object to processing of your personal data</li>
+                        <li>{t('privacy.rightsItem1')}</li>
+                        <li>{t('privacy.rightsItem2')}</li>
+                        <li>{t('privacy.rightsItem3')}</li>
+                        <li>{t('privacy.rightsItem4')}</li>
+                        <li>{t('privacy.rightsItem5')}</li>
+                        <li>{t('privacy.rightsItem6')}</li>
                     </ul>
-                    <p>
-                        To exercise any of these rights, please contact us at support@newsengine.co.
-                    </p>
+                    <p>{t('privacy.rightsContact')}</p>
                 </section>
 
                 <section>
-                    <h2>Cookies and Tracking</h2>
-                    <p>
-                        We use cookies and similar tracking technologies to track activity on our website and store
-                        certain information. Cookies are files with a small amount of data which may include an
-                        anonymous unique identifier.
-                    </p>
-                    <p>
-                        You can instruct your browser to refuse all cookies or to indicate when a cookie is being sent.
-                        However, if you do not accept cookies, you may not be able to use some portions of our service.
-                    </p>
+                    <h2>{t('privacy.cookiesTitle')}</h2>
+                    <p>{t('privacy.cookiesDesc1')}</p>
+                    <p>{t('privacy.cookiesDesc2')}</p>
                 </section>
 
                 <section>
-                    <h2>Analytics</h2>
-                    <p>
-                        We use Google Analytics to help us understand how our users use the site. Google Analytics uses
-                        cookies to collect information such as how often users visit our site, what pages they visit,
-                        and what other sites they used prior to coming to our site.
-                    </p>
+                    <h2>{t('privacy.analyticsTitle')}</h2>
+                    <p>{t('privacy.analyticsDesc')}</p>
                 </section>
 
                 <section>
-                    <h2>Children's Privacy</h2>
-                    <p>
-                        Our service does not address anyone under the age of 13. We do not knowingly collect personally
-                        identifiable information from children under 13. If you are a parent or guardian and you are
-                        aware that your child has provided us with personal data, please contact us so that we can take
-                        necessary actions.
-                    </p>
+                    <h2>{t('privacy.childrenTitle')}</h2>
+                    <p>{t('privacy.childrenDesc')}</p>
                 </section>
 
                 <section>
-                    <h2>Changes to This Privacy Policy</h2>
-                    <p>
-                        We may update our Privacy Policy from time to time. We will notify you of any changes by posting
-                        the new Privacy Policy on this page and updating the "last updated" date at the top of this
-                        page.
-                    </p>
-                    <p>
-                        You are advised to review this Privacy Policy periodically for any changes. Changes to this
-                        Privacy Policy are effective when they are posted on this page.
-                    </p>
+                    <h2>{t('privacy.changesTitle')}</h2>
+                    <p>{t('privacy.changesDesc1')}</p>
+                    <p>{t('privacy.changesDesc2')}</p>
                 </section>
 
                 <section>
-                    <h2>Contact Us</h2>
-                    <p>
-                        If you have any questions about this Privacy Policy, please contact us:
-                    </p>
+                    <h2>{t('privacy.contactTitle')}</h2>
+                    <p>{t('privacy.contactDesc')}</p>
                     <ul>
-                        <li>By email: support@newsengine.co</li>
-                        <li>By visiting the contact page on our website</li>
+                        <li>{t('privacy.contactEmail')}</li>
+                        <li>{t('privacy.contactPage')}</li>
                     </ul>
                 </section>
             </div>

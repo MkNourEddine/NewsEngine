@@ -26,6 +26,7 @@ import {Link, useLocation} from "react-router-dom";
 import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen";
 import type {AppDispatch} from "@/store";
+import {t} from '@/i18n';
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -37,52 +38,45 @@ const subscriptionMessages: Record<
     { title: string; description: string; action: string; actionLink: string }
 > = {
     incomplete: {
-        title: "Payment Incomplete",
-        description:
-            "Your subscription was created but the first payment hasn't been completed yet. Please complete your payment to access the Live Feed.",
-        action: "Complete Payment",
+        title: t('realtime.paymentIncomplete'),
+        description: t('realtime.paymentIncompleteDesc'),
+        action: t('realtime.completePayment'),
         actionLink: "/subscription",
     },
     incomplete_expired: {
-        title: "Payment Expired",
-        description:
-            "Your initial payment wasn't completed in time. Please subscribe again to access the Live Feed.",
-        action: "Subscribe Again",
+        title: t('realtime.paymentExpired'),
+        description: t('realtime.paymentExpiredDesc'),
+        action: t('realtime.subscribeAgain'),
         actionLink: "/upgrade",
     },
     trialing: {
-        title: "Trial Period",
-        description:
-            "You're on a free trial! The Live Feed will be fully available once your trial activates.",
-        action: "View Subscription",
+        title: t('realtime.trialPeriod'),
+        description: t('realtime.trialPeriodDesc'),
+        action: t('realtime.viewSubscription'),
         actionLink: "/subscription",
     },
     past_due: {
-        title: "Payment Past Due",
-        description:
-            "A recent payment failed. Please update your payment method to continue using the Live Feed.",
-        action: "Update Payment",
+        title: t('realtime.paymentPastDue'),
+        description: t('realtime.paymentPastDueDesc'),
+        action: t('realtime.updatePayment'),
         actionLink: "/subscription",
     },
     unpaid: {
-        title: "Subscription Unpaid",
-        description:
-            "Your subscription is currently suspended due to unpaid charges. Please update your payment to reactivate.",
-        action: "Reactivate",
+        title: t('realtime.subscriptionUnpaid'),
+        description: t('realtime.subscriptionUnpaidDesc'),
+        action: t('realtime.reactivate'),
         actionLink: "/subscription",
     },
     canceled: {
-        title: "Subscription Canceled",
-        description:
-            "Your subscription has been canceled. Renew your premium plan to access the Live Feed again.",
-        action: "Renew Subscription",
+        title: t('realtime.subscriptionCanceled'),
+        description: t('realtime.subscriptionCanceledDesc'),
+        action: t('realtime.renewSubscription'),
         actionLink: "/upgrade",
     },
     paused: {
-        title: "Subscription Paused",
-        description:
-            "Your subscription is paused. Resume it to access the Live Feed and all premium features.",
-        action: "Resume Subscription",
+        title: t('realtime.subscriptionPaused'),
+        description: t('realtime.subscriptionPausedDesc'),
+        action: t('realtime.resumeSubscription'),
         actionLink: "/subscription",
     },
 };
@@ -271,13 +265,13 @@ const RealtimePage = () => {
         return (
             <Layout fluid>
                 <Helmet>
-                    <title>Live Feed | News Engine</title>
+                    <title>{t('meta.realtimeTitle')}</title>
                     <link rel="canonical" href={canonical}/>
                     <meta property="og:url" content={canonical}/>
-                    <meta property="og:title" content="Live Feed | News Engine"/>
+                    <meta property="og:title" content={t('meta.realtimeTitle')}/>
                     <meta
                         name="description"
-                        content="Watch breaking news arrive in real time with News Engine's Live Feed. A premium feature for subscribers."
+                        content={t('meta.realtimeDesc')}
                     />
                 </Helmet>
 
@@ -320,12 +314,10 @@ const RealtimePage = () => {
                             <>
                                 <div>
                                     <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50">
-                                        Live Feed is a Premium Feature
+                                        {t('realtime.premiumFeature')}
                                     </h2>
                                     <p className="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-                                        Upgrade to Premium to watch breaking news arrive in real time.
-                                        Get instant access to a live, full-screen news experience
-                                        with articles as they happen.
+                                        {t('realtime.premiumDesc')}
                                     </p>
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -335,13 +327,13 @@ const RealtimePage = () => {
                                             className="bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-white shadow-md w-full sm:w-auto"
                                         >
                                             <Crown className="h-4 w-4 mr-2"/>
-                                            Upgrade to Premium
+                                            {t('realtime.upgradeToPremium')}
                                             <ArrowRight className="h-4 w-4 ml-2"/>
                                         </Button>
                                     </Link>
                                 </div>
                                 <p className="text-xs text-slate-400 dark:text-slate-500">
-                                    Starting at $1/month · Cancel anytime
+                                    {t('realtime.startingAt')}
                                 </p>
                             </>
                         )}
@@ -350,7 +342,7 @@ const RealtimePage = () => {
                         <div className="ad-gate-section">
                             <div className="ad-gate-divider">
                                 <div className="ad-gate-divider-line"/>
-                                <span className="ad-gate-divider-text">or try it free</span>
+                                <span className="ad-gate-divider-text">{t('realtime.orTryFree')}</span>
                                 <div className="ad-gate-divider-line"/>
                             </div>
 
@@ -359,11 +351,10 @@ const RealtimePage = () => {
                                     <Tv className="h-6 w-6 text-blue-600 dark:text-blue-400"/>
                                 </div>
                                 <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
-                                    Watch a Short Ad
+                                    {t('realtime.watchAd')}
                                 </h3>
                                 <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                                    Get <strong>1 hour of free access</strong> to the Live Feed
-                                    by visiting a sponsor link. You can renew anytime!
+                                    {t('realtime.watchAdDesc')}
                                 </p>
 
                                 <Button
@@ -375,12 +366,12 @@ const RealtimePage = () => {
                                     {isWaitingForReturn ? (
                                         <>
                                             <Clock className="h-4 w-4 mr-2 animate-spin"/>
-                                            Waiting for you to return…
+                                            {t('realtime.waitingReturn')}
                                         </>
                                     ) : (
                                         <>
                                             <ExternalLink className="h-4 w-4 mr-2"/>
-                                            Watch Ad & Unlock 1 Hour
+                                            {t('realtime.watchAdButton')}
                                             <Sparkles className="h-4 w-4 ml-2"/>
                                         </>
                                     )}
@@ -388,14 +379,14 @@ const RealtimePage = () => {
 
                                 {isWaitingForReturn && (
                                     <p className="text-xs text-blue-600 dark:text-blue-400 animate-pulse">
-                                        Visit the sponsor page, then come back here
+                                        {t('realtime.visitSponsor')}
                                     </p>
                                 )}
 
                                 <div
                                     className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                                     <Timer className="h-3 w-3"/>
-                                    <span>Access lasts 1 hour · Renewable unlimited times</span>
+                                    <span>{t('realtime.accessDuration')}</span>
                                 </div>
                             </div>
                         </div>
@@ -432,13 +423,13 @@ const RealtimePage = () => {
                             {isListening ? (
                                 <>
                                     <span className="realtime-pulse"/>
-                                    <span className="text-green-400">Live</span>
+                                    <span className="text-green-400">{t('realtime.live')}</span>
                                 </>
                             ) : (
                                 <>
                                     <WifiOff className="h-3.5 w-3.5 text-slate-400"/>
                                     <span className="text-slate-400">
-                                        Connecting…
+                                        {t('realtime.connecting')}
                                     </span>
                                 </>
                             )}
@@ -446,7 +437,7 @@ const RealtimePage = () => {
                         <button
                             onClick={toggleFullscreen}
                             className="p-1.5 rounded-md hover:bg-white/10 text-slate-300 transition-colors"
-                            title="Exit full screen"
+                            title={t('realtime.exitFullscreen')}
                         >
                             <Minimize className="h-4 w-4"/>
                         </button>
@@ -459,10 +450,10 @@ const RealtimePage = () => {
                 <div className="flex flex-col items-center justify-center py-20 text-center">
                     <RefreshCw className="h-8 w-8 animate-spin text-slate-400 mb-4"/>
                     <p className="text-slate-500 dark:text-slate-400">
-                        Waiting for articles to arrive…
+                        {t('realtime.waitingArticles')}
                     </p>
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                        New articles will appear here automatically
+                        {t('realtime.waitingArticlesDesc')}
                     </p>
                 </div>
             ) : (
@@ -503,7 +494,7 @@ const RealtimePage = () => {
         return (
             <>
                 <Helmet>
-                    <title>Live Feed | News Engine</title>
+                    <title>{t('meta.realtimeTitle')}</title>
                 </Helmet>
                 {feedContent}
             </>
@@ -513,16 +504,16 @@ const RealtimePage = () => {
     return (
         <Layout fluid>
             <Helmet>
-                <title>Live Feed | News Engine</title>
+                <title>{t('meta.realtimeTitle')}</title>
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
                 <meta
                     property="og:title"
-                    content="Live Feed | News Engine"
+                    content={t('meta.realtimeTitle')}
                 />
                 <meta
                     name="description"
-                    content="Watch breaking news arrive in real time with News Engine's Live Feed."
+                    content={t('meta.realtimeDesc')}
                 />
             </Helmet>
 
@@ -534,8 +525,8 @@ const RealtimePage = () => {
                             <Timer className="h-4 w-4 text-blue-600 dark:text-blue-400"/>
                             <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                                 {remainingMinutes > 1
-                                    ? `${remainingMinutes} minutes remaining`
-                                    : "Less than a minute remaining"}
+                                    ? `${remainingMinutes} ${t('realtime.minutesRemaining')}`
+                                    : t('realtime.lessThanMinute')}
                             </span>
                         </div>
                         <Button
@@ -548,12 +539,12 @@ const RealtimePage = () => {
                             {isWaitingForReturn ? (
                                 <>
                                     <Clock className="h-3.5 w-3.5 mr-1.5 animate-spin"/>
-                                    Waiting…
+                                    {t('realtime.waiting')}
                                 </>
                             ) : (
                                 <>
                                     <RefreshCw className="h-3.5 w-3.5 mr-1.5"/>
-                                    Watch Ad to Extend
+                                    {t('realtime.watchAdExtend')}
                                 </>
                             )}
                         </Button>
@@ -564,20 +555,20 @@ const RealtimePage = () => {
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <Crown className="h-5 w-5 text-yellow-500"/>
-                        <h1 className="text-2xl font-bold">Live Feed</h1>
+                        <h1 className="text-2xl font-bold">{t('realtime.title')}</h1>
                         <div className="flex items-center gap-1.5 ml-3 text-xs">
                             {isListening ? (
                                 <>
                                     <span className="realtime-pulse"/>
                                     <span className="text-green-600 dark:text-green-400 font-medium">
-                                        Live
+                                        {t('realtime.live')}
                                     </span>
                                 </>
                             ) : (
                                 <>
                                     <WifiOff className="h-3.5 w-3.5 text-slate-400"/>
                                     <span className="text-slate-400">
-                                        Connecting…
+                                        {t('realtime.connecting')}
                                     </span>
                                 </>
                             )}
@@ -587,7 +578,7 @@ const RealtimePage = () => {
                     <button
                         onClick={toggleFullscreen}
                         className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
-                        title="Full screen"
+                        title={t('realtime.fullscreen')}
                     >
                         <Maximize className="h-5 w-5"/>
                     </button>

@@ -1,4 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect} from 'react';
+import {t} from '@/i18n';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
@@ -354,23 +355,19 @@ const NotificationPage = () => {
     return (
         <Layout>
             <Helmet>
-                <title>Notifications | News Engine</title>
+                <title>{t('meta.notifTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Notifications | News Engine"/>
-                <meta name="twitter:title" content="Notifications | News Engine"/>
-
-                <meta name="description" content="Get the latest alerts and updates on topics you follow."/>
-                <meta property="og:description" content="Get the latest alerts and updates on topics you follow."/>
-                <meta name="twitter:description" content="Get the latest alerts and updates on topics you follow."/>
+                <meta property="og:title" content={t('meta.notifTitle')}/>
+                <meta name="twitter:title" content={t('meta.notifTitle')}/>
             </Helmet>
 
             <div className="space-y-6">
                 <div className="flex justify-between items-center">
                     <h1 className="text-2xl font-bold flex items-center">
-                        <Bell className="mr-2" size={20}/> Notifications
+                        <Bell className="mr-2" size={20}/> {t('notif.title')}
                     </h1>
                     {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
                 </div>
@@ -378,25 +375,24 @@ const NotificationPage = () => {
                 {error && (
                     <Alert variant="destructive">
                         <AlertTriangle className="h-4 w-4"/>
-                        <AlertTitle>Error</AlertTitle>
+                        <AlertTitle>{t('settings.error')}</AlertTitle>
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 )}
 
                 {!hasKeywords ? (
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                        <h2 className="text-xl font-semibold mb-2">No Keywords Found</h2>
+                        <h2 className="text-xl font-semibold mb-2">{t('notif.noKeywords')}</h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-4">
-                            You don't have any keywords set up. Add keywords to receive notifications about specific
-                            topics.
+                            {t('notif.noKeywordsDesc')}
                         </p>
-                        <Button asChild><a href="/settings">Add Keywords</a></Button>
+                        <Button asChild><a href="/settings">{t('notif.goToSettings')}</a></Button>
                     </div>
                 ) : (
                     <>
                         <Tabs defaultValue="all" value={activeKeyword} onValueChange={(v) => setActiveKeyword(v)}>
                             <TabsList className="mb-4 w-full overflow-x-auto flex-nowrap">
-                                <TabsTrigger value="all">All Notifications</TabsTrigger>
+                                <TabsTrigger value="all">{t('notif.allNotifications')}</TabsTrigger>
                                 {userData?.keywords && Object.entries(userData.keywords).map(([id, data]: [string, any]) => (
                                     <TabsTrigger key={id} value={id}>{data.keyword}</TabsTrigger>
                                 ))}
@@ -405,13 +401,14 @@ const NotificationPage = () => {
                             <TabsContent value={activeKeyword}>
                                 {articles.length === 0 && hasMore ? (
                                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 text-center">
-                                        <p className="text-gray-600 dark:text-gray-400">Loading more articles...</p>
+                                        <p className="text-gray-600 dark:text-gray-400">{t('index.loadingMore')}</p>
                                     </div>
                                 ) : articles.length === 0 ? (
                                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 text-center">
                                         <p className="text-gray-600 dark:text-gray-400">
-                                            No articles found
-                                            for {activeKeyword === 'all' ? 'any keywords' : `"${userData?.keywords[activeKeyword]?.keyword}"`}
+                                            {activeKeyword === 'all'
+                                                ? t('notif.noArticlesAnyKeyword')
+                                                : `${t('notif.noArticlesFor')} "${userData?.keywords[activeKeyword]?.keyword}"`}
                                         </p>
                                     </div>
                                 ) : (
@@ -422,12 +419,12 @@ const NotificationPage = () => {
                                             {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
                                                 <>
                                                     <Smartphone className="w-4 h-4"/>
-                                                    <span>Pull down to check for newer articles</span>
+                                                    <span>{t('notif.pullDownHint')}</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <Mouse className="w-4 h-4"/>
-                                                    <span>Scroll up to check for newer articles</span>
+                                                    <span>{t('notif.scrollUpHint')}</span>
                                                 </>
                                             )}
                                         </div>

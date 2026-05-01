@@ -6,6 +6,7 @@ import {Tabs, TabsList, TabsTrigger, TabsContent} from "@/components/ui/tabs";
 import {Label} from "@/components/ui/label";
 import {Input} from "@/components/ui/input";
 import {Button} from "@/components/ui/button";
+import {t} from '@/i18n';
 import {Mail, Loader2, Link2} from "lucide-react";
 import {cn} from "@/lib/utils";
 import {useAuth} from "@/contexts/AuthContext";
@@ -87,11 +88,11 @@ export default function EmailAuthDialog({
 
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Email</DialogTitle>
+                    <DialogTitle>{t('auth.email')}</DialogTitle>
                     <DialogDescription>
                         {tab === "signin"
-                            ? "Sign in with your email and password."
-                            : "Create an account with your email and a password."}
+                            ? t('auth.signInDesc')
+                            : t('auth.signUpDesc')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -100,7 +101,7 @@ export default function EmailAuthDialog({
                         {popupBlocked && (
                             <div
                                 className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                                Your browser blocked a popup. Allow popups if you use Google sign-in.
+                                {t('auth.popupBlocked')}
                             </div>
                         )}
                         {lastAuthError && (
@@ -119,14 +120,14 @@ export default function EmailAuthDialog({
 
                 <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
                     <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="signin">Sign in</TabsTrigger>
-                        <TabsTrigger value="signup">Create account</TabsTrigger>
+                        <TabsTrigger value="signin">{t('auth.signIn')}</TabsTrigger>
+                        <TabsTrigger value="signup">{t('auth.createAccount')}</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="signin" className="mt-4">
                         <form onSubmit={handleSignIn} className="space-y-3">
                             <div className="space-y-1">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('auth.email')}</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -137,7 +138,7 @@ export default function EmailAuthDialog({
                                 {fieldErrors.email && <p className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>}
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="password">Password</Label>
+                                <Label htmlFor="password">{t('auth.password')}</Label>
                                 <Input
                                     id="password"
                                     type="password"
@@ -152,7 +153,7 @@ export default function EmailAuthDialog({
                             <div className="flex flex-col gap-2">
                                 <Button type="submit" disabled={isLoading} className="w-full">
                                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                                    Sign in
+                                    {t('auth.signIn')}
                                 </Button>
                             </div>
                         </form>
@@ -162,14 +163,14 @@ export default function EmailAuthDialog({
                             onClick={handleReset}
                             className="mt-2 text-xs text-muted-foreground hover:underline"
                         >
-                            Forgot password?
+                            {t('auth.forgotPassword')}
                         </button>
                     </TabsContent>
 
                     <TabsContent value="signup" className="mt-4">
                         <form onSubmit={handleSignUp} className="space-y-3">
                             <div className="space-y-1">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('auth.name')}</Label>
                                 <Input
                                     id="name"
                                     autoComplete="name"
@@ -178,7 +179,7 @@ export default function EmailAuthDialog({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="email2">Email</Label>
+                                <Label htmlFor="email2">{t('auth.email')}</Label>
                                 <Input
                                     id="email2"
                                     type="email"
@@ -189,7 +190,7 @@ export default function EmailAuthDialog({
                                 {fieldErrors.email && <p className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>}
                             </div>
                             <div className="space-y-1">
-                                <Label htmlFor="password2">Password</Label>
+                                <Label htmlFor="password2">{t('auth.password')}</Label>
                                 <Input
                                     id="password2"
                                     type="password"
@@ -200,14 +201,14 @@ export default function EmailAuthDialog({
                                 {fieldErrors.password &&
                                     <p className="text-xs text-red-600 mt-1">{fieldErrors.password}</p>}
                                 {!fieldErrors.password && (
-                                    <p className="text-[11px] text-muted-foreground mt-1">At least 6 characters.</p>
+                                    <p className="text-[11px] text-muted-foreground mt-1">{t('auth.passwordHint')}</p>
                                 )}
                             </div>
 
                             <div className="flex flex-col gap-2">
                                 <Button type="submit" disabled={isLoading} className="w-full">
                                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                                    Create account
+                                    {t('auth.createAccount')}
                                 </Button>
 
                                 <Button
@@ -220,7 +221,7 @@ export default function EmailAuthDialog({
                                 >
                                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> :
                                         <Link2 className="mr-2 h-4 w-4"/>}
-                                    Create and keep guest data
+                                    {t('auth.createAndKeepGuest')}
                                 </Button>
                             </div>
                         </form>

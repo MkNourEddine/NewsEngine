@@ -1,5 +1,6 @@
 import React, {useState, useRef, useCallback, useEffect} from 'react';
 import {RefreshCw} from 'lucide-react';
+import {t} from '@/i18n';
 
 interface PullToRefreshProps {
     onRefresh: () => Promise<void> | void;
@@ -182,10 +183,10 @@ const PullToRefresh: React.FC<PullToRefreshProps> = ({
                         ${shouldTrigger || isRefreshing ? 'text-blue-500' : 'text-gray-500 dark:text-gray-400'}
                     `}>
                         {isRefreshing
-                            ? 'Loading...'
+                            ? t('pullRefresh.loading')
                             : shouldTrigger
-                                ? 'Release to refresh'
-                                : 'Pull for new articles'}
+                                ? t('pullRefresh.release')
+                                : t('pullRefresh.pull')}
                     </span>
                 </div>
             </div>

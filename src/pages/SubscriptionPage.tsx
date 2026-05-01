@@ -14,6 +14,7 @@ import {Badge} from "@/components/ui/badge.tsx";
 import {Separator} from "@/components/ui/separator.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {Link, useLocation} from "react-router-dom";
+import {t} from '@/i18n';
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -32,51 +33,44 @@ export default function SubscriptionPage() {
         { label: string; color: string; description: string }
     > = {
         incomplete: {
-            label: "Incomplete",
+            label: t('sub.statusIncomplete'),
             color: "text-yellow-500 border-yellow-300 bg-yellow-50",
-            description:
-                "Your subscription was created but the first payment hasn’t been completed yet.",
+            description: t('sub.statusIncompleteDesc'),
         },
         incomplete_expired: {
-            label: "Incomplete (Expired)",
+            label: t('sub.statusIncompleteExpired'),
             color: "text-gray-500 border-gray-300 bg-gray-50",
-            description:
-                "The first payment wasn’t completed in time. Please try subscribing again.",
+            description: t('sub.statusIncompleteExpiredDesc'),
         },
         trialing: {
-            label: "Trialing",
+            label: t('sub.statusTrialing'),
             color: "text-blue-600 border-blue-300 bg-blue-50",
-            description:
-                "You’re currently enjoying a free trial period. You’ll be charged once it ends.",
+            description: t('sub.statusTrialingDesc'),
         },
         active: {
-            label: "Active",
+            label: t('sub.statusActive'),
             color: "text-green-600 border-green-300 bg-green-50",
-            description:
-                "Your subscription is active and all premium features are available.",
+            description: t('sub.statusActiveDesc'),
         },
         past_due: {
-            label: "Past Due",
+            label: t('sub.statusPastDue'),
             color: "text-orange-600 border-orange-300 bg-orange-50",
-            description:
-                "A recent payment failed. Please update your payment method to avoid interruption.",
+            description: t('sub.statusPastDueDesc'),
         },
         unpaid: {
-            label: "Unpaid",
+            label: t('sub.statusUnpaid'),
             color: "text-red-600 border-red-300 bg-red-50",
-            description:
-                "Your subscription is unpaid and has been suspended. Update payment to reactivate.",
+            description: t('sub.statusUnpaidDesc'),
         },
         canceled: {
-            label: "Canceled",
+            label: t('sub.statusCanceled'),
             color: "text-gray-600 border-gray-300 bg-gray-50",
-            description: "Your subscription has been canceled and will not renew.",
+            description: t('sub.statusCanceledDesc'),
         },
         paused: {
-            label: "Paused",
+            label: t('sub.statusPaused'),
             color: "text-yellow-600 border-yellow-300 bg-yellow-50",
-            description:
-                "Your subscription is currently paused. You can resume it anytime.",
+            description: t('sub.statusPausedDesc'),
         },
     };
 
@@ -130,13 +124,13 @@ export default function SubscriptionPage() {
         return (
             <Layout>
                 <Helmet>
-                    <title>Upgrade to Premium | News Engine</title>
+                    <title>{t('meta.upgradePremiumTitle')}</title>
 
                     <link rel="canonical" href={canonical}/>
                     <meta property="og:url" content={canonical}/>
 
-                    <meta property="og:title" content="Upgrade to Premium | News Engine"/>
-                    <meta name="twitter:title" content="Upgrade to Premium | News Engine"/>
+                    <meta property="og:title" content={t('meta.upgradePremiumTitle')}/>
+                    <meta name="twitter:title" content={t('meta.upgradePremiumTitle')}/>
                 </Helmet>
 
                 <div className="min-h-screen">
@@ -149,9 +143,9 @@ export default function SubscriptionPage() {
                                             <Crown className="h-8 w-8 text-news-yellow"/>
                                         </div>
                                         <div>
-                                            <h2 className="text-2xl font-bold">Go Premium Today!</h2>
+                                            <h2 className="text-2xl font-bold">{t('sub.goPremium')}</h2>
                                             <p className="text-muted-foreground">
-                                                Unlock all premium features and take your experience to the next level.
+                                                {t('sub.goPremiumDesc')}
                                             </p>
                                         </div>
                                         <div className="flex gap-2 justify-center">
@@ -160,14 +154,14 @@ export default function SubscriptionPage() {
                                                     variant="outline"
                                                     size="lg">
                                                     <ArrowLeft className="h-4 w-4 mr-2"/>
-                                                    Go to Dashboard
+                                                    {t('sub.goToDashboard')}
                                                 </Button>
                                             </Link>
                                             <Link to="/upgrade">
                                                 <Button
                                                     size="lg"
                                                     className="inline-flex items-center bg-news-blue hover:bg-news-blue/90">
-                                                    Upgrade Now
+                                                    {t('sub.upgradeNow')}
                                                     <ArrowRight className="h-4 w-4 ml-2"/>
                                                 </Button>
                                             </Link>
@@ -186,13 +180,13 @@ export default function SubscriptionPage() {
     return (
         <Layout>
             <Helmet>
-                <title>Subscription | News Engine</title>
+                <title>{t('meta.subscriptionTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Subscription | News Engine"/>
-                <meta name="twitter:title" content="Subscription | News Engine"/>
+                <meta property="og:title" content={t('meta.subscriptionTitle')}/>
+                <meta name="twitter:title" content={t('meta.subscriptionTitle')}/>
             </Helmet>
 
             <div className="min-h-screen">
@@ -201,9 +195,9 @@ export default function SubscriptionPage() {
                         {/* Header */}
                         <div className="flex items-center gap-4">
                             <div>
-                                <h1 className="text-3xl font-bold">Subscription Management</h1>
+                                <h1 className="text-3xl font-bold">{t('sub.title')}</h1>
                                 <p className="text-muted-foreground">
-                                    Manage your News Engine subscription
+                                    {t('sub.subtitle')}
                                 </p>
                             </div>
                         </div>
@@ -236,7 +230,7 @@ export default function SubscriptionPage() {
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-2">
                                         <Crown className="h-5 w-5 text-news-yellow"/>
-                                        Premium Subscription
+                                        Premium {t('sub.status')}
                                     </CardTitle>
                                 </CardHeader>
 
@@ -245,7 +239,7 @@ export default function SubscriptionPage() {
                                         {/* Status */}
                                         <div className="flex items-center justify-between">
                                             <span className="text-sm text-muted-foreground">
-                                                Status
+                                                {t('sub.status')}
                                             </span>
                                             <Badge variant="outline" className={statusInfo?.color || ""}>
                                                 {statusInfo?.label || "Unknown"}
@@ -254,15 +248,15 @@ export default function SubscriptionPage() {
 
                                         {/* Plan */}
                                         <div className="flex items-center justify-between">
-                                            <span className="text-sm text-muted-foreground">Plan</span>
-                                            <span className="font-medium">Premium - $1/month</span>
+                                            <span className="text-sm text-muted-foreground">{t('sub.plan')}</span>
+                                            <span className="font-medium">{t('sub.planValue')}</span>
                                         </div>
 
                                         {/* Last Updated */}
                                         {customerData?.subscription?.updatedAt && (
                                             <div className="flex items-center justify-between">
                                                 <span className="text-sm text-muted-foreground">
-                                                  Last Updated
+                                                  {t('sub.lastUpdated')}
                                                 </span>
                                                 <span className="text-sm">
                                                   {new Date(
@@ -276,12 +270,12 @@ export default function SubscriptionPage() {
 
                                         {/* Benefits */}
                                         <div className="space-y-2">
-                                            <h4 className="font-medium text-sm">Premium Benefits</h4>
+                                            <h4 className="font-medium text-sm">{t('sub.premiumBenefits')}</h4>
                                             <ul className="text-sm text-muted-foreground space-y-1">
-                                                <li>• Unlimited keywords</li>
-                                                <li>• Unlimited news sources</li>
-                                                <li>• Unlimited notifications</li>
-                                                <li>• Ad-free experience</li>
+                                                <li>• {t('sub.unlimitedKeywords')}</li>
+                                                <li>• {t('sub.unlimitedSources')}</li>
+                                                <li>• {t('sub.unlimitedNotifications')}</li>
+                                                <li>• {t('sub.adFree')}</li>
                                             </ul>
                                         </div>
 
@@ -301,7 +295,7 @@ export default function SubscriptionPage() {
                                                             Processing...
                                                         </>
                                                     ) : (
-                                                        "Retry Payment"
+                                                        t('sub.retryPayment')
                                                     )}
                                                 </Button>
                                             )}
@@ -318,7 +312,7 @@ export default function SubscriptionPage() {
                                                             Processing...
                                                         </>
                                                     ) : (
-                                                        "Reactivate Subscription"
+                                                        t('sub.reactivate')
                                                     )}
                                                 </Button>
                                             )}
@@ -335,7 +329,7 @@ export default function SubscriptionPage() {
                                                             Processing...
                                                         </>
                                                     ) : (
-                                                        "Resume Subscription"
+                                                        t('sub.resumeSubscription')
                                                     )}
                                                 </Button>
                                             )}
@@ -352,7 +346,7 @@ export default function SubscriptionPage() {
                                                                 Processing...
                                                             </>
                                                         ) : (
-                                                            "Renew Subscription"
+                                                            t('sub.renewSubscription')
                                                         )}
                                                     </Button>
                                                 </Link>
@@ -364,7 +358,7 @@ export default function SubscriptionPage() {
                                                 disabled={isLoading}
                                                 variant="outline"
                                                 className="w-full bg-transparent"
-                                                title="Open Billing Portal"
+                                                title={t('sub.openBillingPortal')}
                                             >
                                                 {isLoading ? (
                                                     <>
@@ -374,7 +368,7 @@ export default function SubscriptionPage() {
                                                 ) : (
                                                     <>
                                                         <ExternalLink className="h-4 w-4 mr-2"/>
-                                                        Manage Subscription
+                                                        {t('sub.manageSubscription')}
                                                     </>
                                                 )}
                                             </Button>

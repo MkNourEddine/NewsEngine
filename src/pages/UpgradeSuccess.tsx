@@ -5,6 +5,7 @@ import Layout from "@/components/Layout.tsx";
 import {Card, CardContent} from "@/components/ui/card";
 import {Button} from "@/components/ui/button";
 import {CheckCircle, Crown, ArrowRight, ExternalLink, Loader2, AlertTriangle, ArrowLeft} from "lucide-react";
+import {t} from '@/i18n';
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
@@ -55,13 +56,13 @@ export default function UpgradeSuccessPage() {
     return (
         <Layout>
             <Helmet>
-                <title>Subscription Successful | News Engine</title>
+                <title>{t('meta.upgradeSuccessTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Subscription Successful | News Engine"/>
-                <meta name="twitter:title" content="Subscription Successful | News Engine"/>
+                <meta property="og:title" content={t('meta.upgradeSuccessTitle')}/>
+                <meta name="twitter:title" content={t('meta.upgradeSuccessTitle')}/>
             </Helmet>
 
             <div className="min-h-screen">
@@ -82,33 +83,33 @@ export default function UpgradeSuccessPage() {
 
                                     {/* Success Message */}
                                     <div className="space-y-2">
-                                        <h1 className="text-3xl font-bold text-news-green">Welcome to Premium!</h1>
-                                        <p className="text-lg text-muted-foreground">Your upgrade was successful</p>
+                                        <h1 className="text-3xl font-bold text-news-green">{t('upgradeSuccess.title')}</h1>
+                                        <p className="text-lg text-muted-foreground">{t('upgradeSuccess.subtitle')}</p>
                                     </div>
 
                                     {/* Benefits */}
                                     <div className="space-y-4">
-                                        <h2 className="text-xl font-semibold">You now have access to:</h2>
+                                        <h2 className="text-xl font-semibold">{t('upgradeSuccess.accessTo')}</h2>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
                                             <div
                                                 className="flex items-center gap-3 p-3 bg-background rounded-lg border">
                                                 <CheckCircle className="h-5 w-5 text-news-green flex-shrink-0"/>
-                                                <span className="text-sm">Unlimited keywords</span>
+                                                <span className="text-sm">{t('upgrade.unlimitedKeywords')}</span>
                                             </div>
                                             <div
                                                 className="flex items-center gap-3 p-3 bg-background rounded-lg border">
                                                 <CheckCircle className="h-5 w-5 text-news-green flex-shrink-0"/>
-                                                <span className="text-sm">Unlimited news sources</span>
+                                                <span className="text-sm">{t('upgrade.unlimitedSources')}</span>
                                             </div>
                                             <div
                                                 className="flex items-center gap-3 p-3 bg-background rounded-lg border">
                                                 <CheckCircle className="h-5 w-5 text-news-green flex-shrink-0"/>
-                                                <span className="text-sm">Unlimited notifications</span>
+                                                <span className="text-sm">{t('upgrade.unlimitedNotifications')}</span>
                                             </div>
                                             <div
                                                 className="flex items-center gap-3 p-3 bg-background rounded-lg border">
                                                 <CheckCircle className="h-5 w-5 text-news-green flex-shrink-0"/>
-                                                <span className="text-sm">Ad-free experience</span>
+                                                <span className="text-sm">{t('upgrade.adFree')}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -127,7 +128,7 @@ export default function UpgradeSuccessPage() {
                                             <Button
                                                 variant="outline" size="lg">
                                                 <ArrowLeft className="h-4 w-4 mr-2"/>
-                                                Go to Dashboard
+                                                {t('upgrade.goToDashboard')}
                                             </Button>
                                         </Link>
 
@@ -146,7 +147,7 @@ export default function UpgradeSuccessPage() {
                                             ) : (
                                                 <>
                                                     {sessionId && <ExternalLink className="h-4 w-4 mr-2"/>}
-                                                    Manage Subscription
+                                                    {t('upgrade.manageSubscription')}
                                                     {!sessionId && <ArrowRight className="h-4 w-4 ml-2"/>}
                                                 </>
                                             )}
@@ -156,8 +157,7 @@ export default function UpgradeSuccessPage() {
                                     {/* Footer */}
                                     <div className="pt-6 border-t">
                                         <p className="text-sm text-muted-foreground">
-                                            Thank you for upgrading! If you have any questions, feel free to contact our
-                                            support team.
+                                            {t('upgradeSuccess.thankYou')}
                                         </p>
                                     </div>
                                 </div>

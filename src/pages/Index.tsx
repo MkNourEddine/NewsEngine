@@ -1,5 +1,6 @@
 import React, {useEffect, useState, useRef, useCallback, useMemo, useLayoutEffect} from 'react';
 import {useAuth} from '@/contexts/AuthContext';
+import {t} from '@/i18n';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
@@ -337,46 +338,41 @@ const Index = () => {
     return (
         <Layout>
             <Helmet>
-                <title>Latest News | News Engine - Global News Aggregator</title>
+                <title>{t('meta.homeTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
-                <meta name="description"
-                      content="Stay informed with real-time news from trusted sources worldwide. News Engine delivers personalized, multilingual news aggregation with AI-powered search."/>
+                <meta name="description" content={t('meta.homeDesc')}/>
                 <meta name="keywords"
                       content="latest news, breaking news, world news today, real-time news updates, news aggregator, global news, personalized news feed, live news, trending news, international news"/>
-                <meta property="og:title" content="Latest News | News Engine - Global News Aggregator"/>
-                <meta property="og:description"
-                      content="Stay informed with real-time news from trusted sources worldwide. News Engine delivers personalized, multilingual news aggregation with AI-powered search."/>
-                <meta name="twitter:title" content="Latest News | News Engine - Global News Aggregator"/>
-                <meta name="twitter:description"
-                      content="Stay informed with real-time news from trusted sources worldwide. News Engine delivers personalized, multilingual news aggregation with AI-powered search."/>
+                <meta property="og:title" content={t('meta.homeTitle')}/>
+                <meta property="og:description" content={t('meta.homeDesc')}/>
+                <meta name="twitter:title" content={t('meta.homeTitle')}/>
+                <meta name="twitter:description" content={t('meta.homeDesc')}/>
             </Helmet>
 
             <div className="space-y-6">
                 <div className="flex justify-between items-center">
-                    <h1 className="text-2xl font-bold">Latest News</h1>
+                    <h1 className="text-2xl font-bold">{t('index.latestNews')}</h1>
                     {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
                 </div>
 
                 {error && (
                     <Alert variant="destructive">
                         <AlertTriangle className="h-4 w-4"/>
-                        <AlertTitle>Error</AlertTitle>
+                        <AlertTitle>{t('common.error')}</AlertTitle>
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 )}
 
                 {articles.length === 0 && !isLoadingArticles ? (
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                        <h2 className="text-xl font-semibold mb-2">No Articles Found</h2>
+                        <h2 className="text-xl font-semibold mb-2">{t('index.noArticles')}</h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-4">
-                            {userData.sources && Object.keys(userData.sources).length > 0
-                                ? "We couldn't find any articles from your selected sources. Try activating more sources in the settings."
-                                : "You don't have any active news sources. Go to settings to activate some sources."}
+                            {t('index.errorLoading')}
                         </p>
                         <Button asChild>
-                            <a href="/settings">Manage Sources</a>
+                            <a href="/settings">{t('nav.settings')}</a>
                         </Button>
                     </div>
                 ) : (
@@ -389,12 +385,12 @@ const Index = () => {
                                     {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
                                         <>
                                             <Smartphone className="w-4 h-4"/>
-                                            <span>Pull down to check for newer articles</span>
+                                            <span>{t('index.pullDownHint')}</span>
                                         </>
                                     ) : (
                                         <>
                                             <Mouse className="w-4 h-4"/>
-                                            <span>Scroll up to check for newer articles</span>
+                                            <span>{t('index.scrollUpHint')}</span>
                                         </>
                                     )}
                                 </div>
@@ -417,7 +413,7 @@ const Index = () => {
                             <div className="flex items-center justify-center gap-2 py-4">
                                 <RefreshCw className="animate-spin text-gray-400" size={24}/>
                                 <span
-                                    className="text-sm text-gray-500 dark:text-gray-400">Loading more articles...</span>
+                                    className="text-sm text-gray-500 dark:text-gray-400">{t('index.loadingMore')}</span>
                             </div>
                         )}
 
@@ -439,10 +435,10 @@ const Index = () => {
                                         </div>
                                         <div className="text-center">
                                             <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
-                                                End of the archives
+                                                {t('index.endOfArchives')}
                                             </h3>
                                             <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                You've read all available headlines. Pull down for the latest!
+                                                {t('index.readAllHeadlines')}
                                             </p>
                                         </div>
                                         <button
@@ -450,7 +446,7 @@ const Index = () => {
                                             className="flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 bg-slate-100/50 dark:bg-slate-900/30 hover:bg-slate-200/50 dark:hover:bg-slate-800/30 rounded-full transition-all duration-200 hover:scale-105"
                                         >
                                             <ArrowUp className="w-4 h-4"/>
-                                            Back to top
+                                            {t('index.backToTop')}
                                         </button>
                                     </div>
                                 </div>

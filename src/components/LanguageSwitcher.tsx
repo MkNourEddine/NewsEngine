@@ -1,0 +1,79 @@
+import React, {useState, useRef, useEffect} from "react";
+import {Globe} from "lucide-react";
+import {currentLang, languages, type LangMeta} from "@/i18n";
+import {t} from "@/i18n";
+
+const LanguageSwitcher: React.FC = () => {
+    const [open, setOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+
+    // Close on outside click
+    useEffect(() => {
+        const handler = (e: MouseEvent) => {
+            if (ref.current && !ref.current.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, []);
+
+    // Close on Escape
+    useEffect(() => {
+        const handler = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setOpen(false);
+        };
+        document.addEventListener("keydown", handler);
+        return () => document.removeEventListener("keydown", handler);
+    }, []);
+
+    const handleSelect = (lang: LangMeta) => {
+        if (lang.code === currentLang) {
+            setOpen(false);
+            return;
+        }
+        localStorage.setItem("news_engine_lang", lang.code);
+        // Navigate to the same path on the target subdomain
+        const targetUrl = `https://${lang.domain}${window.location.pathname}`;
+        window.location.href = targetUrl;
+    };
+
+    const current = languages.find(l => l.code === currentLang)!;
+
+    return (
+        <div ref={ref} className="lang-switcher">
+            <button
+                onClick={() => setOpen(prev => !prev)}
+                className="lang-switcher-trigger"
+                aria-label={t("lang.switchLabel")}
+                aria-expanded={open}
+                title={t("lang.switchLabel")}
+            >
+                <Globe className="h-4 w-4"/>
+                <img src={current.flag} alt="" className="lang-switcher-flag"/>
+            </button>
+
+            {open && (
+                <div className="lang-switcher-dropdown">
+                    {languages.map(lang => (
+                        <button
+                            key={lang.code}
+                            onClick={() => handleSelect(lang)}
+                            className={`lang-switcher-option ${
+                                lang.code === currentLang ? "lang-switcher-option-active" : ""
+                            }`}
+                        >
+                            <img src={lang.flag} alt="" className="lang-switcher-flag"/>
+                            <span className="lang-switcher-name">{lang.name}</span>
+                            {lang.code === currentLang && (
+                                <span className="lang-switcher-check">✓</span>
+                            )}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default LanguageSwitcher;

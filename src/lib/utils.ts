@@ -3,6 +3,7 @@ import {twMerge} from "tailwind-merge";
 import {LANGUAGE} from "@/constants/dbSchema.ts";
 import Article from "@/types/Article.ts";
 import dayjs from "dayjs";
+import {currentLangMeta} from "@/i18n";
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -33,7 +34,7 @@ export const mapLanguageToLocale = (lang?: LANGUAGE): string | undefined => {
 type DateString = string | null | undefined;
 
 export function formatDate(primary?: DateString, fallback?: DateString): string {
-    const locale = navigator.language || "en-US";
+    const locale = currentLangMeta.locale;
 
     const formatOptions: Intl.DateTimeFormatOptions = {
         year: "numeric",
@@ -87,9 +88,7 @@ export function getRelativeTime(
 
     const rtfLocale =
         locale ||
-        (typeof navigator !== "undefined" && navigator.language
-            ? navigator.language
-            : "en");
+        currentLangMeta.locale;
 
     const rtf = new Intl.RelativeTimeFormat(rtfLocale, {
         numeric: "auto",

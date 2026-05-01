@@ -13,18 +13,20 @@ import {Button} from "@/components/ui/button";
 import {Avatar, AvatarFallback, AvatarImage} from "@/components/ui/avatar";
 
 import {
-    LogIn,
     LogOut,
     Settings,
     CreditCard,
-    KeyRound,
     BadgeCheck,
     Loader2,
     Link2,
     User as UserIcon,
+    Chrome,
+    Key
 } from "lucide-react";
 import {useNavigate} from "react-router-dom";
+import {t} from "@/i18n";
 import {getRelativeTime} from "@/lib/utils.ts";
+import {Badge} from "@/components/ui/badge.tsx";
 
 const UserMenu: React.FC = () => {
     const {
@@ -45,7 +47,7 @@ const UserMenu: React.FC = () => {
     if (!user || !userData) return null;
 
     const photoURL = userData?.photoURL || undefined;
-    const displayName = userData?.displayName || "Guest";
+    const displayName = userData?.displayName || t('auth.guest');
     const email = user.email || undefined;
     const anon = !!user.isAnonymous;
 
@@ -58,13 +60,6 @@ const UserMenu: React.FC = () => {
     const rawLastLogin = (user.metadata as any)?.lastLoginAt ?? null;
 
     const lastLoginRelative = rawLastLogin ? getRelativeTime(rawLastLogin) : null;
-
-    // Label for the Google sign-in when anonymous
-    const googlePrimaryLabel = popupBlocked
-        ? "Popup blocked – allow popups and try again"
-        : isLoading
-            ? "Opening Google…"
-            : "Sign in with Google";
 
     return (
         <DropdownMenu>
@@ -104,31 +99,37 @@ const UserMenu: React.FC = () => {
                             {!anon && isVerified && (
                                 <BadgeCheck className="h-4 w-4 text-emerald-600"/>
                             )}
+                            {isSubscribed && (
+                                <Badge variant="outline"
+                                       className="text-xs bg-green-50 text-green-700 border-green-200">
+                                    {t('auth.premium')}
+                                </Badge>
+                            )}
                         </div>
                         <p className="truncate text-xs text-muted-foreground">
-                            {email || "Anonymous session"}
+                            {email || t('auth.anonymousSession')}
                         </p>
 
                         {lastLoginRelative && (
                             <p className="text-[11px] text-muted-foreground">
                                 {anon
-                                    ? `Session created ${lastLoginRelative}`
-                                    : `You last signed in ${lastLoginRelative}`}
+                                    ? t('auth.sessionCreated')
+                                    : t('auth.lastSignedIn')}
+                                &nbsp;{lastLoginRelative}
                             </p>
                         )}
-
                     </div>
                 </div>
 
                 {email && !isVerified && !anon && (
                     <div
                         className="mx-3 mb-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                        Your email isn’t verified yet.
+                        {t('auth.emailNotVerified')}
                         <button
                             onClick={sendVerification}
                             className="ml-1 underline"
                         >
-                            Resend verification
+                            {t('auth.resendVerification')}
                         </button>
                     </div>
                 )}
@@ -136,7 +137,7 @@ const UserMenu: React.FC = () => {
                 {popupBlocked && (
                     <div
                         className="mx-3 mb-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                        A popup was blocked by your browser. Allow popups and try Google again.
+                        {t('auth.popupBlocked')}
                     </div>
                 )}
 
@@ -144,7 +145,6 @@ const UserMenu: React.FC = () => {
 
                 {anon ? (
                     <>
-                        {/* Google: continue (no link) */}
                         <DropdownMenuItem
                             onClick={googleContinue}
                             disabled={isLoading}
@@ -153,12 +153,11 @@ const UserMenu: React.FC = () => {
                             {isLoading ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin"/>
                             ) : (
-                                <LogIn className="mr-2 h-4 w-4"/>
+                                <Chrome className="mr-2 h-4 w-4"/>
                             )}
-                            <span>{googlePrimaryLabel}</span>
+                            <span>{t('auth.signInWithGoogle')}</span>
                         </DropdownMenuItem>
 
-                        {/* Google: link guest data */}
                         <DropdownMenuItem
                             onClick={googleLinkGuest}
                             disabled={isLoading}
@@ -169,18 +168,17 @@ const UserMenu: React.FC = () => {
                             ) : (
                                 <Link2 className="mr-2 h-4 w-4"/>
                             )}
-                            <span>Link your guest data to Google</span>
+                            <span>{t('auth.linkGuestDataGoogle')}</span>
                         </DropdownMenuItem>
 
-                        {/* Email dialogs with default tabs */}
                         <EmailAuthDialog
-                            triggerClassName="w-full rounded-sm px-2 py-2 text-left hover:bg-accent"
-                            triggerText="Sign in with Email"
+                            triggerClassName="w-full rounded-sm px-2 py-2 text-left hover:bg-accent text-sm"
+                            triggerText={t('auth.signInWithEmail')}
                             defaultTab="signin"
                         />
                         <EmailAuthDialog
-                            triggerClassName="w-full rounded-sm px-2 py-2 text-left hover:bg-accent"
-                            triggerText="Create account"
+                            triggerClassName="w-full rounded-sm px-2 py-2 text-left hover:bg-accent text-sm"
+                            triggerText={t('auth.createAccount')}
                             defaultTab="signup"
                         />
 
@@ -191,7 +189,7 @@ const UserMenu: React.FC = () => {
                             className="cursor-pointer"
                         >
                             <Settings className="mr-2 h-4 w-4"/>
-                            <span>Settings</span>
+                            <span>{t('auth.settings')}</span>
                         </DropdownMenuItem>
                     </>
                 ) : (
@@ -201,8 +199,8 @@ const UserMenu: React.FC = () => {
                                 onClick={() => resetPassword(email)}
                                 className="cursor-pointer"
                             >
-                                <KeyRound className="mr-2 h-4 w-4"/>
-                                <span>Reset password</span>
+                                <Key className="mr-2 h-4 w-4"/>
+                                <span>{t('auth.resetPassword')}</span>
                             </DropdownMenuItem>
                         )}
 
@@ -211,7 +209,7 @@ const UserMenu: React.FC = () => {
                             className="cursor-pointer"
                         >
                             <Settings className="mr-2 h-4 w-4"/>
-                            <span>Settings</span>
+                            <span>{t('auth.settings')}</span>
                         </DropdownMenuItem>
 
                         {hasStripeCustomer && (
@@ -222,8 +220,8 @@ const UserMenu: React.FC = () => {
                                 <CreditCard className="mr-2 h-4 w-4"/>
                                 <span>
                                     {isSubscribed
-                                        ? "Manage subscription"
-                                        : "Subscription"}
+                                        ? t('auth.manageSubscription')
+                                        : t('auth.subscription')}
                                 </span>
                             </DropdownMenuItem>
                         )}
@@ -235,7 +233,7 @@ const UserMenu: React.FC = () => {
                             className="cursor-pointer text-destructive focus:text-destructive"
                         >
                             <LogOut className="mr-2 h-4 w-4"/>
-                            <span>Sign out</span>
+                            <span>{t('auth.signOut')}</span>
                         </DropdownMenuItem>
                     </>
                 )}

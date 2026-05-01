@@ -20,6 +20,7 @@ import {
     fetchArticleById,
     getSourceInfoById,
 } from "@/lib/repos/articleRepo";
+import {t} from "@/i18n";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
@@ -50,7 +51,7 @@ const ArticlePage = () => {
     useEffect(() => {
         const fetchData = async () => {
             if (!sourceId || !articleId) {
-                setError("Invalid article or source ID");
+                setError(t('article.errorInvalidId'));
                 setIsLoading(false);
                 return;
             }
@@ -71,7 +72,7 @@ const ArticlePage = () => {
                     // Article not found – decode original URL & prepare redirect
                     const decodedUrl = decodeBase64Url(articleId);
                     setOriginalUrl(decodedUrl);
-                    setError("Article not found");
+                    setError(t('article.notFoundTitle'));
                     setCountdown(5);
                     setIsLoading(false);
 
@@ -102,7 +103,7 @@ const ArticlePage = () => {
                 setIsLoading(false);
             } catch (err) {
                 console.error("Error fetching article:", err);
-                setError("Failed to load article. Please try again later.");
+                setError(t('article.errorLoading'));
                 setIsLoading(false);
             }
         };
@@ -230,9 +231,9 @@ const ArticlePage = () => {
                 <div className="max-w-3xl mx-auto">
                     <Alert variant="destructive" className="mb-6">
                         <AlertTriangle className="h-4 w-4"/>
-                        <AlertTitle>Article Not Found</AlertTitle>
+                        <AlertTitle>{t('article.notFoundTitle')}</AlertTitle>
                         <AlertDescription>
-                            The article you're looking for doesn't exist in our database.
+                            {t('article.notFoundDesc')}
                         </AlertDescription>
                     </Alert>
 
@@ -253,11 +254,11 @@ const ArticlePage = () => {
                                 className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
                             >
                                 <ExternalLink className="h-4 w-4"/>
-                                Go to Original Article Now
+                                {t('article.redirectNow')}
                             </button>
 
                             <div className="text-sm text-gray-500 dark:text-gray-400">
-                                <p className="mb-2">Original URL:</p>
+                                <p className="mb-2">{t('article.originalUrl')}</p>
                                 <p className="break-all bg-gray-100 dark:bg-gray-700 p-2 rounded text-xs">
                                     {originalUrl}
                                 </p>
@@ -269,7 +270,7 @@ const ArticlePage = () => {
                 // Generic error
                 <Alert variant="destructive" className="max-w-3xl mx-auto">
                     <AlertTriangle className="h-4 w-4"/>
-                    <AlertTitle>Error</AlertTitle>
+                    <AlertTitle>{t('article.errorGeneric')}</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             ) : article && sourceInfo ? (

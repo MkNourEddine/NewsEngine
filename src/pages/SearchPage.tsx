@@ -1,4 +1,5 @@
 import React, {useState, useEffect, useRef, useCallback, useLayoutEffect} from 'react';
+import {t} from '@/i18n';
 import {useAuth} from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import {Input} from '@/components/ui/input';
@@ -532,48 +533,46 @@ const SearchPage = () => {
     return (
         <Layout>
             <Helmet>
-                <title>Search News | News Engine</title>
+                <title>{t('meta.searchTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
 
-                <meta property="og:title" content="Search News | News Engine"/>
-                <meta name="twitter:title" content="Search News | News Engine"/>
+                <meta property="og:title" content={t('meta.searchTitle')}/>
+                <meta name="twitter:title" content={t('meta.searchTitle')}/>
 
-                <meta name="description" content="Find breaking news and explore trending topics across the globe."/>
+                <meta name="description" content={t('meta.searchDesc')}/>
                 <meta name="keywords"
                       content="news search, AI news search, semantic news search, intelligent news finder, breaking news search, find news articles, search news topics, trending news search"/>
-                <meta property="og:description"
-                      content="Find breaking news and explore trending topics across the globe."/>
-                <meta name="twitter:description"
-                      content="Find breaking news and explore trending topics across the globe."/>
+                <meta property="og:description" content={t('meta.searchDesc')}/>
+                <meta name="twitter:description" content={t('meta.searchDesc')}/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">
-                <h1 className="text-2xl font-bold mb-6">Search News</h1>
+                <h1 className="text-2xl font-bold mb-6">{t('search.title')}</h1>
 
                 {/* Search Mode Tabs */}
                 <Tabs value={searchMode} onValueChange={handleModeChange} className="mb-6">
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="classic" className="flex items-center gap-2">
                             <BookOpen size={16}/>
-                            Classic
+                            {t('search.classic')}
                         </TabsTrigger>
                         <TabsTrigger value="smart" className="flex items-center gap-2">
                             <Sparkles size={16}/>
-                            Smart Search
+                            {t('search.smart')}
                         </TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="classic">
                         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                            Search across titles, content, authors, and categories using keywords.
+                            {t('search.classicDesc')}
                         </p>
                     </TabsContent>
 
                     <TabsContent value="smart">
                         <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                            AI-powered search that understands the meaning of your query, not just keywords.
+                            {t('search.smartDesc')}
                         </p>
 
                         {/* Smart Search Settings */}
@@ -582,7 +581,7 @@ const SearchPage = () => {
                             <div>
                                 <div className="flex justify-between items-center mb-2">
                                     <label className="text-sm font-medium">
-                                        Number of results
+                                        {t('search.numResults')}
                                     </label>
                                     <span className="text-sm text-gray-500 dark:text-gray-400 font-mono">
                                         {maxResults}
@@ -597,7 +596,7 @@ const SearchPage = () => {
                                     className="w-full"
                                 />
                                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                    How many articles to find
+                                    {t('search.numResultsHint')}
                                 </p>
                             </div>
 
@@ -605,7 +604,7 @@ const SearchPage = () => {
                             <div>
                                 <div className="flex justify-between items-center mb-2">
                                     <label className="text-sm font-medium">
-                                        Prefer recent articles
+                                        {t('search.preferRecent')}
                                     </label>
                                     <span className="text-sm text-gray-500 dark:text-gray-400">
                                         {RECENCY_OPTIONS[recencyIndex].label}
@@ -620,8 +619,7 @@ const SearchPage = () => {
                                     className="w-full"
                                 />
                                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                    {RECENCY_OPTIONS[recencyIndex].description} • Higher values prioritize newer
-                                    articles
+                                    {RECENCY_OPTIONS[recencyIndex].description} \u00b7 {t('search.preferRecentHint')}
                                 </p>
                             </div>
                         </div>
@@ -636,8 +634,8 @@ const SearchPage = () => {
                                         size={18}/>
                             <Input
                                 placeholder={searchMode === 'smart'
-                                    ? "Describe what you're looking for..."
-                                    : "Search for news, topics, or keywords..."}
+                                    ? t('search.smartPlaceholderLong')
+                                    : t('search.classicPlaceholderLong')}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="pl-10 pr-10"
@@ -655,7 +653,7 @@ const SearchPage = () => {
                             )}
                         </div>
                         <Button onClick={handleSearch} disabled={!searchQuery.trim()}>
-                            {isCurrentlyLoading ? 'Loading...' : 'Search'}
+                            {isCurrentlyLoading ? t('common.loading') : t('search.searchButton')}
                         </Button>
                     </div>
                 </div>
@@ -663,17 +661,17 @@ const SearchPage = () => {
                 {hasSearched ? (
                     <div className="space-y-6">
                         <h2 className="text-lg font-semibold">
-                            {currentResults.length} {currentResults.length === 1 ? 'result' : 'results'} for
+                            {currentResults.length} {currentResults.length === 1 ? t('search.resultCountSingular') : t('search.resultCount')}{' '}
                             "{searchQuery}"
                         </h2>
 
                         {currentResults.length === 0 && !isCurrentlyLoading && (searchMode === 'smart' || !hasMore) ? (
                             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                                <h3 className="text-xl font-medium mb-2">No results found</h3>
+                                <h3 className="text-xl font-medium mb-2">{t('search.noResults')}</h3>
                                 <p className="text-gray-600 dark:text-gray-400">
                                     {searchMode === 'smart'
-                                        ? "Try rephrasing your query or adjusting the settings above."
-                                        : "Try different keywords or check your spelling."}
+                                        ? t('search.noResultsSmart')
+                                        : t('search.noResultsClassic')}
                                 </p>
                             </div>
                         ) : searchMode === 'classic' ? (
@@ -684,12 +682,12 @@ const SearchPage = () => {
                                     {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
                                         <>
                                             <Smartphone className="w-4 h-4"/>
-                                            <span>Pull down to check for newer results</span>
+                                            <span>{t('search.pullDownResults')}</span>
                                         </>
                                     ) : (
                                         <>
                                             <Mouse className="w-4 h-4"/>
-                                            <span>Scroll up to check for newer results</span>
+                                            <span>{t('search.scrollUpResults')}</span>
                                         </>
                                     )}
                                 </div>
@@ -728,7 +726,7 @@ const SearchPage = () => {
 
                                     {!hasMore && articles.length > 0 && (
                                         <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                                            You've reached the end of the search results
+                                            {t('index.endOfArchives')}
                                         </div>
                                     )}
                                 </div>
@@ -771,11 +769,11 @@ const SearchPage = () => {
                     </div>
                 ) : (
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                        <h3 className="text-xl font-medium mb-2">Start searching</h3>
+                        <h3 className="text-xl font-medium mb-2">{t('search.startSearching')}</h3>
                         <p className="text-gray-600 dark:text-gray-400">
                             {searchMode === 'smart'
-                                ? "Describe what you're looking for in natural language."
-                                : "Enter a search term above to find news articles."}
+                                ? t('search.startSearchingSmart')
+                                : t('search.startSearchingClassic')}
                         </p>
                     </div>
                 )}

@@ -23,7 +23,9 @@ import {trackEvent} from '@/lib/firebase';
 import SignInBanner from "@/components/SignInBanner.tsx";
 import UserMenu from "@/components/UserMenu.tsx";
 import FloatingActions from "@/components/FloatingActions.tsx";
+import LanguageSwitcher from "@/components/LanguageSwitcher.tsx";
 import {useMonetag} from "@/hooks/useMonetag";
+import {t} from "@/i18n";
 
 interface LayoutProps {
     children: React.ReactNode;
@@ -59,11 +61,11 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
     };
 
     const navLinks = [
-        {path: '/', label: 'News', icon: <Newspaper size={20}/>},
-        {path: '/notifications', label: 'Notifications', icon: <Bell size={20}/>},
-        {path: '/live', label: 'Live Feed', icon: <Crown size={20} className="text-yellow-500"/>},
-        {path: '/settings', label: 'Settings', icon: <Settings size={20}/>},
-        {path: '/about', label: 'About', icon: <Info size={20}/>},
+        {path: '/', label: t('nav.news'), icon: <Newspaper size={20}/>},
+        {path: '/notifications', label: t('nav.notifications'), icon: <Bell size={20}/>},
+        {path: '/live', label: t('nav.liveFeed'), icon: <Crown size={20} className="text-yellow-500"/>},
+        {path: '/settings', label: t('nav.settings'), icon: <Settings size={20}/>},
+        {path: '/about', label: t('nav.about'), icon: <Info size={20}/>},
     ];
 
     const hasStripeCustomer = !!customerData?.stripeCustomerId;
@@ -112,7 +114,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
                                 >
                                     <Crown className="h-8 w-8 text-news-yellow"/>
-                                    <span className="ml-2 text-news-yellow">Subscription</span>
+                                    <span className="ml-2 text-news-yellow">{t('nav.subscription')}</span>
                                 </Button>
                             </Link>
                         ) : (
@@ -123,7 +125,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
                                 >
                                     <Crown className="h-8 w-8 text-news-yellow"/>
-                                    <span className="ml-2 text-news-yellow">Upgrade</span>
+                                    <span className="ml-2 text-news-yellow">{t('nav.upgrade')}</span>
                                 </Button>
                             </Link>
                         )}
@@ -146,7 +148,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>{preferences.darkMode ? 'Light Mode' : 'Dark Mode'}</p>
+                                    <p>{preferences.darkMode ? t('layout.lightMode') : t('layout.darkMode')}</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
@@ -170,22 +172,22 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                             </DropdownMenuTrigger>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            <p>Change View</p>
+                                            <p>{t('layout.changeView')}</p>
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuItem onClick={() => changeCardStyle('grid')}>
                                         <LayoutGrid className="mr-2" size={18}/>
-                                        Grid View
+                                        {t('layout.gridView')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => changeCardStyle('list')}>
                                         <List className="mr-2" size={18}/>
-                                        List View
+                                        {t('layout.listView')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => changeCardStyle('masonry')}>
                                         <Grid3x3 className="mr-2" size={18}/>
-                                        Masonry View
+                                        {t('layout.masonryView')}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -206,10 +208,12 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     </Link>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>Search</p>
+                                    <p>{t('nav.search')}</p>
                                 </TooltipContent>
                             </Tooltip>
                         </TooltipProvider>
+
+                        <LanguageSwitcher/>
 
                         <UserMenu/>
 
@@ -270,7 +274,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                             >
                                                                 <Crown className="h-8 w-8 text-news-yellow"/>
                                                                 <span
-                                                                    className="ml-3 text-news-yellow">Subscription</span>
+                                                                    className="ml-3 text-news-yellow">{t('nav.subscription')}</span>
                                                             </Button>
                                                         </Link>
                                                     </li>
@@ -286,7 +290,8 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                                 className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
                                                             >
                                                                 <Crown className="h-8 w-8 text-news-yellow"/>
-                                                                <span className="ml-3 text-news-yellow">Upgrade</span>
+                                                                <span
+                                                                    className="ml-3 text-news-yellow">{t('nav.upgrade')}</span>
                                                             </Button>
                                                         </Link>
                                                     </li>
@@ -302,7 +307,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                             >
                                                 {preferences.darkMode ? <Sun className="mr-2" size={18}/> :
                                                     <MoonStar className="mr-2" size={18}/>}
-                                                {preferences.darkMode ? 'Light Mode' : 'Dark Mode'}
+                                                {preferences.darkMode ? t('layout.lightMode') : t('layout.darkMode')}
                                             </Button>
                                             {location.pathname === '/' && (
                                                 <div className="px-4 py-2">
@@ -354,25 +359,23 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                     <div className="mb-4 md:mb-0">
                         <img src="/logo.png" alt="News Engine" className="h-8"/>
                         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                            Your global news aggregator
+                            {t('layout.tagline')}
                         </p>
                     </div>
                     <div className="flex flex-col md:flex-row gap-4 md:gap-8">
                         <Link to="/"
-                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Home</Link>
+                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">{t('nav.home')}</Link>
                         <Link to="/about"
-                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">About
-                            Us</Link>
+                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">{t('nav.about')}</Link>
                         <Link to="/contact"
-                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Contact</Link>
+                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">{t('nav.contact')}</Link>
                         <Link to="/privacy"
-                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Privacy
-                            Policy</Link>
+                              className="text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">{t('nav.privacy')}</Link>
                     </div>
                 </div>
                 <div
                     className="container mx-auto px-4 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-600 dark:text-gray-400">
-                    © {new Date().getFullYear()} News Engine. All rights reserved.
+                    © {new Date().getFullYear()} {t('layout.footerCopyright')}
                 </div>
             </footer>
 

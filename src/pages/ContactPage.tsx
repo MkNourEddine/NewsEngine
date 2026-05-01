@@ -1,4 +1,5 @@
 import React from 'react';
+import {t} from '@/i18n';
 import Layout from '@/components/Layout';
 import ContactForm from '@/components/ContactForm';
 import {Helmet} from "react-helmet-async";
@@ -14,29 +15,25 @@ const ContactPage = () => {
         <Layout>
 
             <Helmet>
-                <title>Contact Us | News Engine</title>
+                <title>{t('meta.contactTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
-                <meta name="description"
-                      content="Get in touch with News Engine team. We'd love to hear your feedback, suggestions, or answer any questions about our news aggregator platform."/>
+                <meta name="description" content={t('meta.contactDesc')}/>
                 <meta name="keywords"
                       content="contact news engine, news aggregator support, news engine feedback, news app help"/>
-                <meta property="og:title" content="Contact Us | News Engine"/>
-                <meta property="og:description"
-                      content="Get in touch with News Engine team. We'd love to hear your feedback, suggestions, or answer any questions about our news aggregator platform."/>
-                <meta name="twitter:title" content="Contact Us | News Engine"/>
-                <meta name="twitter:description"
-                      content="Get in touch with News Engine team. We'd love to hear your feedback, suggestions, or answer any questions about our news aggregator platform."/>
+                <meta property="og:title" content={t('meta.contactTitle')}/>
+                <meta property="og:description" content={t('meta.contactDesc')}/>
+                <meta name="twitter:title" content={t('meta.contactTitle')}/>
+                <meta name="twitter:description" content={t('meta.contactDesc')}/>
             </Helmet>
 
             <div className="max-w-4xl mx-auto">
-                <h1 className="text-3xl font-bold mb-6">Contact Us</h1>
+                <h1 className="text-3xl font-bold mb-6">{t('contact.title')}</h1>
 
                 <div className="mb-8">
                     <p className="text-gray-700 dark:text-gray-300">
-                        We'd love to hear from you. Please fill out the form below with your inquiry or feedback, and
-                        our team will get back to you as soon as possible.
+                        {t('contact.desc')}
                     </p>
                 </div>
 
