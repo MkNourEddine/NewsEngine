@@ -76,17 +76,38 @@ function i18nHtmlPlugin(): Plugin {
     const langDetectScript = lang === "en"
         ? `<script>
     (function(){
+      var p = new URLSearchParams(window.location.search);
+      var l = p.get('setLang');
+      if (l) {
+        localStorage.setItem('news_engine_lang', l);
+        p.delete('setLang');
+        var ns = p.toString() ? '?' + p.toString() : '';
+        window.history.replaceState({}, document.title, window.location.pathname + ns + window.location.hash);
+      }
       var s=localStorage.getItem('news_engine_lang');
       var m={fr:'fr.newsengine.co',es:'es.newsengine.co',ar:'ar.newsengine.co'};
-      if(s&&s!=='en'&&m[s]){window.location.replace('https://'+m[s]+window.location.pathname);return;}
+      if(s&&s!=='en'&&m[s]){window.location.replace('https://'+m[s]+window.location.pathname+window.location.search+window.location.hash);return;}
       if(!s){
         var b=(navigator.language||'').slice(0,2).toLowerCase();
-        if(m[b]){localStorage.setItem('news_engine_lang',b);window.location.replace('https://'+m[b]+window.location.pathname);return;}
+        if(m[b]){localStorage.setItem('news_engine_lang',b);window.location.replace('https://'+m[b]+window.location.pathname+window.location.search+window.location.hash);return;}
         localStorage.setItem('news_engine_lang','en');
       }
     })();
     </script>`
-        : `<script>localStorage.setItem('news_engine_lang','${lang}');</script>`;
+        : `<script>
+    (function(){
+      var p = new URLSearchParams(window.location.search);
+      var l = p.get('setLang');
+      if (l) {
+        localStorage.setItem('news_engine_lang', l);
+        p.delete('setLang');
+        var ns = p.toString() ? '?' + p.toString() : '';
+        window.history.replaceState({}, document.title, window.location.pathname + ns + window.location.hash);
+      } else {
+        localStorage.setItem('news_engine_lang','${lang}');
+      }
+    })();
+    </script>`;
 
     return {
         name: "i18n-html-transform",

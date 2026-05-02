@@ -33,9 +33,10 @@ const LanguageSwitcher: React.FC = () => {
             return;
         }
         localStorage.setItem("news_engine_lang", lang.code);
-        // Navigate to the same path on the target subdomain
-        const targetUrl = `https://${lang.domain}${window.location.pathname}`;
-        window.location.href = targetUrl;
+        // Navigate to the same path on the target subdomain, passing setLang to sync cross-domain localStorage
+        const url = new URL(`https://${lang.domain}${window.location.pathname}${window.location.search}`);
+        url.searchParams.set("setLang", lang.code);
+        window.location.href = url.toString();
     };
 
     const current = languages.find(l => l.code === currentLang)!;
