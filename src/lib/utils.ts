@@ -1,6 +1,6 @@
 import {clsx, type ClassValue} from "clsx";
 import {twMerge} from "tailwind-merge";
-import {LANGUAGE} from "@/constants/dbSchema.ts";
+import {LANGUAGE, LANG_CODE, LOCALE} from "@/constants/dbSchema.ts";
 import Article from "@/types/Article.ts";
 import dayjs from "dayjs";
 import {currentLangMeta} from "@/i18n";
@@ -10,23 +10,23 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const LANGUAGE_MAP: Record<string, string> = {
-    en: LANGUAGE.English,
-    es: LANGUAGE.Spanish,
-    fr: LANGUAGE.French,
-    ar: LANGUAGE.Arabic
+    [LANG_CODE.English]: LANGUAGE.English,
+    [LANG_CODE.Spanish]: LANGUAGE.Spanish,
+    [LANG_CODE.French]: LANGUAGE.French,
+    [LANG_CODE.Arabic]: LANGUAGE.Arabic
 };
 
 // map LANGUAGE enum to BCP-47 locale for Intl.RelativeTimeFormat
 export const mapLanguageToLocale = (lang?: LANGUAGE): string | undefined => {
     switch (lang) {
         case LANGUAGE.Spanish:
-            return 'es';
+            return LOCALE.Spanish;
         case LANGUAGE.French:
-            return 'fr';
+            return LOCALE.French;
         case LANGUAGE.Arabic:
-            return 'ar';
+            return LOCALE.Arabic;
         default:
-            return 'en';
+            return LOCALE.English;
     }
 };
 

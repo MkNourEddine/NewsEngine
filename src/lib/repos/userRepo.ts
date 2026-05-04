@@ -5,13 +5,13 @@ import {database} from "@/lib/firebase";
 import {COLLECTIONS, USER} from "@/constants/dbSchema.ts";
 import {updateLanguageStatistics} from "@/lib/repos/statisticsRepo.ts";
 import {fetchDefaultSources} from "@/lib/repos/sourceRepo.ts";
-import {detectBrowserLanguage} from "@/lib/utils.ts";
+import {currentLangMeta} from "@/i18n";
 import md5 from "md5";
 
 export async function initializeUserProfile(uid: string) {
     const defaultSources = await fetchDefaultSources();
 
-    const language = detectBrowserLanguage();
+    const language = currentLangMeta.name;
 
     const userSources = Object.values(defaultSources)
         .filter((src: any) => src.lang === language)

@@ -49,8 +49,8 @@ const AboutPage = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <div className="flex items-center mb-4">
-                                <Globe className="text-blue-600 mr-3" size={24}/>
+                            <div className="flex items-center gap-3 mb-4">
+                                <Globe className="text-blue-600" size={24}/>
                                 <h3 className="text-xl font-semibold">{t('about.feature1Title')}</h3>
                             </div>
                             <p className="text-gray-700 dark:text-gray-300">
@@ -59,8 +59,8 @@ const AboutPage = () => {
                         </div>
 
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <div className="flex items-center mb-4">
-                                <Bell className="text-purple-600 mr-3" size={24}/>
+                            <div className="flex items-center gap-3 mb-4">
+                                <Bell className="text-purple-600" size={24}/>
                                 <h3 className="text-xl font-semibold">{t('about.feature3Title')}</h3>
                             </div>
                             <p className="text-gray-700 dark:text-gray-300">
@@ -69,8 +69,8 @@ const AboutPage = () => {
                         </div>
 
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <div className="flex items-center mb-4">
-                                <Newspaper className="text-green-600 mr-3" size={24}/>
+                            <div className="flex items-center gap-3 mb-4">
+                                <Newspaper className="text-green-600" size={24}/>
                                 <h3 className="text-xl font-semibold">{t('about.feature4Title')}</h3>
                             </div>
                             <p className="text-gray-700 dark:text-gray-300">
@@ -79,8 +79,8 @@ const AboutPage = () => {
                         </div>
 
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <div className="flex items-center mb-4">
-                                <Search className="text-red-600 mr-3" size={24}/>
+                            <div className="flex items-center gap-3 mb-4">
+                                <Search className="text-red-600" size={24}/>
                                 <h3 className="text-xl font-semibold">{t('search.title')}</h3>
                             </div>
                             <p className="text-gray-700 dark:text-gray-300">
@@ -89,8 +89,8 @@ const AboutPage = () => {
                         </div>
 
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <div className="flex items-center mb-4">
-                                <Clock className="text-yellow-600 mr-3" size={24}/>
+                            <div className="flex items-center gap-3 mb-4">
+                                <Clock className="text-yellow-600" size={24}/>
                                 <h3 className="text-xl font-semibold">{t('about.feature2Title')}</h3>
                             </div>
                             <p className="text-gray-700 dark:text-gray-300">
@@ -99,8 +99,8 @@ const AboutPage = () => {
                         </div>
 
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-                            <div className="flex items-center mb-4">
-                                <Zap className="text-orange-600 mr-3" size={24}/>
+                            <div className="flex items-center gap-3 mb-4">
+                                <Zap className="text-orange-600" size={24}/>
                                 <h3 className="text-xl font-semibold">{t('about.ctaTitle')}</h3>
                             </div>
                             <p className="text-gray-700 dark:text-gray-300">
@@ -131,8 +131,8 @@ const AboutPage = () => {
                         className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 p-8 rounded-lg shadow-md">
                         <div className="flex flex-col md:flex-row items-center gap-8">
                             <div className="flex-1">
-                                <div className="flex items-center mb-4">
-                                    <Smartphone className="text-blue-600 mr-3" size={32}/>
+                                <div className="flex items-center gap-3 mb-4">
+                                    <Smartphone className="text-blue-600" size={32}/>
                                     <h3 className="text-2xl font-semibold">{t('about.downloadAppName')}</h3>
                                 </div>
                                 <p className="text-gray-700 dark:text-gray-300 mb-6">
@@ -140,23 +140,23 @@ const AboutPage = () => {
                                 </p>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                                    <div className="flex items-center">
-                                        <Star className="text-yellow-500 mr-2" size={16}/>
+                                    <div className="flex items-center gap-2">
+                                        <Star className="text-yellow-500" size={16}/>
                                         <span
                                             className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature1')}</span>
                                     </div>
-                                    <div className="flex items-center">
-                                        <Star className="text-yellow-500 mr-2" size={16}/>
+                                    <div className="flex items-center gap-2">
+                                        <Star className="text-yellow-500" size={16}/>
                                         <span
                                             className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature2')}</span>
                                     </div>
-                                    <div className="flex items-center">
-                                        <Star className="text-yellow-500 mr-2" size={16}/>
+                                    <div className="flex items-center gap-2">
+                                        <Star className="text-yellow-500" size={16}/>
                                         <span
                                             className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature3')}</span>
                                     </div>
-                                    <div className="flex items-center">
-                                        <Star className="text-yellow-500 mr-2" size={16}/>
+                                    <div className="flex items-center gap-2">
+                                        <Star className="text-yellow-500" size={16}/>
                                         <span
                                             className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature4')}</span>
                                     </div>
@@ -166,9 +166,9 @@ const AboutPage = () => {
                                     <a
                                         href="/news-engine.apk"
                                         download
-                                        className="inline-flex items-center justify-center bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-semibold"
+                                        className="inline-flex items-center justify-center gap-2 bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-semibold"
                                     >
-                                        <Download className="mr-2" size={20}/>
+                                        <Download size={20}/>
                                         {t('about.downloadButton')}
                                     </a>
                                     <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center">

@@ -2,20 +2,21 @@ import {defineConfig} from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import type {Plugin} from "vite";
+import {LANG_CODE, DOMAIN, LOCALE, DIR} from "./src/constants/dbSchema.ts";
 
 // ── i18n HTML transform plugin ────────────────────────────────────────
 // Replaces placeholders in index.html at build/dev time so the correct
 // lang, dir, SEO metadata, and language-detection script are injected.
 function i18nHtmlPlugin(): Plugin {
-    const lang = process.env.VITE_LANG || "en";
-    const isRTL = lang === "ar";
-    const dir = isRTL ? "rtl" : "ltr";
+    const lang = process.env.VITE_LANG || LANG_CODE.English;
+    const isRTL = lang === LANG_CODE.Arabic;
+    const dir = isRTL ? DIR.RTL : DIR.LTR;
 
     const domainMap: Record<string, string> = {
-        en: "newsengine.co",
-        fr: "fr.newsengine.co",
-        es: "es.newsengine.co",
-        ar: "ar.newsengine.co",
+        [LANG_CODE.English]: DOMAIN.English,
+        [LANG_CODE.French]: DOMAIN.French,
+        [LANG_CODE.Spanish]: DOMAIN.Spanish,
+        [LANG_CODE.Arabic]: DOMAIN.Arabic,
     };
 
     const siteUrl = `https://${domainMap[lang] || domainMap.en}`;
@@ -29,35 +30,35 @@ function i18nHtmlPlugin(): Plugin {
         ogImageAlt: string;
         noscript: string;
     }> = {
-        en: {
+        [LANG_CODE.English]: {
             title: "News Engine - Global News Aggregator",
             desc: "News Engine is a modern news aggregator bringing you the latest global news from diverse sources, personalized to your interests.",
             keywords: "news aggregator, global news aggregator, real-time news, live news updates, personalized news app, multilingual news, world news today, breaking news alerts, news from multiple sources, customizable news feed, AI news search, semantic news search, news app with push notifications, international news in English, best news aggregator app 2026",
-            ogLocale: "en_US",
+            ogLocale: LOCALE.English.replace('-', '_'),
             ogImageAlt: "News Engine — latest global headlines",
             noscript: "News Engine works best with JavaScript enabled. Explore the latest headlines across World, Business, Technology, Sports, and more.",
         },
-        fr: {
+        [LANG_CODE.French]: {
             title: "News Engine - Agrégateur d'actualités mondial",
             desc: "News Engine est un agrégateur d'actualités moderne qui vous apporte les dernières nouvelles du monde entier, personnalisées selon vos centres d'intérêt.",
             keywords: "agrégateur d'actualités, actualités mondiales, news en temps réel, alertes infos, application de news personnalisée, actualités multilingues, nouvelles du monde, fil d'actualités personnalisable, recherche d'actualités par IA, notifications push, agrégateur de presse en ligne 2026",
-            ogLocale: "fr_FR",
+            ogLocale: LOCALE.French.replace('-', '_'),
             ogImageAlt: "News Engine — les dernières actualités mondiales",
             noscript: "News Engine fonctionne mieux avec JavaScript activé. Explorez les derniers titres dans les rubriques Monde, Économie, Technologie, Sport et plus encore.",
         },
-        es: {
+        [LANG_CODE.Spanish]: {
             title: "News Engine - Agregador de noticias global",
             desc: "News Engine es un agregador de noticias moderno que te trae las últimas noticias del mundo de diversas fuentes, personalizadas según tus intereses.",
             keywords: "agregador de noticias, noticias globales, noticias en tiempo real, alertas de noticias, app de noticias personalizada, noticias multilingüe, noticias del mundo hoy, noticias de última hora, noticias de múltiples fuentes, feed de noticias personalizable, búsqueda de noticias con IA, notificaciones push, mejor agregador de noticias 2026",
-            ogLocale: "es_ES",
+            ogLocale: LOCALE.Spanish.replace('-', '_'),
             ogImageAlt: "News Engine — los últimos titulares del mundo",
             noscript: "News Engine funciona mejor con JavaScript habilitado. Explora los últimos titulares en Mundo, Economía, Tecnología, Deportes y más.",
         },
-        ar: {
+        [LANG_CODE.Arabic]: {
             title: "News Engine - مُجمِّع الأخبار العالمي",
             desc: "News Engine هو مُجمِّع أخبار حديث يقدم لك آخر الأخبار العالمية من مصادر متنوعة، مخصصة حسب اهتماماتك.",
             keywords: "مجمع أخبار, أخبار عالمية, أخبار فورية, تنبيهات أخبار, تطبيق أخبار مخصص, أخبار متعددة اللغات, أخبار العالم اليوم, أخبار عاجلة, أخبار من مصادر متعددة, خلاصة أخبار قابلة للتخصيص, بحث أخبار بالذكاء الاصطناعي, إشعارات فورية, أفضل مجمع أخبار 2026",
-            ogLocale: "ar_SA",
+            ogLocale: LOCALE.Arabic.replace('-', '_'),
             ogImageAlt: "News Engine — آخر العناوين الإخبارية العالمية",
             noscript: "يعمل News Engine بشكل أفضل مع تفعيل JavaScript. استعرض آخر العناوين في أقسام العالم والاقتصاد والتكنولوجيا والرياضة والمزيد.",
         },
@@ -73,38 +74,61 @@ function i18nHtmlPlugin(): Plugin {
         .join("\n    ");
 
     // Language detection + redirect script (only on English / root domain)
-    const langDetectScript = lang === "en"
+    const langDetectScript = lang === LANG_CODE.English
         ? `<script>
     (function(){
+      var getCookie = function(n) {
+        var m = document.cookie.match(new RegExp('(^|; )' + n + '=([^;]+)'));
+        return m ? m[2] : null;
+      };
+      var host = window.location.hostname;
+      var cd = host.indexOf('${DOMAIN.English}') !== -1 ? 'domain=.${DOMAIN.English};' : '';
+
       var p = new URLSearchParams(window.location.search);
       var l = p.get('setLang');
       if (l) {
         localStorage.setItem('news_engine_lang', l);
+        document.cookie = 'news_engine_lang=' + l + '; ' + cd + ' path=/; max-age=31536000';
         p.delete('setLang');
         var ns = p.toString() ? '?' + p.toString() : '';
         window.history.replaceState({}, document.title, window.location.pathname + ns + window.location.hash);
       }
-      var s=localStorage.getItem('news_engine_lang');
-      var m={fr:'fr.newsengine.co',es:'es.newsengine.co',ar:'ar.newsengine.co'};
-      if(s&&s!=='en'&&m[s]){window.location.replace('https://'+m[s]+window.location.pathname+window.location.search+window.location.hash);return;}
-      if(!s){
-        var b=(navigator.language||'').slice(0,2).toLowerCase();
-        if(m[b]){localStorage.setItem('news_engine_lang',b);window.location.replace('https://'+m[b]+window.location.pathname+window.location.search+window.location.hash);return;}
-        localStorage.setItem('news_engine_lang','en');
+      
+      var s = getCookie('news_engine_lang') || localStorage.getItem('news_engine_lang');
+      var m = { '${LANG_CODE.French}':'${DOMAIN.French}', '${LANG_CODE.Spanish}':'${DOMAIN.Spanish}', '${LANG_CODE.Arabic}':'${DOMAIN.Arabic}' };
+      if(s && s !== '${LANG_CODE.English}' && m[s]) {
+        window.location.replace('https://' + m[s] + window.location.pathname + window.location.search + window.location.hash);
+        return;
+      }
+      if(!s) {
+        var b = (navigator.language || '').slice(0,2).toLowerCase();
+        if(m[b]) {
+          localStorage.setItem('news_engine_lang', b);
+          document.cookie = 'news_engine_lang=' + b + '; ' + cd + ' path=/; max-age=31536000';
+          window.location.replace('https://' + m[b] + window.location.pathname + window.location.search + window.location.hash);
+          return;
+        }
+        localStorage.setItem('news_engine_lang', '${LANG_CODE.English}');
+        document.cookie = 'news_engine_lang=${LANG_CODE.English}; ' + cd + ' path=/; max-age=31536000';
       }
     })();
     </script>`
         : `<script>
     (function(){
+      var host = window.location.hostname;
+      var cd = host.indexOf('${DOMAIN.English}') !== -1 ? 'domain=.${DOMAIN.English};' : '';
+
       var p = new URLSearchParams(window.location.search);
       var l = p.get('setLang');
       if (l) {
         localStorage.setItem('news_engine_lang', l);
+        document.cookie = 'news_engine_lang=' + l + '; ' + cd + ' path=/; max-age=31536000';
         p.delete('setLang');
         var ns = p.toString() ? '?' + p.toString() : '';
         window.history.replaceState({}, document.title, window.location.pathname + ns + window.location.hash);
       } else {
         localStorage.setItem('news_engine_lang','${lang}');
+        document.cookie = 'news_engine_lang=${lang}; ' + cd + ' path=/; max-age=31536000';
       }
     })();
     </script>`;

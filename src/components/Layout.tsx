@@ -84,9 +84,9 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                 <div className="container mx-auto px-4 py-3 flex items-center justify-between">
                     {/* Logo and Title */}
                     <div className="flex items-center gap-2">
-                        <Link to="/" className="flex items-center">
+                        <Link to="/" className="flex items-center gap-2">
                             <img src="/logo.png" alt="News Engine" className="h-8"/>
-                            <span className="ml-2 text-xl font-bold hidden sm:block">News Engine</span>
+                            <span className="text-xl font-bold hidden sm:block">News Engine</span>
                         </Link>
                     </div>
 
@@ -96,13 +96,13 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                             <Link
                                 key={link.path}
                                 to={link.path}
-                                className={`px-3 py-2 rounded-md flex items-center ${location.pathname === link.path
+                                className={`px-3 py-2 rounded-md flex items-center gap-2 ${location.pathname === link.path
                                     ? 'bg-blue-50 text-blue-600 dark:bg-gray-700 dark:text-blue-400'
                                     : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
                                 }`}
                             >
                                 {link.icon}
-                                <span className="ml-2">{link.label}</span>
+                                <span>{link.label}</span>
                             </Link>
                         ))}
 
@@ -111,10 +111,10 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                 <Button
                                     variant={isSubscriptionPage ? 'outline' : 'default'}
                                     size="sm"
-                                    className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                    className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent flex items-center gap-2"
                                 >
                                     <Crown className="h-8 w-8 text-news-yellow"/>
-                                    <span className="ml-2 text-news-yellow">{t('nav.subscription')}</span>
+                                    <span className="text-news-yellow">{t('nav.subscription')}</span>
                                 </Button>
                             </Link>
                         ) : (
@@ -122,10 +122,10 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                 <Button
                                     variant={isUpgradePage ? 'outline' : 'default'}
                                     size="sm"
-                                    className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                    className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent flex items-center gap-2"
                                 >
                                     <Crown className="h-8 w-8 text-news-yellow"/>
-                                    <span className="ml-2 text-news-yellow">{t('nav.upgrade')}</span>
+                                    <span className="text-news-yellow">{t('nav.upgrade')}</span>
                                 </Button>
                             </Link>
                         )}
@@ -177,16 +177,19 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     </Tooltip>
                                 </TooltipProvider>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => changeCardStyle('grid')}>
-                                        <LayoutGrid className="mr-2" size={18}/>
+                                    <DropdownMenuItem onClick={() => changeCardStyle('grid')}
+                                                      className="flex items-center gap-2">
+                                        <LayoutGrid size={18}/>
                                         {t('layout.gridView')}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => changeCardStyle('list')}>
-                                        <List className="mr-2" size={18}/>
+                                    <DropdownMenuItem onClick={() => changeCardStyle('list')}
+                                                      className="flex items-center gap-2">
+                                        <List size={18}/>
                                         {t('layout.listView')}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => changeCardStyle('masonry')}>
-                                        <Grid3x3 className="mr-2" size={18}/>
+                                    <DropdownMenuItem onClick={() => changeCardStyle('masonry')}
+                                                      className="flex items-center gap-2">
+                                        <Grid3x3 size={18}/>
                                         {t('layout.masonryView')}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -233,9 +236,9 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     <div className="flex flex-col h-full">
                                         <div className="py-4 border-b">
                                             <div className="flex items-center justify-between mb-4">
-                                                <div className="flex items-center">
+                                                <div className="flex items-center gap-2">
                                                     <img src="/logo.png" alt="News Engine" className="h-8"/>
-                                                    <span className="ml-2 font-bold">News Engine</span>
+                                                    <span className="font-bold">News Engine</span>
                                                 </div>
                                                 <Button variant="ghost" size="icon"
                                                         onClick={() => setIsMobileMenuOpen(false)}>
@@ -249,14 +252,14 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                     <li key={link.path}>
                                                         <Link
                                                             to={link.path}
-                                                            className={`flex items-center px-4 py-3 rounded-md ${location.pathname === link.path
+                                                            className={`flex items-center gap-3 px-4 py-3 rounded-md ${location.pathname === link.path
                                                                 ? 'bg-blue-50 text-blue-600 dark:bg-gray-700 dark:text-blue-400'
                                                                 : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
                                                             }`}
                                                             onClick={() => setIsMobileMenuOpen(false)}
                                                         >
                                                             {link.icon}
-                                                            <span className="ml-3">{link.label}</span>
+                                                            <span>{link.label}</span>
                                                         </Link>
                                                     </li>
                                                 ))}
@@ -270,11 +273,11 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                             <Button
                                                                 variant={isSubscriptionPage ? 'outline' : 'default'}
                                                                 size="sm"
-                                                                className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                                                className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent flex items-center gap-3"
                                                             >
                                                                 <Crown className="h-8 w-8 text-news-yellow"/>
                                                                 <span
-                                                                    className="ml-3 text-news-yellow">{t('nav.subscription')}</span>
+                                                                    className="text-news-yellow">{t('nav.subscription')}</span>
                                                             </Button>
                                                         </Link>
                                                     </li>
@@ -287,11 +290,11 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                             <Button
                                                                 variant={isUpgradePage ? 'outline' : 'default'}
                                                                 size="sm"
-                                                                className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent"
+                                                                className="border-news-yellow text-news-yellow hover:bg-news-yellow/10 bg-transparent flex items-center gap-3"
                                                             >
                                                                 <Crown className="h-8 w-8 text-news-yellow"/>
                                                                 <span
-                                                                    className="ml-3 text-news-yellow">{t('nav.upgrade')}</span>
+                                                                    className="text-news-yellow">{t('nav.upgrade')}</span>
                                                             </Button>
                                                         </Link>
                                                     </li>
@@ -302,11 +305,11 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                         <div className="border-t py-4 space-y-2">
                                             <Button
                                                 variant="outline"
-                                                className="w-full justify-start"
+                                                className="w-full justify-start flex items-center gap-2"
                                                 onClick={toggleDarkMode}
                                             >
-                                                {preferences.darkMode ? <Sun className="mr-2" size={18}/> :
-                                                    <MoonStar className="mr-2" size={18}/>}
+                                                {preferences.darkMode ? <Sun size={18}/> :
+                                                    <MoonStar size={18}/>}
                                                 {preferences.darkMode ? t('layout.lightMode') : t('layout.darkMode')}
                                             </Button>
                                             {location.pathname === '/' && (

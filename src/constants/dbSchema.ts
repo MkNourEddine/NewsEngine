@@ -81,3 +81,29 @@ export enum LANGUAGE {
     French = "Français",
     Arabic = "العربية"
 }
+
+export enum LANG_CODE {
+    English = "en",
+    Spanish = "es",
+    French = "fr",
+    Arabic = "ar"
+}
+
+export enum LOCALE {
+    English = "en-US",
+    Spanish = "es-ES",
+    French = "fr-FR",
+    Arabic = "ar-MA"
+}
+
+export enum DIR {
+    LTR = "ltr",
+    RTL = "rtl"
+}
+
+export enum DOMAIN {
+    English = "newsengine.co",
+    Spanish = "es.newsengine.co",
+    French = "fr.newsengine.co",
+    Arabic = "ar.newsengine.co"
+}

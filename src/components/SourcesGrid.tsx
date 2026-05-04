@@ -5,7 +5,7 @@ import {Label} from "@/components/ui/label";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Search, Bell, BellOff} from "lucide-react";
-import {t} from "@/i18n";
+import {t, currentLangMeta} from "@/i18n";
 
 interface Source {
     id: string;
@@ -34,6 +34,17 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                                                  }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [languageFilter, setLanguageFilter] = useState<string | null>(null);
+    const hasInitializedFilter = useRef(false);
+
+    React.useEffect(() => {
+        if (!hasInitializedFilter.current && Object.keys(sources).length > 0) {
+            const hasCurrentLang = Object.values(sources).some(source => source.lang === currentLangMeta.name);
+            if (hasCurrentLang) {
+                setLanguageFilter(currentLangMeta.name);
+            }
+            hasInitializedFilter.current = true;
+        }
+    }, [sources]);
 
     // Get unique languages
     const languages = Array.from(new Set(Object.values(sources).map(source => source.lang)));

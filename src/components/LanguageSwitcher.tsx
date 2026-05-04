@@ -33,6 +33,11 @@ const LanguageSwitcher: React.FC = () => {
             return;
         }
         localStorage.setItem("news_engine_lang", lang.code);
+
+        const host = window.location.hostname;
+        const cookieDomain = host.includes("newsengine.co") ? "domain=.newsengine.co;" : "";
+        document.cookie = `news_engine_lang=${lang.code}; ${cookieDomain} path=/; max-age=31536000`;
+
         // Navigate to the same path on the target subdomain, passing setLang to sync cross-domain localStorage
         const url = new URL(`https://${lang.domain}${window.location.pathname}${window.location.search}`);
         url.searchParams.set("setLang", lang.code);
