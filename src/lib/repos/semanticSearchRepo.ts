@@ -1,4 +1,5 @@
 import {auth} from "@/lib/firebase";
+import {encodeHeadline, isModelReady, hasModelFailed, waitForModel} from "@/lib/semanticEmbedding";
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
@@ -15,13 +16,15 @@ export interface SemanticSearchResponse {
 }
 
 /**
- * Performs a semantic search using the article title(s).
+ * Performs a semantic search using a single article headline.
+ * The headline is encoded into an embedding on the client side,
+ * then sent to the API for FAISS similarity search.
  * Requires authenticated user for Bearer token.
  *
- * @param queries - Array of search queries (article titles), max 5
+ * @param headline - The article headline to search for
  * @returns Array of semantic search results
  */
-export async function performSemanticSearch(queries: string[]): Promise<SemanticSearchResult[]> {
+export async function performSemanticSearch(headline: string): Promise<SemanticSearchResult[]> {
     const user = auth.currentUser;
 
     if (!user) {
@@ -29,8 +32,18 @@ export async function performSemanticSearch(queries: string[]): Promise<Semantic
         return [];
     }
 
+    // Wait for the model if it's still loading
+    if (!isModelReady() && !hasModelFailed()) {
+        await waitForModel();
+    }
+
+    if (hasModelFailed()) {
+        throw new Error('EMBEDDING_UNAVAILABLE');
+    }
+
     try {
         const token = await user.getIdToken();
+        const embedding = await encodeHeadline(headline);
 
         const response = await fetch(`${backendUrl}/related-articles`, {
             method: "POST",
@@ -38,7 +51,7 @@ export async function performSemanticSearch(queries: string[]): Promise<Semantic
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`,
             },
-            body: JSON.stringify({queries}),
+            body: JSON.stringify({embedding}),
         });
 
         if (!response.ok) {
@@ -51,6 +64,9 @@ export async function performSemanticSearch(queries: string[]): Promise<Semantic
 
         return data.results || [];
     } catch (error) {
+        if (error instanceof Error && error.message === 'EMBEDDING_UNAVAILABLE') {
+            throw error;
+        }
         console.error("Semantic search error:", error);
         return [];
     }
@@ -62,15 +78,17 @@ export interface ConfigurableSearchOptions {
 }
 
 /**
- * Performs a configurable semantic search.
+ * Performs a configurable semantic search using a single headline.
+ * The headline is encoded into an embedding on the client side,
+ * then sent to the API with configurable search parameters.
  * Requires authenticated user for Bearer token.
  *
- * @param queries - Array of search queries, max 5
+ * @param headline - The search query headline
  * @param options - Optional configuration for maxResults and recencyBoost
  * @returns Array of semantic search results
  */
 export async function performConfigurableSemanticSearch(
-    queries: string[],
+    headline: string,
     options?: ConfigurableSearchOptions
 ): Promise<SemanticSearchResult[]> {
     const user = auth.currentUser;
@@ -80,11 +98,21 @@ export async function performConfigurableSemanticSearch(
         return [];
     }
 
+    // Wait for the model if it's still loading
+    if (!isModelReady() && !hasModelFailed()) {
+        await waitForModel();
+    }
+
+    if (hasModelFailed()) {
+        throw new Error('EMBEDDING_UNAVAILABLE');
+    }
+
     try {
         const token = await user.getIdToken();
+        const embedding = await encodeHeadline(headline);
 
         const body = {
-            queries,
+            embedding,
             top_k: options?.maxResults ?? 10,
             recency_weight: options?.recencyBoost ?? 0.2,
         };
@@ -108,6 +136,9 @@ export async function performConfigurableSemanticSearch(
 
         return data.results || [];
     } catch (error) {
+        if (error instanceof Error && error.message === 'EMBEDDING_UNAVAILABLE') {
+            throw error;
+        }
         console.error("Semantic search error:", error);
         return [];
     }

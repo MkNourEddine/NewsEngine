@@ -12,6 +12,7 @@ import {
     type RelatedRef,
 } from "@/lib/repos/articleRepo";
 import {performSemanticSearch} from "@/lib/repos/semanticSearchRepo";
+import {isModelReady, hasModelFailed, waitForModel} from "@/lib/semanticEmbedding";
 import {t} from "@/i18n";
 
 export interface RelatedItem {
@@ -89,7 +90,18 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                 setSemanticSearched(false);
                 setSemanticItems([]);
 
-                const results = await performSemanticSearch([articleTitle]);
+                // Wait for the NLP model to be ready before encoding
+                if (!isModelReady() && !hasModelFailed()) {
+                    await waitForModel();
+                }
+
+                // If the model failed, skip semantic search silently
+                if (hasModelFailed()) {
+                    setSemanticSearched(true);
+                    return;
+                }
+
+                const results = await performSemanticSearch(articleTitle);
 
                 if (!isMounted || !results || results.length === 0) {
                     if (isMounted) setSemanticSearched(true);

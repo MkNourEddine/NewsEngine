@@ -108,6 +108,9 @@ const ar: Translations = {
     "search.noResultsClassic": "جرّب كلمات مفتاحية مختلفة أو تحقّق من الإملاء.",
     "search.pullDownResults": "اسحب لأسفل للتحقق من النتائج الأحدث",
     "search.scrollUpResults": "مرّر لأعلى للتحقق من النتائج الأحدث",
+    "search.smartUnavailable": "البحث الذكي غير متاح على هذا الجهاز",
+    "search.smartUnavailableDesc": "جهازك لا يدعم هذه الميزة. يرجى المحاولة باستخدام حاسوب أو هاتف أو جهاز لوحي أحدث.",
+    "search.smartPreparing": "جارٍ تحضير البحث الذكي…",
 
     // Notifications
     "notif.title": "الإشعارات",

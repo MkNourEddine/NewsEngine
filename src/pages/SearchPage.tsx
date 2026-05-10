@@ -6,8 +6,9 @@ import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 import {Tabs, TabsList, TabsTrigger, TabsContent} from '@/components/ui/tabs';
 import {Slider} from '@/components/ui/slider';
-import {Search as SearchIcon, X, RefreshCw, Sparkles, BookOpen, Smartphone, Mouse} from 'lucide-react';
+import {Search as SearchIcon, X, RefreshCw, Sparkles, BookOpen, Smartphone, Mouse, AlertTriangle} from 'lucide-react';
 import NewsCard from '@/components/NewsCard';
+import {isModelReady, hasModelFailed, waitForModel} from '@/lib/semanticEmbedding';
 import {trackEvent} from '@/lib/firebase';
 import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen.tsx";
@@ -70,6 +71,8 @@ const SearchPage = () => {
     // Smart search state
     const [smartResults, setSmartResults] = useState<any[]>([]);
     const [isSmartLoading, setIsSmartLoading] = useState(false);
+    const [smartUnavailable, setSmartUnavailable] = useState(false);
+    const [modelIsReady, setModelIsReady] = useState(isModelReady());
     const [maxResults, setMaxResults] = useState(10);
     const [recencyIndex, setRecencyIndex] = useState(2); // Medium by default
 
@@ -265,6 +268,26 @@ const SearchPage = () => {
         }
     }, [dispatch, allSources, isSourcesLoaded, searchParams, searchQuery]);
 
+    // Check model readiness on mount and when model state changes
+    useEffect(() => {
+        if (isModelReady()) {
+            setModelIsReady(true);
+            return;
+        }
+        if (hasModelFailed()) {
+            setSmartUnavailable(true);
+            return;
+        }
+        // Wait for model in background
+        waitForModel().then(() => {
+            if (hasModelFailed()) {
+                setSmartUnavailable(true);
+            } else {
+                setModelIsReady(true);
+            }
+        });
+    }, []);
+
     // Smart search function
     const performSmartSearch = useCallback(async () => {
         const q = searchQuery.trim();
@@ -275,7 +298,7 @@ const SearchPage = () => {
 
         try {
             const recencyWeight = RECENCY_OPTIONS[recencyIndex].value;
-            const results = await performConfigurableSemanticSearch([q], {
+            const results = await performConfigurableSemanticSearch(q, {
                 maxResults,
                 recencyBoost: recencyWeight,
             });
@@ -299,6 +322,9 @@ const SearchPage = () => {
                 setSmartResults(validArticles);
             }
         } catch (error) {
+            if (error instanceof Error && error.message === 'EMBEDDING_UNAVAILABLE') {
+                setSmartUnavailable(true);
+            }
             console.error('Smart search error:', error);
         } finally {
             setIsSmartLoading(false);
@@ -571,58 +597,81 @@ const SearchPage = () => {
                     </TabsContent>
 
                     <TabsContent value="smart">
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                            {t('search.smartDesc')}
-                        </p>
+                        {smartUnavailable ? (
+                            <div
+                                className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-6 mb-4 text-center">
+                                <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-3"/>
+                                <h3 className="text-lg font-semibold text-amber-800 dark:text-amber-200 mb-2">
+                                    {t('search.smartUnavailable')}
+                                </h3>
+                                <p className="text-sm text-amber-700 dark:text-amber-300">
+                                    {t('search.smartUnavailableDesc')}
+                                </p>
+                            </div>
+                        ) : !modelIsReady ? (
+                            <div
+                                className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6 mb-4 text-center">
+                                <RefreshCw className="w-8 h-8 text-blue-500 mx-auto mb-3 animate-spin"/>
+                                <p className="text-sm text-blue-700 dark:text-blue-300 font-medium">
+                                    {t('search.smartPreparing')}
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                                    {t('search.smartDesc')}
+                                </p>
 
-                        {/* Smart Search Settings */}
-                        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 mb-4 space-y-4">
-                            {/* Number of results slider */}
-                            <div>
-                                <div className="flex justify-between items-center mb-2">
-                                    <label className="text-sm font-medium">
-                                        {t('search.numResults')}
-                                    </label>
-                                    <span className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                                {/* Smart Search Settings */}
+                                <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 mb-4 space-y-4">
+                                    {/* Number of results slider */}
+                                    <div>
+                                        <div className="flex justify-between items-center mb-2">
+                                            <label className="text-sm font-medium">
+                                                {t('search.numResults')}
+                                            </label>
+                                            <span className="text-sm text-gray-500 dark:text-gray-400 font-mono">
                                         {maxResults}
                                     </span>
-                                </div>
-                                <Slider
-                                    value={[maxResults]}
-                                    onValueChange={(v) => setMaxResults(v[0])}
-                                    min={1}
-                                    max={50}
-                                    step={1}
-                                    className="w-full"
-                                />
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                    {t('search.numResultsHint')}
-                                </p>
-                            </div>
+                                        </div>
+                                        <Slider
+                                            value={[maxResults]}
+                                            onValueChange={(v) => setMaxResults(v[0])}
+                                            min={1}
+                                            max={50}
+                                            step={1}
+                                            className="w-full"
+                                        />
+                                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                            {t('search.numResultsHint')}
+                                        </p>
+                                    </div>
 
-                            {/* Recency preference slider */}
-                            <div>
-                                <div className="flex justify-between items-center mb-2">
-                                    <label className="text-sm font-medium">
-                                        {t('search.preferRecent')}
-                                    </label>
-                                    <span className="text-sm text-gray-500 dark:text-gray-400">
+                                    {/* Recency preference slider */}
+                                    <div>
+                                        <div className="flex justify-between items-center mb-2">
+                                            <label className="text-sm font-medium">
+                                                {t('search.preferRecent')}
+                                            </label>
+                                            <span className="text-sm text-gray-500 dark:text-gray-400">
                                         {RECENCY_OPTIONS[recencyIndex].label}
                                     </span>
+                                        </div>
+                                        <Slider
+                                            value={[recencyIndex]}
+                                            onValueChange={(v) => setRecencyIndex(v[0])}
+                                            min={0}
+                                            max={3}
+                                            step={1}
+                                            className="w-full"
+                                        />
+                                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                            {RECENCY_OPTIONS[recencyIndex].description} \u00b7 {t('search.preferRecentHint')}
+                                        </p>
+                                    </div>
                                 </div>
-                                <Slider
-                                    value={[recencyIndex]}
-                                    onValueChange={(v) => setRecencyIndex(v[0])}
-                                    min={0}
-                                    max={3}
-                                    step={1}
-                                    className="w-full"
-                                />
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                    {RECENCY_OPTIONS[recencyIndex].description} \u00b7 {t('search.preferRecentHint')}
-                                </p>
-                            </div>
-                        </div>
+                            </>
+                        )}
                     </TabsContent>
                 </Tabs>
 
@@ -652,7 +701,8 @@ const SearchPage = () => {
                                 </Button>
                             )}
                         </div>
-                        <Button onClick={handleSearch} disabled={!searchQuery.trim()}>
+                        <Button onClick={handleSearch}
+                                disabled={!searchQuery.trim() || (searchMode === 'smart' && (smartUnavailable || !modelIsReady))}>
                             {isCurrentlyLoading ? t('common.loading') : t('search.searchButton')}
                         </Button>
                     </div>

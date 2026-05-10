@@ -113,6 +113,9 @@ export interface Translations {
     "search.noResultsClassic": string;
     "search.pullDownResults": string;
     "search.scrollUpResults": string;
+    "search.smartUnavailable": string;
+    "search.smartUnavailableDesc": string;
+    "search.smartPreparing": string;
 
     // ── Notification Page ──────────────────────────────────────────────
     "notif.title": string;

@@ -108,6 +108,9 @@ const en: Translations = {
     "search.noResultsClassic": "Try different keywords or check your spelling.",
     "search.pullDownResults": "Pull down to check for newer results",
     "search.scrollUpResults": "Scroll up to check for newer results",
+    "search.smartUnavailable": "Smart Search is not available on this device",
+    "search.smartUnavailableDesc": "Your device doesn't support this feature. Please try using a computer or a more recent phone or tablet.",
+    "search.smartPreparing": "Preparing Smart Search…",
 
     // Notifications
     "notif.title": "Notifications",

@@ -108,6 +108,9 @@ const es: Translations = {
     "search.noResultsClassic": "Prueba con otras palabras clave o revisa la ortografía.",
     "search.pullDownResults": "Desliza hacia abajo para buscar resultados más recientes",
     "search.scrollUpResults": "Desplázate hacia arriba para buscar resultados más recientes",
+    "search.smartUnavailable": "La búsqueda inteligente no está disponible en este dispositivo",
+    "search.smartUnavailableDesc": "Tu dispositivo no es compatible con esta función. Por favor, intenta con una computadora o un teléfono o tableta más reciente.",
+    "search.smartPreparing": "Preparando la búsqueda inteligente…",
 
     // Notifications
     "notif.title": "Notificaciones",
