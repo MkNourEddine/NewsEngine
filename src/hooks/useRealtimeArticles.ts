@@ -52,26 +52,20 @@ interface UseRealtimeArticlesOptions {
 // ---------------------------------------------------------------------------
 
 /**
- * Fetch a full article document from `articles/{sourceId}/{articleId}`,
- * falling back to `articles_archive`.
+ * Fetch a full article document from the backend API,
+ * which checks both `articles` and `articles_archive`.
  */
 async function fetchFullArticle(
     sourceId: string,
     articleId: string
 ): Promise<Article | null> {
-    let snap = await get(
-        ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${articleId}`)
-    );
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+    const res = await fetch(`${backendUrl}/article-json/${sourceId}/${articleId}`);
 
-    if (!snap.exists()) {
-        snap = await get(
-            ref(database, `${COLLECTIONS.ARTICLES_ARCHIVE}/${sourceId}/${articleId}`)
-        );
-    }
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
 
-    if (!snap.exists()) return null;
-
-    const data = snap.val() as Article;
+    const data = (await res.json()) as Article;
     return {
         ...data,
         id: data.id ?? articleId,

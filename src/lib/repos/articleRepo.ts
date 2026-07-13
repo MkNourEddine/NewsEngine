@@ -110,28 +110,20 @@ const oldestFirstConfig: DirectionConfig = {
 };
 
 /**
- * Fetch a single article document from either `articles` or `articles_archive`.
- * Optionally override `dateReceived` with the value coming from ARTICLES_GLOBAL.
+ * Fetch a single article document from the backend API,
+ * which checks both `articles` and `articles_archive`.
  */
 async function fetchArticleFromDb(
     sourceId: string,
     articleId: string,
 ): Promise<Article | null> {
-    // Try main collection first
-    let snap = await get(
-        ref(database, `${COLLECTIONS.ARTICLES}/${sourceId}/${articleId}`),
-    );
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+    const res = await fetch(`${backendUrl}/article-json/${sourceId}/${articleId}`);
 
-    // Fallback to archive
-    if (!snap.exists()) {
-        snap = await get(
-            ref(database, `${COLLECTIONS.ARTICLES_ARCHIVE}/${sourceId}/${articleId}`),
-        );
-    }
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
 
-    if (!snap.exists()) return null;
-
-    const data = snap.val() as Article;
+    const data = (await res.json()) as Article;
 
     return {
         ...data,
