@@ -82,6 +82,9 @@ function i18nHtmlPlugin(): Plugin {
         return m ? m[2] : null;
       };
       var host = window.location.hostname;
+      if (host !== '${DOMAIN.English}' && host !== 'www.${DOMAIN.English}') {
+        return;
+      }
       var cd = host.indexOf('${DOMAIN.English}') !== -1 ? 'domain=.${DOMAIN.English};' : '';
 
       var p = new URLSearchParams(window.location.search);

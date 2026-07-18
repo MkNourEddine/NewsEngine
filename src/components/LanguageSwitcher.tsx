@@ -2,10 +2,12 @@ import React, {useState, useRef, useEffect} from "react";
 import {Globe} from "lucide-react";
 import {currentLang, languages, type LangMeta} from "@/i18n";
 import {t} from "@/i18n";
+import {useToast} from "@/hooks/use-toast";
 
 const LanguageSwitcher: React.FC = () => {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const {toast} = useToast();
 
     // Close on outside click
     useEffect(() => {
@@ -35,6 +37,18 @@ const LanguageSwitcher: React.FC = () => {
         localStorage.setItem("news_engine_lang", lang.code);
 
         const host = window.location.hostname;
+        const isLocal = host === "localhost" || host === "127.0.0.1" || host.startsWith("192.168.") || host.startsWith("10.") || host.startsWith("172.");
+
+        if (isLocal) {
+            toast({
+                title: "Local Development Mode",
+                description: `To test the ${lang.name} version, please start the dev server using: npm run dev:${lang.code}`,
+                variant: "destructive"
+            });
+            setOpen(false);
+            return;
+        }
+
         const cookieDomain = host.includes("newsengine.co") ? "domain=.newsengine.co;" : "";
         document.cookie = `news_engine_lang=${lang.code}; ${cookieDomain} path=/; max-age=31536000`;
 

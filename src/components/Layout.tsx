@@ -23,6 +23,7 @@ import {trackEvent} from '@/lib/firebase';
 import SignInBanner from "@/components/SignInBanner.tsx";
 import UserMenu from "@/components/UserMenu.tsx";
 import FloatingActions from "@/components/FloatingActions.tsx";
+import FloatingFacebookButton from "@/components/FloatingFacebookButton.tsx";
 import LanguageSwitcher from "@/components/LanguageSwitcher.tsx";
 import {useMonetag} from "@/hooks/useMonetag";
 import {t} from "@/i18n";
@@ -384,6 +385,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
 
             {/* Global floating action buttons */}
             <FloatingActions/>
+            <FloatingFacebookButton/>
         </div>
     );
 };
