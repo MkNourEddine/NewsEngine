@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from "react";
+import {useAuth} from "@/contexts/AuthContext";
 import {useParams} from "react-router-dom";
 import {trackEvent} from "@/lib/firebase";
 import Layout from "@/components/Layout";
@@ -27,6 +28,7 @@ const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
 const ArticlePage = () => {
     const {sourceId, articleId} = useParams();
+    const {user, isLoading: authLoading} = useAuth();
 
     const dispatch = useDispatch<AppDispatch>();
 
@@ -49,6 +51,10 @@ const ArticlePage = () => {
 
     // Fetch main article + source info
     useEffect(() => {
+        // Wait for Firebase auth to complete before fetching
+        // (prevents "Permission denied" on direct-link first visits)
+        if (authLoading || !user) return;
+
         const fetchData = async () => {
             if (!sourceId || !articleId) {
                 setError(t('article.errorInvalidId'));
@@ -109,7 +115,7 @@ const ArticlePage = () => {
         };
 
         fetchData();
-    }, [sourceId, articleId, dispatch]);
+    }, [sourceId, articleId, dispatch, authLoading, user]);
 
     // Countdown effect for redirect
     useEffect(() => {
