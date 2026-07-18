@@ -2,7 +2,7 @@ import {useEffect, useRef} from "react";
 import {useAuth} from "@/contexts/AuthContext";
 
 /**
- * Injects the Monetag in-page push ad script globally,
+ * Injects the Monetag Vignette Banner ad script globally,
  * but ONLY after customer data has loaded and the user
  * does NOT have an active subscription.
  *
@@ -22,8 +22,8 @@ export function useMonetag() {
         if (!isActive && !scriptRef.current) {
             // Inject the Monetag script for non-premium users
             const script = document.createElement("script");
-            script.dataset.zone = "10732286";
-            script.src = "https://ads.example/tag.min.js";
+            script.dataset.zone = "00000000";
+            script.src = "https://ads.example/vignette.min.js";
             document.body.appendChild(script);
             scriptRef.current = script;
         } else if (isActive && scriptRef.current) {
