@@ -7,6 +7,7 @@ import {
     getAuth
 } from "firebase/auth";
 import {detectVisitor} from "./botDetector";
+import {currentLang} from "@/i18n";
 
 const firebaseConfig = {
     apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
@@ -37,15 +38,17 @@ const analytics = getAnalytics(analyticsApp);
 
 /**
  * Send an analytics event as a single snake_case string.
- * - Real users → logs the provided eventName
- * - Bots/crawlers/AI → logs the detected bot name instead
+ * All events are prefixed with the language code (e.g. en_, fr_, es_, ar_).
+ * - Real users → {lang}_{eventName}       e.g. "en_article_read"
+ * - Bots/crawlers/AI → {lang}_{botName}_{eventName}  e.g. "en_googlebot_article_read"
  */
 export const trackEvent = async (eventName: string): Promise<void> => {
+    const lang = currentLang;
     const result = await detectVisitor();
     if (result.isBot) {
-        logEvent(analytics, result.name);
+        logEvent(analytics, `${lang}_${result.name}_${eventName}`);
     } else {
-        logEvent(analytics, eventName);
+        logEvent(analytics, `${lang}_${eventName}`);
     }
 };
 
