@@ -27,6 +27,7 @@ import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen";
 import type {AppDispatch} from "@/store";
 import {t} from '@/i18n';
+import {trackEvent} from '@/lib/firebase';
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -112,6 +113,11 @@ const RealtimePage = () => {
             userData?.sources ? Object.keys(userData.sources) : [],
         [userData?.sources]
     );
+
+    // Track page visit
+    useEffect(() => {
+        trackEvent('page_visited_live');
+    }, []);
 
     // Realtime hook
     const {articles, isListening} = useRealtimeArticles({

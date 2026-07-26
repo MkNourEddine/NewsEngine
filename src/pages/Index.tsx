@@ -161,7 +161,7 @@ const Index = () => {
                 // Prepend newer articles to the beginning
                 setArticles(prev => [...result.articles, ...prev]);
                 setFirstDateReceived(result.firstDateReceived);
-                trackEvent('pull_to_refresh', {page: 'home', articles_loaded: result.articles.length});
+                trackEvent('pull_to_refresh_home');
             }
             // Note: We don't set hasMoreNewer = false here because new articles can arrive at any time
             // Users should always be able to scroll up to check for newer news

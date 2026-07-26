@@ -258,7 +258,7 @@ const SearchPage = () => {
                 // Prepend newer articles
                 setArticles(prev => [...result.articles, ...prev]);
                 setFirstDateReceived(result.firstDateReceived);
-                trackEvent('pull_to_refresh', {page: 'search', query: q, articles_loaded: result.articles.length});
+                trackEvent('pull_to_refresh_search');
             }
         } catch (e) {
             console.error('Error loading newer articles:', e);
@@ -475,7 +475,7 @@ const SearchPage = () => {
         if (!q) return;
 
         setHasSearched(true);
-        trackEvent(`search_${searchMode}`, {search_term: q});
+        trackEvent(`search_${searchMode}`);
 
         // Reset restoration flag for new search
         restorationAttemptedRef.current = false;

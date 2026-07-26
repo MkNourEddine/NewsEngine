@@ -82,11 +82,7 @@ const ArticlePage = () => {
                     setCountdown(5);
                     setIsLoading(false);
 
-                    trackEvent("article_redirected", {
-                        source: sourceId,
-                        title: decodedUrl,
-                        page_location: window.location.href,
-                    });
+                    trackEvent('article_redirected');
 
                     return;
                 }
@@ -98,12 +94,7 @@ const ArticlePage = () => {
                 if (sourceData) {
                     setSourceInfo(sourceData);
 
-                    trackEvent("article_read", {
-                        source: sourceData.name,
-                        title: articleObj.title,
-                        language: sourceData.lang,
-                        page_location: window.location.href,
-                    });
+                    trackEvent('article_read');
                 }
 
                 setIsLoading(false);

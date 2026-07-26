@@ -24,6 +24,7 @@ import {
 } from "@/lib/repos/userRepo.ts";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation} from "react-router-dom";
+import {trackEvent} from "@/lib/firebase";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -80,6 +81,7 @@ const SettingsPage = () => {
             }
 
             await saveUserSources(user.uid, updatedSources);
+            trackEvent(`source_toggled_${enabled ? 'on' : 'off'}`);
 
             toast({
                 title: enabled ? t('settings.sourceAdded') : t('settings.sourceRemoved'),
@@ -135,6 +137,7 @@ const SettingsPage = () => {
         if (!user) return;
 
         await addUserKeyword(user.uid, keyword, notificationEnabled);
+        trackEvent('keyword_added');
     };
 
     // Delete a keyword
@@ -152,6 +155,7 @@ const SettingsPage = () => {
                 title: t('settings.keywordDeleted'),
                 description: t('settings.keywordDeletedDesc')
             });
+            trackEvent('keyword_deleted');
         } catch (error) {
             console.error('Error deleting keyword:', error);
             toast({

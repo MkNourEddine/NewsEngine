@@ -1,8 +1,8 @@
-import {defineConfig} from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import type {Plugin} from "vite";
-import {LANG_CODE, DOMAIN, LOCALE, DIR} from "./src/constants/dbSchema.ts";
+import type { Plugin } from "vite";
+import { LANG_CODE, DOMAIN, LOCALE, DIR } from "./src/constants/dbSchema.ts";
 
 // ── i18n HTML transform plugin ────────────────────────────────────────
 // Replaces placeholders in index.html at build/dev time so the correct
@@ -82,7 +82,7 @@ function i18nHtmlPlugin(): Plugin {
         return m ? m[2] : null;
       };
       var host = window.location.hostname;
-      if (host !== '${DOMAIN.English}' && host !== 'www.${DOMAIN.English}') {
+      if (host !== '${DOMAIN.English}') {
         return;
       }
       var cd = host.indexOf('${DOMAIN.English}') !== -1 ? 'domain=.${DOMAIN.English};' : '';

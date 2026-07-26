@@ -1,4 +1,4 @@
-import React, {useState} from "react"
+import React, {useEffect, useState} from "react"
 import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card"
 import {Button} from "@/components/ui/button"
 import {Badge} from "@/components/ui/badge"
@@ -10,6 +10,7 @@ import {Helmet} from "react-helmet-async";
 import Layout from "@/components/Layout.tsx";
 import {t} from '@/i18n';
 import {Link, useLocation} from "react-router-dom";
+import {trackEvent} from "@/lib/firebase";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -37,6 +38,10 @@ export default function UpgradePage() {
     const keywordsCount = Object.keys(userData.keywords || {}).length
     const dailyCount = userData.dailyCount?.count || 0
 
+    useEffect(() => {
+        trackEvent('page_visited_upgrade');
+    }, []);
+
     const handleUpgrade = async () => {
         setIsLoading(true)
         try {
@@ -53,6 +58,7 @@ export default function UpgradePage() {
             const data = await response.json()
 
             if (response.ok && data.sessionId) {
+                trackEvent('upgrade_started');
                 const stripe = (await import("@stripe/stripe-js")).loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY!)
                 const stripeInstance = await stripe
                 if (stripeInstance) {

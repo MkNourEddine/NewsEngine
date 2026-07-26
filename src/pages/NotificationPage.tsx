@@ -181,11 +181,7 @@ const NotificationPage = () => {
                 // Prepend newer articles
                 setArticles(prev => [...result.articles, ...prev]);
                 setFirstDateReceived(result.firstDateReceived);
-                trackEvent('pull_to_refresh', {
-                    page: 'notifications',
-                    keyword: activeKeyword,
-                    articles_loaded: result.articles.length
-                });
+                trackEvent('pull_to_refresh_notifications');
             }
         } catch (e) {
             console.error('Error loading newer articles:', e);

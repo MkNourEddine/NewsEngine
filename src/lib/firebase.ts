@@ -6,6 +6,7 @@ import {
 import {
     getAuth
 } from "firebase/auth";
+import {detectVisitor} from "./botDetector";
 
 const firebaseConfig = {
     apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
@@ -34,8 +35,18 @@ const auth = getAuth(app);
 const analyticsApp = initializeApp(analyticsConfig, "analytics-app");
 const analytics = getAnalytics(analyticsApp);
 
-export const trackEvent = (eventName: string, params?: object) => {
-    logEvent(analytics, eventName, params);
+/**
+ * Send an analytics event as a single snake_case string.
+ * - Real users → logs the provided eventName
+ * - Bots/crawlers/AI → logs the detected bot name instead
+ */
+export const trackEvent = async (eventName: string): Promise<void> => {
+    const result = await detectVisitor();
+    if (result.isBot) {
+        logEvent(analytics, result.name);
+    } else {
+        logEvent(analytics, eventName);
+    }
 };
 
 export {

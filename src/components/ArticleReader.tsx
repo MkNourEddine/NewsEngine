@@ -10,6 +10,7 @@ import type Article from "@/types/Article.ts";
 import {formatDate} from "@/lib/utils.ts";
 import {LANGUAGE} from "@/constants/dbSchema.ts";
 import {t} from "@/i18n";
+import {trackEvent} from "@/lib/firebase";
 
 interface ArticleReaderProps {
     article: Article;
@@ -76,6 +77,7 @@ const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
                     duration: 3000,
                 });
             }
+            trackEvent('article_shared');
         } catch (error) {
             console.error("Error sharing:", error);
         }

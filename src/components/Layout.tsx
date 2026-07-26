@@ -53,12 +53,12 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
 
     const toggleDarkMode = () => {
         updatePreferences({darkMode: !preferences.darkMode});
-        trackEvent('toggle_dark_mode', {mode: !preferences.darkMode ? 'dark' : 'light'});
+        trackEvent(`toggle_dark_mode_${!preferences.darkMode ? 'dark' : 'light'}`);
     };
 
     const changeCardStyle = (style: 'grid' | 'list' | 'masonry') => {
         updatePreferences({cardStyle: style});
-        trackEvent('change_card_style', {style});
+        trackEvent(`change_card_style_${style}`);
     };
 
     const navLinks = [

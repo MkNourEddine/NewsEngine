@@ -126,7 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
             const result = await signInWithGoogleAccount();
             if (result?.user) {
                 await updateUserData(result.user);
-                trackEvent("google_signIn");
+                trackEvent("google_sign_in");
             }
         } catch (error: any) {
             if (error?.code === "auth/popup-blocked") setPopupBlocked(true);
