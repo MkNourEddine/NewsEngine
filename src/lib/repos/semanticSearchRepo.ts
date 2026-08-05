@@ -17,8 +17,8 @@ export interface SemanticSearchResponse {
 
 /**
  * Performs a semantic search using a single article headline.
- * The headline is encoded into an embedding on the client side,
- * then sent to the API for FAISS similarity search.
+ * If the client NLP model is loaded and ready, it encodes the headline into an embedding locally.
+ * If the model is still loading or unavailable, it falls back to text-based search.
  * Requires authenticated user for Bearer token.
  *
  * @param headline - The article headline to search for
@@ -32,18 +32,21 @@ export async function performSemanticSearch(headline: string): Promise<SemanticS
         return [];
     }
 
-    // Wait for the model if it's still loading
-    if (!isModelReady() && !hasModelFailed()) {
-        await waitForModel();
-    }
-
-    if (hasModelFailed()) {
-        throw new Error('EMBEDDING_UNAVAILABLE');
-    }
-
     try {
         const token = await user.getIdToken();
-        const embedding = await encodeHeadline(headline);
+        let body: any;
+
+        if (isModelReady()) {
+            try {
+                const embedding = await encodeHeadline(headline);
+                body = { embedding };
+            } catch (err) {
+                console.warn("Client embedding failed, falling back to text-based search:", err);
+                body = { text: headline };
+            }
+        } else {
+            body = { text: headline };
+        }
 
         const response = await fetch(`${backendUrl}/related-articles`, {
             method: "POST",
@@ -51,7 +54,7 @@ export async function performSemanticSearch(headline: string): Promise<SemanticS
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`,
             },
-            body: JSON.stringify({embedding}),
+            body: JSON.stringify(body),
         });
 
         if (!response.ok) {
@@ -64,9 +67,6 @@ export async function performSemanticSearch(headline: string): Promise<SemanticS
 
         return data.results || [];
     } catch (error) {
-        if (error instanceof Error && error.message === 'EMBEDDING_UNAVAILABLE') {
-            throw error;
-        }
         console.error("Semantic search error:", error);
         return [];
     }
@@ -79,8 +79,8 @@ export interface ConfigurableSearchOptions {
 
 /**
  * Performs a configurable semantic search using a single headline.
- * The headline is encoded into an embedding on the client side,
- * then sent to the API with configurable search parameters.
+ * If the client NLP model is loaded and ready, it encodes the headline into an embedding locally.
+ * If the model is still loading or unavailable, it falls back to text-based search.
  * Requires authenticated user for Bearer token.
  *
  * @param headline - The search query headline
@@ -98,24 +98,23 @@ export async function performConfigurableSemanticSearch(
         return [];
     }
 
-    // Wait for the model if it's still loading
-    if (!isModelReady() && !hasModelFailed()) {
-        await waitForModel();
-    }
-
-    if (hasModelFailed()) {
-        throw new Error('EMBEDDING_UNAVAILABLE');
-    }
-
     try {
         const token = await user.getIdToken();
-        const embedding = await encodeHeadline(headline);
+        const top_k = options?.maxResults ?? 10;
+        const recency_weight = options?.recencyBoost ?? 0.2;
+        let body: any;
 
-        const body = {
-            embedding,
-            top_k: options?.maxResults ?? 10,
-            recency_weight: options?.recencyBoost ?? 0.2,
-        };
+        if (isModelReady()) {
+            try {
+                const embedding = await encodeHeadline(headline);
+                body = { embedding, top_k, recency_weight };
+            } catch (err) {
+                console.warn("Client embedding failed, falling back to text-based search:", err);
+                body = { text: headline, top_k, recency_weight };
+            }
+        } else {
+            body = { text: headline, top_k, recency_weight };
+        }
 
         const response = await fetch(`${backendUrl}/semantic-search`, {
             method: "POST",
@@ -136,9 +135,6 @@ export async function performConfigurableSemanticSearch(
 
         return data.results || [];
     } catch (error) {
-        if (error instanceof Error && error.message === 'EMBEDDING_UNAVAILABLE') {
-            throw error;
-        }
         console.error("Semantic search error:", error);
         return [];
     }
