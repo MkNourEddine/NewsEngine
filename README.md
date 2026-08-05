@@ -1,238 +1,276 @@
-# <img src="https://newsengine.co/logo.png" alt="News Engine Logo" width="50"/> News Engine
+# <img src="https://newsengine.co/logo.png" alt="News Engine Logo" width="50"/> News Engine Web Application
 
-**News Engine** is a multilingual, real-time news aggregator powered by Firebase. It fetches, filters, and displays live news articles from multiple international sources with user personalization through keywords, sources, language, and country preferences.
+**News Engine** is a modern, multilingual, real-time news aggregator web application powered by **React 18**, **Vite**, **TypeScript**, **Tailwind CSS**, and **Firebase Realtime Database**. It aggregates, filters, and presents live news articles from international sources with personalized user preferences (keywords, sources, language, country, and layout density), Stripe-powered subscription upgrades, and Telegram bot notification integration.
 
 ---
 
 ## 🚀 Features
 
-- 🔥 Real-time articles from curated news sources
-- 🌐 Multilingual UI with internationalization support
-- 🔍 Keyword-based article notification system
-- 🌍 Country-specific personalization
-- 🌙 Dark/Light theme with customizable UI layouts
-- 🔔 Push notifications for keywords and sources
-- 📊 Analytics via Google Analytics
-- 📧 Contact form and About page
-- 🎨 Source-based theming
-- 📱 Responsive design for mobile and desktop
+### 📰 News Aggregation & Real-Time Feed
+- **Live Article Streaming**: Real-time news feed powered by Firebase Realtime Database without manual refresh.
+- **Dedicated Live Page (`/live`)**: View breaking news updates as they arrive.
+- **Smart Search & Filtering**: Comprehensive search page (`/search`) supporting source, category, keyword, and country-based filtering.
+- **Article Reader (`/article/:sourceId/:articleId`)**: Focused reading view with related article recommendations, source theming, and font size scaling.
+
+### 🌐 Multilingual & RTL Support
+- Native multi-language interface supporting **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, and **Arabic (`ar`)**.
+- Full Right-to-Left (**RTL**) layout support with specialized typography for Arabic rendering.
+- Language-specific development environment and production build pipelines.
+
+### 🎨 Personalization & Customizable UI
+- **Flexible Feed Layouts**: Toggle between Pinterest masonry layout, standard grid, thumbnail-free list, and compact modes.
+- **Theme Support**: Seamless Dark, Light, and System theme switching via `next-themes`.
+- **Source Prioritization**: Custom source selection and preference saving.
+- **Keyword & Source Notifications**: Manage custom tracking keywords with push notification triggers.
+
+### 💳 Stripe Premium Subscriptions & Telegram Integration
+- **Stripe-Powered Checkout**: Seamless upgrade flow via `@stripe/stripe-js` to unlock premium capabilities.
+- **Telegram Bot Linking**: Pass Telegram `chatId` and user `uid` via checkout query parameters (`/upgrade?uid=...&chatId=...`) to pair notifications directly with Telegram.
+- **Subscription Management**: Dedicated portal and status tracking backed by Firebase Realtime Database.
 
 ---
 
-## 🧠 Architecture Overview
+## 🛠 Tech Stack
 
-### 🔗 Firebase Real-Time Database Structure
+- **Framework & Runtime**: [React 18](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Vite](https://vitejs.dev/)
+- **Routing**: [React Router DOM v6](https://reactrouter.com/)
+- **State Management & Data Fetching**: [Redux Toolkit](https://redux-toolkit.js.org/), [TanStack React Query v5](https://tanstack.com/query/latest)
+- **Styling & UI Components**: [Tailwind CSS](https://tailwindcss.com/), [Radix UI Primitives](https://www.radix-ui.com/), [Lucide React](https://lucide.dev/), `next-themes`, `clsx`, `tailwind-merge`
+- **Backend Services**: [Firebase Realtime Database](https://firebase.google.com/docs/database), [Firebase Analytics](https://firebase.google.com/docs/analytics), [Firebase Auth](https://firebase.google.com/docs/auth)
+- **Payment Processing**: [Stripe JS](https://stripe.com/docs/js)
+- **SEO & Meta**: `react-helmet-async`
 
-```json
-{
-  "articles": { ... },
-  "sources": { ... },
-  "statistics": { ... },
-  "users": { ... }
-}
+---
+
+## 📁 Project Directory Structure
+
+```text
+News Engine Hub/
+├── public/                     # Static public assets (logos, placeholders, favicons)
+├── src/
+│   ├── components/             # UI Components & Layouts
+│   │   ├── ui/                 # Accessible Radix UI components (dialogs, drop-downs, tabs, etc.)
+│   │   ├── ArticleReader.tsx   # Detailed article viewer component
+│   │   ├── ContactForm.tsx     # User inquiry & support contact form
+│   │   ├── Layout.tsx          # Main application navigation wrapper & header/footer
+│   │   ├── NewsCard.tsx        # Standard article display card
+│   │   ├── RealtimeCard.tsx    # Live feed article card
+│   │   └── UserMenu.tsx        # User profile, theme, and authentication drawer
+│   ├── constants/              # System constants (countries, languages, defaults)
+│   ├── contexts/               # React Context Providers (AuthContext, RefreshContext)
+│   ├── hooks/                  # Custom React hooks
+│   ├── i18n/                   # Internationalization localization dictionaries & loaders
+│   ├── lib/                    # Helper functions, Firebase initialization, utility routines
+│   ├── pages/                  # Page Views
+│   │   ├── Index.tsx           # Home Dashboard news feed
+│   │   ├── ArticlePage.tsx     # Full article reader view
+│   │   ├── RealtimePage.tsx    # Live breaking news stream (`/live`)
+│   │   ├── SearchPage.tsx      # Advanced article search & filtering
+│   │   ├── NotificationPage.tsx# User keyword match notifications
+│   │   ├── SubscriptionPage.tsx# Subscription overview & status
+│   │   ├── UpgradePage.tsx     # Stripe checkout initiation page
+│   │   ├── UpgradeSuccess.tsx  # Post-checkout payment success landing
+│   │   ├── UpgradeCancel.tsx   # Post-checkout cancellation landing
+│   │   ├── SettingsPage.tsx    # Preferences, layout, theme, and source management
+│   │   ├── AboutPage.tsx       # Platform information & credits
+│   │   ├── ContactPage.tsx     # Support contact page
+│   │   └── PrivacyPage.tsx     # Privacy policy
+│   ├── types/                  # TypeScript interface and type declarations
+│   ├── App.tsx                 # Core application routes, SEO setup, and provider wrappers
+│   ├── main.tsx                # Application root mounting entry point
+│   └── store.ts                # Redux Toolkit store setup
+├── .env                        # Environment variable configurations
+├── package.json                # Project dependencies and npm scripts
+├── tailwind.config.ts          # Tailwind CSS design system configuration
+└── vite.config.ts              # Vite build setup & path alias aliases
 ```
 
 ---
 
-## 🔐 Firebase Rules
+## 💳 Premium Subscription & Telegram Integration Flow
+
+The application features an end-to-end premium subscription workflow integrating **Stripe** and **Telegram**:
+
+```mermaid
+graph TD
+    A[User / Telegram Bot] -->|Pass uid & chatId via URL| B[UpgradePage /upgrade]
+    B -->|Initiate Stripe Session| C[Stripe Checkout]
+    C -->|Success| D[UpgradeSuccess /upgrade/success]
+    C -->|Cancel| E[UpgradeCancel /upgrade/cancel]
+    D -->|Webhook updates DB| F[(Firebase Realtime DB: subscriptions/uid)]
+```
+
+### URL Checkout Parameters
+Users or Telegram Bot links direct to the checkout flow using structured query parameters:
+```text
+https://newsengine.co/upgrade?uid={user_id}&chatId={telegram_chat_id}
+```
+
+### Flow Lifecycle
+1. **Initiation (`/pages/UpgradePage.tsx`)**: Accepts the user's `uid` and optional Telegram `chatId`, rendering the subscription tier options and initializing the Stripe checkout session.
+2. **Stripe Processing (`/components/StripeCheckout.tsx`)**: Securely redirects the user to Stripe Checkout via `@stripe/stripe-js`.
+3. **Completion Routes**:
+   - **`/upgrade/success`**: Displayed upon successful payment processing.
+   - **`/upgrade/cancel`**: Displayed if the user cancels or exits checkout.
+4. **Database Subscription Sync**: Premium entitlement and Telegram `chatId` bindings are updated under `subscriptions/{uid}` in the Firebase Realtime Database.
+
+---
+
+## 🧠 Firebase Architecture
+
+### 🔗 Real-Time Database Structure
 
 ```json
 {
-  "rules": {
-    "sources": { ".read": "auth.uid != null" },
-    "articles": { ".read": "auth.uid != null" },
-    "users": {
-      "$uid": {
-        ".read": "auth.uid == $uid",
-        ".write": "auth.uid == $uid"
-      }
-    },
-    "statistics": {
-      ".read": "auth.uid != null",
-      ".write": "auth.uid != null"
-    }
-  }
-}
-```
-
----
-
-## 🔧 Firebase Configuration
-
-```ts
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-  authDomain: "your-firebase-project.firebaseapp.com",
-  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
-  projectId: "your-firebase-project",
-  storageBucket: "your-firebase-project.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000000000",
-  measurementId: "G-XXXXXXXXXX"
-};
-
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-```
-
----
-
-## 🧑‍💻 User Experience Workflow
-
-1. **Onboarding**:
-   - Create anonymous user ID
-   - Store UID locally for persistent session
-   - Ask user to select language and country (default from browser)
-   - Assign default sources (priority = 2)
-   - Auto-create keyword with country name in user's language
-
-2. **Dashboard**:
-   - Display articles from activated sources
-   - Sort articles by `dateReceived` in descending order
-   - Lazy load on scroll (infinite scrolling)
-   - Articles include:
-     - Title
-     - Thumbnail (with error fallback)
-     - Source name/icon (160x90)
-     - Date (`datePub` converted to local timezone)
-
-3. **Notifications**:
-   - List articles containing any user keywords
-   - Show matched keyword before viewing article
-
-4. **Settings**:
-   - Change language, theme (light/dark/system)
-   - Customize article font size and layout (Pinterest/grid/list)
-   - Enable/disable push notifications per source/keyword
-   - Arabic text rendered with custom readable font
-
----
-
-## 🌍 Multilingual Interface
-
-- Supports: English, Español, Français, العربية
-- UI strings are localized
-- RTL support for Arabic
-- Fonts adapted for readability
-
----
-
-## 🧩 Source Prioritization
-
-- `priority: 2` → Recommended, activated by default
-- `priority: 1` → Available, not enabled by default
-- `priority: 0` or not present → Not available to users
-
----
-
-## 📈 Analytics
-
-- Integrated with Google Analytics
-- Measurement ID: `G-YYYYYYYYYY`
-
----
-
-## 📩 Contact & About
-
-- **About Page**: App description, goals, and credits
-- **Contact Form**: Sends support emails to `support@newsengine.co`
-
----
-
-## 🖼 UI/UX Design Notes
-
-- Splash screen uses logo
-- Skeleton loaders for article fetch states
-- Real-time article updates without manual refresh
-- Responsive card layouts:
-  - Pinterest-style
-  - Simple list without thumbnail
-- Source color used in article components
-
----
-
-## 📂 Example Firebase Data Models
-
-### 🔸 Articles (by source ID)
-
-```json
-{
-  "20minutos": {
-    "-OM-4ZgmCV7...": {
-      "title": "...",
-      "author": "...",
-      "date": "...",
-      "datePub": "...",
-      "dateReceived": 1742684441415,
-      "source": "20minutos",
-      "section": "...",
-      "text": "...",
-      "thumbnail": "...",
-      "url": "..."
-    }
-  }
-}
-```
-
-### 🔸 Sources
-
-```json
-{
-  "abc": {
-    "id": "abc",
-    "name": "ABC",
-    "lang": "Español",
-    "priority": 2,
-    "url": "https://www.abc.es/",
-    "icon": "...",
-    "color": "#00374E",
-    "host": "www.abc.es"
-  }
-}
-```
-
-### 🔸 Users
-
-```json
-{
-  "uid123": {
-    "keywords": {
-      "keyword1": {
-        "keyword": "Colombia",
-        "pushNotification": true
-      }
-    },
-    "sources": {
-      "abc": {
-        "id": "abc",
-        "name": "ABC",
-        "priority": 2,
-        "pushNotification": true,
-        ...
+  "articles": {
+    "source_id": {
+      "article_id": {
+        "title": "Article Headline",
+        "author": "Author Name",
+        "date": "2026-08-05",
+        "datePub": "2026-08-05T10:00:00Z",
+        "dateReceived": 1742684441415,
+        "source": "source_id",
+        "section": "World News",
+        "text": "Full article contents...",
+        "thumbnail": "https://example.com/image.jpg",
+        "url": "https://example.com/article"
       }
     }
-  }
-}
-```
-
-### 🔸 Statistics
-
-```json
-{
-  "language": {
-    "English": 231,
-    "Español": 161,
-    ...
   },
-  "country": {
-    "English": {
-      "United States of America": 4,
-      "Japan": 1
-    },
-    ...
+  "sources": {
+    "source_id": {
+      "id": "source_id",
+      "name": "News Source Name",
+      "lang": "English",
+      "priority": 2,
+      "url": "https://example.com",
+      "icon": "https://example.com/icon.png",
+      "color": "#00374E",
+      "host": "example.com"
+    }
+  },
+  "users": {
+    "$uid": {
+      "keywords": {
+        "keyword_id": {
+          "keyword": "Technology",
+          "pushNotification": true
+        }
+      },
+      "sources": {
+        "source_id": {
+          "id": "source_id",
+          "name": "News Source Name",
+          "priority": 2,
+          "pushNotification": true
+        }
+      }
+    }
+  },
+  "subscriptions": {
+    "$uid": {
+      "status": "active",
+      "plan": "premium",
+      "chatId": "123456789",
+      "createdAt": 1742684441415
+    }
+  },
+  "statistics": {
+    "language": { "English": 231, "Español": 161 },
+    "country": { "United States of America": 45 }
   }
 }
 ```
+
+---
+
+## 🧩 Source Prioritization Logic
+
+- **`priority: 2`** → High priority / recommended source. Activated by default for new users.
+- **`priority: 1`** → Available secondary source. Can be enabled by users in Settings.
+- **`priority: 0`** (or omitted) → Inactive or disabled source.
+
+---
+
+## ⚙️ Environment Variables
+
+Create a `.env` file in the root directory configured with the following variables:
+
+```env
+# Application Base URL
+VITE_APP_URL=https://newsengine.co
+VITE_BACKEND_URL=https://www.newsengine.co
+
+# Stripe Payment Gateway
+VITE_STRIPE_PUBLIC_KEY=pk_live_...
+VITE_STRIPE_PORTAL_URL=https://billing.stripe.com/p/login/...
+
+# Firebase Configuration (Optional override)
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+
+# Ad & Regional Settings
+VITE_AD_URL=https://ads.example/zone
+VITE_LANG=en
+VITE_DIR=ltr
+```
+
+---
+
+## ⚙️ Local Development & Build Scripts
+
+### 1. Prerequisites
+- **Node.js**: `v18.x` or higher
+- **npm**: `v9.x` or higher
+
+### 2. Installation
+```bash
+npm install
+```
+
+### 3. Development Commands
+Launch local development server using Vite:
+
+```bash
+# Standard development server (default language: English)
+npm run dev
+
+# Launch with specific language context
+npm run dev:fr   # French
+npm run dev:es   # Spanish
+npm run dev:ar   # Arabic (RTL)
+```
+
+### 4. Build Commands
+Compile and bundle production output:
+
+```bash
+# Standard single build
+npm run build
+
+# Build target localized bundles into dist/<lang>
+npm run build:en   # English bundle (dist/en)
+npm run build:fr   # French bundle (dist/fr)
+npm run build:es   # Spanish bundle (dist/es)
+npm run build:ar   # Arabic bundle (dist/ar)
+
+# Build all localized production targets sequentially
+npm run build:all
+```
+
+### 5. Linting & Preview
+```bash
+# Execute ESLint checks across the codebase
+npm run lint
+
+# Preview production build locally
+npm run preview
+```
+
+---
+
+## 📈 Analytics & Support
+
+- **Google Analytics**: Integrated measurement ID (`G-XXXXXXXXXX` / `G-YYYYYYYYYY`).
+- **Support Contact**: `support@newsengine.co`
+- **Official Website**: [https://newsengine.co](https://newsengine.co)
