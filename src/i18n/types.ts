@@ -217,16 +217,24 @@ export interface Translations {
     "about.missionParagraph1": string;
     "about.missionParagraph2": string;
     "about.missionParagraph3": string;
-    "about.downloadTitle": string;
-    "about.downloadAppName": string;
-    "about.downloadDesc": string;
-    "about.downloadFeature1": string;
-    "about.downloadFeature2": string;
-    "about.downloadFeature3": string;
-    "about.downloadFeature4": string;
-    "about.downloadButton": string;
-    "about.downloadVersion": string;
-    "about.downloadNote": string;
+    "about.mobileAppTitle": string;
+    "about.mobileAppDesc": string;
+
+    // App Promo Banner
+    "appPromo.badge": string;
+    "appPromo.title": string;
+    "appPromo.desc": string;
+    "appPromo.howItWorks": string;
+    "appPromo.step1": string;
+    "appPromo.step2": string;
+    "appPromo.step3": string;
+    "appPromo.emailPlaceholder": string;
+    "appPromo.requestButton": string;
+    "appPromo.successTitle": string;
+    "appPromo.successDesc": string;
+    "appPromo.note": string;
+    "appPromo.screenshotAlt": string;
+    "appPromo.floatingButton": string;
     "about.contactDesc": string;
     "about.contactEmail": string;
     "about.contactWebsite": string;

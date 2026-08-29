@@ -1,9 +1,10 @@
 import Layout from "@/components/Layout"
-import {Newspaper, Globe, Bell, Search, Clock, Zap, Smartphone, Download, Star} from "lucide-react"
+import {Newspaper, Globe, Bell, Search, Clock, Zap} from "lucide-react"
 import {Helmet} from "react-helmet-async";
 import {t} from '@/i18n';
 import React from "react";
 import {useLocation} from "react-router-dom";
+import AppPromoBanner from "@/components/AppPromoBanner";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -125,82 +126,12 @@ const AboutPage = () => {
                     </div>
                 </section>
 
-                <section className="mb-12">
-                    <h2 className="text-2xl font-bold mb-6">{t('about.downloadTitle')}</h2>
-                    <div
-                        className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 p-8 rounded-lg shadow-md">
-                        <div className="flex flex-col md:flex-row items-center gap-8">
-                            <div className="flex-1">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <Smartphone className="text-blue-600" size={32}/>
-                                    <h3 className="text-2xl font-semibold">{t('about.downloadAppName')}</h3>
-                                </div>
-                                <p className="text-gray-700 dark:text-gray-300 mb-6">
-                                    {t('about.downloadDesc')}
-                                </p>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                                    <div className="flex items-center gap-2">
-                                        <Star className="text-yellow-500" size={16}/>
-                                        <span
-                                            className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature1')}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Star className="text-yellow-500" size={16}/>
-                                        <span
-                                            className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature2')}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Star className="text-yellow-500" size={16}/>
-                                        <span
-                                            className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature3')}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Star className="text-yellow-500" size={16}/>
-                                        <span
-                                            className="text-sm text-gray-600 dark:text-gray-400">{t('about.downloadFeature4')}</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-col sm:flex-row gap-4">
-                                    <a
-                                        href="/news-engine.apk"
-                                        download
-                                        className="inline-flex items-center justify-center gap-2 bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors font-semibold"
-                                    >
-                                        <Download size={20}/>
-                                        {t('about.downloadButton')}
-                                    </a>
-                                    <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center">
-                                        <span>{t('about.downloadVersion')}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="flex-shrink-0">
-                                <div className="relative">
-                                    <div className="w-48 h-96 bg-gray-900 rounded-3xl p-2 shadow-2xl">
-                                        <div className="w-full h-full bg-white rounded-2xl overflow-hidden">
-                                            <img
-                                                src="/screenshot.jpg"
-                                                alt="News Engine Mobile App Screenshot"
-                                                className="w-full h-full object-cover"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div
-                                        className="absolute -top-2 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-gray-800 rounded-full"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div
-                            className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-                            <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                                <strong>{t('about.downloadNote')}</strong>
-                            </p>
-                        </div>
-                    </div>
+                <section id="mobile-app" className="mb-12 scroll-mt-20">
+                    <h2 className="text-2xl font-bold mb-6">{t('about.mobileAppTitle')}</h2>
+                    <p className="text-gray-700 dark:text-gray-300 mb-4">
+                        {t('about.mobileAppDesc')}
+                    </p>
+                    <AppPromoBanner/>
                 </section>
 
                 <section>

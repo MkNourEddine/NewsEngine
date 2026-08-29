@@ -26,6 +26,7 @@ import FloatingActions from "@/components/FloatingActions.tsx";
 import FloatingFacebookButton from "@/components/FloatingFacebookButton.tsx";
 import FloatingXButton from "@/components/FloatingXButton.tsx";
 import LanguageSwitcher from "@/components/LanguageSwitcher.tsx";
+import FloatingAppButton from "@/components/FloatingAppButton.tsx";
 import {useMonetag} from "@/hooks/useMonetag";
 import {t} from "@/i18n";
 
@@ -415,6 +416,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
             <FloatingActions/>
             <FloatingFacebookButton/>
             <FloatingXButton/>
+            <FloatingAppButton/>
         </div>
     );
 };
