@@ -2,8 +2,7 @@ import React, {useEffect, useState} from "react";
 import {cn} from "@/lib/utils";
 
 /**
- * Floating X (Twitter) follow button — positioned on the left side of the screen
- * along with FloatingFacebookButton.
+ * Floating X (Twitter) follow button — positioned on the left side of the screen.
  */
 
 const X_ACCOUNT_URL = "https://x.com/NewsEngine_";

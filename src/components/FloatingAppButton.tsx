@@ -6,7 +6,7 @@ import {t} from "@/i18n";
 
 /**
  * Floating "Get the App" button — positioned on the left side of the screen
- * stacked nicely above the X and Facebook buttons (at bottom: 8rem).
+ * stacked nicely above the X button (at bottom: 4.75rem).
  * Navigates to the About page's mobile app section (#mobile-app).
  * Hidden on the About page itself.
  */
