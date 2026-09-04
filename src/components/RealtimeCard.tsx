@@ -58,6 +58,7 @@ interface RealtimeCardProps {
     sourceInfo: any;
     highlightKeyword?: string | string[];
     userKeywords?: Record<string, any>;
+    variant?: 'standard' | 'compact';
     onNavigate?: () => void;
 }
 
@@ -66,6 +67,7 @@ const RealtimeCard: React.FC<RealtimeCardProps> = ({
                                                        sourceInfo,
                                                        highlightKeyword,
                                                        userKeywords,
+                                                       variant = 'standard',
                                                        onNavigate,
                                                    }) => {
     const [imgError, setImgError] = React.useState(false);
@@ -92,6 +94,77 @@ const RealtimeCard: React.FC<RealtimeCardProps> = ({
     const authorLabel = article.author || undefined;
 
     const rtlClasses = isArabic ? "font-arabic text-right" : "";
+
+    // Compact row variant (for list view)
+    if (variant === "compact") {
+        return (
+            <div
+                dir={isArabic ? "rtl" : "ltr"}
+                className={`realtime-card group relative overflow-hidden rounded-xl bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border border-slate-200/70 dark:border-slate-800 shadow-sm transition-all duration-300 hover:shadow-md ${rtlClasses} ${
+                    article.isNew ? "realtime-card-new" : ""
+                }`}
+                style={{
+                    borderLeft: `4px solid ${sourceColor}`,
+                }}
+            >
+                <Link
+                    to={`/article/${article.source}/${article.id}`}
+                    className="flex p-3 gap-3 items-center"
+                    onClick={() => onNavigate?.()}
+                >
+                    {hasImage ? (
+                        <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+                            <img
+                                src={article.thumbnail}
+                                alt={article.title}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                                onError={() => setImgError(true)}
+                            />
+                        </div>
+                    ) : null}
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            {sourceInfo?.icon && (
+                                <img
+                                    src={sourceInfo.icon}
+                                    alt={sourceInfo.name}
+                                    className="h-4 w-4 shrink-0 object-contain"
+                                />
+                            )}
+                            <span className="truncate max-w-[140px] text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                {sourceInfo?.name || article.source}
+                            </span>
+                            <span className="ms-auto text-[10px] tabular-nums text-slate-400 dark:text-slate-500">
+                                {relativeTime}
+                            </span>
+                        </div>
+                        <h3 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50 line-clamp-2">
+                            {keywords ? highlightText(article.title, keywords) : article.title}
+                        </h3>
+                        {article.trailText && (
+                            <p className="mt-1 line-clamp-1 text-xs text-slate-600 dark:text-slate-400">
+                                {keywords ? highlightText(article.trailText, keywords) : article.trailText}
+                            </p>
+                        )}
+                    </div>
+                </Link>
+                <a
+                    href={article.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    referrerPolicy="no-referrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className={`absolute top-2 ${
+                        isArabic ? "left-2" : "right-2"
+                    } inline-flex items-center rounded-full border border-slate-200/80 bg-white/90 p-1.5 text-slate-600 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:bg-slate-800 opacity-0 group-hover:opacity-100`}
+                    title="Visit source"
+                >
+                    <ExternalLink className="h-3 w-3" />
+                </a>
+            </div>
+        );
+    }
 
     // Card with image — shows full thumbnail with overlay
     if (hasImage) {

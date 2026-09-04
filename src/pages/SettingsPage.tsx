@@ -9,7 +9,7 @@ import {Slider} from '@/components/ui/slider';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {Button} from '@/components/ui/button';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle, ExternalLink, Loader2, RefreshCw, Rss, Bell, SlidersHorizontal, User} from 'lucide-react';
+import {AlertTriangle, ExternalLink, Loader2, RefreshCw, Rss, Bell, SlidersHorizontal, User, Newspaper, Crown, Search, LayoutDashboard, LayoutGrid, List} from 'lucide-react';
 import SourcesGrid from '@/components/SourcesGrid';
 import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
@@ -25,6 +25,7 @@ import {
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation} from "react-router-dom";
 import {trackEvent} from "@/lib/firebase";
+import {type CardStyle, type PageLayoutKey, getPageCardStyle, setPageCardStyle} from "@/lib/storage/preferences";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -369,23 +370,100 @@ const SettingsPage = () => {
                                 </p>
                             </div>
 
-                            <div className="space-y-2">
-                                <Label htmlFor="cardStyle">News Card Style</Label>
-                                <Select
-                                    value={preferences.cardStyle}
-                                    onValueChange={(value: 'grid' | 'list') => updatePreferences({cardStyle: value})}
-                                >
-                                    <SelectTrigger id="cardStyle">
-                                        <SelectValue placeholder="Select a card style"/>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="grid">Grid View</SelectItem>
-                                        <SelectItem value="list">List View</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    Choose how news articles appear in your feed
-                                </p>
+                            <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+                                <div>
+                                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                                        {t('settings.pageLayoutTitle')}
+                                    </h3>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        {t('settings.pageLayoutDesc')}
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {[
+                                        {
+                                            key: 'index' as PageLayoutKey,
+                                            label: t('settings.pageLayoutNews'),
+                                            icon: <Newspaper className="h-4 w-4 text-blue-500" />,
+                                        },
+                                        {
+                                            key: 'live' as PageLayoutKey,
+                                            label: t('settings.pageLayoutLive'),
+                                            icon: <Crown className="h-4 w-4 text-yellow-500" />,
+                                        },
+                                        {
+                                            key: 'notifications' as PageLayoutKey,
+                                            label: t('settings.pageLayoutNotifications'),
+                                            icon: <Bell className="h-4 w-4 text-purple-500" />,
+                                        },
+                                        {
+                                            key: 'search' as PageLayoutKey,
+                                            label: t('settings.pageLayoutSearch'),
+                                            icon: <Search className="h-4 w-4 text-green-500" />,
+                                        },
+                                    ].map((page) => {
+                                        const currentStyle = getPageCardStyle(page.key, preferences);
+                                        return (
+                                            <div
+                                                key={page.key}
+                                                className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 flex flex-col justify-between gap-3 shadow-sm"
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    {page.icon}
+                                                    <Label htmlFor={`layout-${page.key}`} className="font-semibold text-sm cursor-pointer">
+                                                        {page.label}
+                                                    </Label>
+                                                </div>
+                                                <Select
+                                                    value={currentStyle}
+                                                    onValueChange={(value: CardStyle) => {
+                                                        setPageCardStyle(page.key, value);
+                                                        const updated = {
+                                                            ...(preferences.pageLayouts || {}),
+                                                            [page.key]: value,
+                                                        };
+                                                        if (page.key === 'index') {
+                                                            updatePreferences({
+                                                                cardStyle: value,
+                                                                pageLayouts: updated,
+                                                            });
+                                                        } else {
+                                                            updatePreferences({
+                                                                pageLayouts: updated,
+                                                            });
+                                                        }
+                                                        trackEvent(`change_card_style_${page.key}_${value}`);
+                                                    }}
+                                                >
+                                                    <SelectTrigger id={`layout-${page.key}`} className="bg-white dark:bg-slate-950">
+                                                        <SelectValue />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="masonry">
+                                                            <div className="flex items-center gap-2">
+                                                                <LayoutDashboard size={15} />
+                                                                <span>{t('layout.masonryView')}</span>
+                                                            </div>
+                                                        </SelectItem>
+                                                        <SelectItem value="grid">
+                                                            <div className="flex items-center gap-2">
+                                                                <LayoutGrid size={15} />
+                                                                <span>{t('layout.gridView')}</span>
+                                                            </div>
+                                                        </SelectItem>
+                                                        <SelectItem value="list">
+                                                            <div className="flex items-center gap-2">
+                                                                <List size={15} />
+                                                                <span>{t('layout.listView')}</span>
+                                                            </div>
+                                                        </SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         </div>
                     </TabsContent>

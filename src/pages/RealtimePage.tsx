@@ -2,6 +2,9 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useAuth} from "@/contexts/AuthContext";
 import Layout from "@/components/Layout";
 import RealtimeCard from "@/components/RealtimeCard";
+import MasonryLayout from "@/components/MasonryLayout";
+import CardLayoutToggle from "@/components/CardLayoutToggle";
+import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 import {useRealtimeArticles} from "@/hooks/useRealtimeArticles";
 import {useAdAccess} from "@/hooks/useAdAccess";
 import {useDispatch} from "react-redux";
@@ -89,6 +92,7 @@ const RealtimePage = () => {
     const canonical = `${appUrl}${pathname}`;
 
     const {user, userData, customerData, isLoading} = useAuth();
+    const [layout, setLayout] = usePageCardLayout('live');
     const dispatch = useDispatch<AppDispatch>();
 
     // Subscription check
@@ -424,6 +428,7 @@ const RealtimePage = () => {
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
+                        <CardLayoutToggle value={layout} onChange={setLayout} />
                         <div className="flex items-center gap-1.5 text-xs">
                             {isListening ? (
                                 <>
@@ -460,6 +465,51 @@ const RealtimePage = () => {
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                         {t('realtime.waitingArticlesDesc')}
                     </p>
+                </div>
+            ) : layout === "masonry" ? (
+                <MasonryLayout
+                    columns={{ default: 1, sm: 2, lg: 3, xl: 4, '2xl': 5 }}
+                    gapClassName="gap-3"
+                    className={isFullscreen ? "p-3" : "py-1"}
+                >
+                    {articles.map((article) => (
+                        <div
+                            key={`rt-${article.source}-${article.id}`}
+                            className="w-full"
+                        >
+                            <RealtimeCard
+                                article={article}
+                                sourceInfo={
+                                    userData!.sources[article.source]
+                                }
+                                highlightKeyword={allKeywords}
+                                userKeywords={userData?.keywords}
+                            />
+                        </div>
+                    ))}
+                </MasonryLayout>
+            ) : layout === "list" ? (
+                <div
+                    className={`card-list flex flex-col gap-3 ${
+                        isFullscreen ? "p-3" : "py-1"
+                    }`}
+                >
+                    {articles.map((article) => (
+                        <div
+                            key={`rt-${article.source}-${article.id}`}
+                            className="w-full"
+                        >
+                            <RealtimeCard
+                                article={article}
+                                sourceInfo={
+                                    userData!.sources[article.source]
+                                }
+                                highlightKeyword={allKeywords}
+                                userKeywords={userData?.keywords}
+                                variant="compact"
+                            />
+                        </div>
+                    ))}
                 </div>
             ) : (
                 <div
@@ -573,13 +623,16 @@ const RealtimePage = () => {
                         </div>
                     </div>
 
-                    <button
-                        onClick={toggleFullscreen}
-                        className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
-                        title={t('realtime.fullscreen')}
-                    >
-                        <Maximize className="h-5 w-5"/>
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <CardLayoutToggle value={layout} onChange={setLayout} />
+                        <button
+                            onClick={toggleFullscreen}
+                            className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                            title={t('realtime.fullscreen')}
+                        >
+                            <Maximize className="h-5 w-5"/>
+                        </button>
+                    </div>
                 </div>
 
                 {feedContent}

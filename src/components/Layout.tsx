@@ -12,8 +12,10 @@ import {
     Sun,
     List,
     LayoutGrid,
+    LayoutDashboard,
     MoonStar, Crown,
 } from 'lucide-react';
+import {type CardStyle, type PageLayoutKey, getPageCardStyle, setPageCardStyle} from "@/lib/storage/preferences";
 import {Button} from '@/components/ui/button';
 import {Sheet, SheetContent, SheetTrigger} from '@/components/ui/sheet';
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip';
@@ -56,8 +58,33 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
         trackEvent(`toggle_dark_mode_${!preferences.darkMode ? 'dark' : 'light'}`);
     };
 
-    const changeCardStyle = (style: 'grid' | 'list') => {
-        updatePreferences({cardStyle: style});
+    const cardPages: Record<string, PageLayoutKey> = {
+        '/': 'index',
+        '/live': 'live',
+        '/notifications': 'notifications',
+        '/search': 'search',
+    };
+    const currentCardPage = cardPages[location.pathname];
+    const hasCardLayout = Boolean(currentCardPage);
+    const currentLayout: CardStyle = currentCardPage
+        ? getPageCardStyle(currentCardPage, preferences)
+        : (preferences.cardStyle || 'masonry');
+
+    const changeCardStyle = (style: CardStyle) => {
+        if (currentCardPage) {
+            setPageCardStyle(currentCardPage, style);
+            const updatedPageLayouts = {
+                ...(preferences.pageLayouts || {}),
+                [currentCardPage]: style,
+            };
+            if (currentCardPage === 'index') {
+                updatePreferences({cardStyle: style, pageLayouts: updatedPageLayouts});
+            } else {
+                updatePreferences({pageLayouts: updatedPageLayouts});
+            }
+        } else {
+            updatePreferences({cardStyle: style});
+        }
         trackEvent(`change_card_style_${style}`);
     };
 
@@ -154,8 +181,8 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                             </Tooltip>
                         </TooltipProvider>
 
-                        {/* Card Style Dropdown (Only on News page) */}
-                        {location.pathname === '/' && (
+                        {/* Card Style Dropdown (Available on all article card pages) */}
+                        {hasCardLayout && (
                             <DropdownMenu>
                                 <TooltipProvider>
                                     <Tooltip>
@@ -166,8 +193,9 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                     size="icon"
                                                     className="text-gray-700 dark:text-gray-300"
                                                 >
-                                                    {preferences.cardStyle === 'grid' && <LayoutGrid size={18}/>}
-                                                    {preferences.cardStyle === 'list' && <List size={18}/>}
+                                                    {currentLayout === 'masonry' && <LayoutDashboard size={18}/>}
+                                                    {currentLayout === 'grid' && <LayoutGrid size={18}/>}
+                                                    {currentLayout === 'list' && <List size={18}/>}
                                                 </Button>
                                             </DropdownMenuTrigger>
                                         </TooltipTrigger>
@@ -177,6 +205,11 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                     </Tooltip>
                                 </TooltipProvider>
                                 <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => changeCardStyle('masonry')}
+                                                      className="flex items-center gap-2">
+                                        <LayoutDashboard size={18}/>
+                                        {t('layout.masonryView')}
+                                    </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => changeCardStyle('grid')}
                                                       className="flex items-center gap-2">
                                         <LayoutGrid size={18}/>
@@ -307,23 +340,36 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                     <MoonStar size={18}/>}
                                                 {preferences.darkMode ? t('layout.lightMode') : t('layout.darkMode')}
                                             </Button>
-                                            {location.pathname === '/' && (
+                                            {hasCardLayout && (
                                                 <div className="px-4 py-2">
-                                                    <p className="text-sm font-medium mb-2">View Style</p>
+                                                    <p className="text-sm font-medium mb-2">{t('layout.changeView')}</p>
                                                     <div className="flex gap-2">
                                                         <Button
-                                                            variant={preferences.cardStyle === 'grid' ? 'default' : 'outline'}
+                                                            variant={currentLayout === 'masonry' ? 'default' : 'outline'}
                                                             size="sm"
-                                                            onClick={() => changeCardStyle('grid')}
+                                                            onClick={() => changeCardStyle('masonry')}
+                                                            className="flex-1 flex items-center justify-center gap-1.5"
                                                         >
-                                                            <LayoutGrid size={16}/>
+                                                            <LayoutDashboard size={16}/>
+                                                            <span className="text-xs">{t('layout.masonryView')}</span>
                                                         </Button>
                                                         <Button
-                                                            variant={preferences.cardStyle === 'list' ? 'default' : 'outline'}
+                                                            variant={currentLayout === 'grid' ? 'default' : 'outline'}
+                                                            size="sm"
+                                                            onClick={() => changeCardStyle('grid')}
+                                                            className="flex-1 flex items-center justify-center gap-1.5"
+                                                        >
+                                                            <LayoutGrid size={16}/>
+                                                            <span className="text-xs">{t('layout.gridView')}</span>
+                                                        </Button>
+                                                        <Button
+                                                            variant={currentLayout === 'list' ? 'default' : 'outline'}
                                                             size="sm"
                                                             onClick={() => changeCardStyle('list')}
+                                                            className="flex-1 flex items-center justify-center gap-1.5"
                                                         >
                                                             <List size={16}/>
+                                                            <span className="text-xs">{t('layout.listView')}</span>
                                                         </Button>
                                                     </div>
                                                 </div>

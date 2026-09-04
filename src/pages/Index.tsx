@@ -18,6 +18,9 @@ import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
 import {Helmet} from "react-helmet-async";
 import {useLocation} from "react-router-dom";
+import MasonryLayout from "@/components/MasonryLayout";
+import CardLayoutToggle from "@/components/CardLayoutToggle";
+import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 const PAGE_KEY = "index";
@@ -25,7 +28,8 @@ const PAGE_KEY = "index";
 const Index = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
-    const {userData, isLoading, preferences} = useAuth();
+    const {userData, isLoading} = useAuth();
+    const [layout, setLayout] = usePageCardLayout('index');
 
     const dispatch = useDispatch<AppDispatch>();
 
@@ -297,7 +301,7 @@ const Index = () => {
                     <NewsCard
                         article={article}
                         sourceInfo={userData!.sources[article.source]}
-                        variant={preferences.cardStyle === "list" ? "compact" : "standard"}
+                        variant={layout === "list" ? "compact" : "standard"}
                         onNavigate={() => {
                             // Save state right before navigation
                             saveListState({
@@ -346,9 +350,12 @@ const Index = () => {
             </Helmet>
 
             <div className="space-y-6">
-                <div className="flex justify-between items-center">
-                    <h1 className="text-2xl font-bold">{t('index.latestNews')}</h1>
-                    {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
+                <div className="flex justify-between items-center gap-4">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl font-bold">{t('index.latestNews')}</h1>
+                        {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
+                    </div>
+                    <CardLayoutToggle value={layout} onChange={setLayout} />
                 </div>
 
                 {error && (
@@ -389,15 +396,23 @@ const Index = () => {
                                     )}
                                 </div>
                             )}
-                            <div
-                                className={
-                                    preferences.cardStyle === "list"
-                                        ? "card-list"
-                                        : "card-grid"
-                                }
-                            >
-                                {renderArticles()}
-                            </div>
+                            {layout === "masonry" ? (
+                                <MasonryLayout>
+                                    {renderArticles()}
+                                </MasonryLayout>
+                            ) : (
+                                <div
+                                    className={
+                                        layout === "list"
+                                            ? "card-list"
+                                            : "card-grid"
+                                    }
+                                >
+                                    {renderArticles()}
+                                </div>
+                            )}
+                            {/* Sentinel to ensure infinite scroll triggers across all layouts */}
+                            <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
                         </PullToRefresh>
 
                         {/* Loading indicator for older articles */}

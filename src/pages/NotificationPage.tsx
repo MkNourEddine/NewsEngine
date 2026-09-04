@@ -19,14 +19,17 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
+import MasonryLayout from "@/components/MasonryLayout";
+import CardLayoutToggle from "@/components/CardLayoutToggle";
+import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
 const NotificationPage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
-
     const {userData, isLoading} = useAuth();
+    const [layout, setLayout] = usePageCardLayout('notifications');
     const dispatch = useDispatch<AppDispatch>();
 
     // Articles for the CURRENT tab only (no local keyword filtering)
@@ -314,7 +317,7 @@ const NotificationPage = () => {
                     <NewsCard
                         article={article}
                         sourceInfo={userData!.sources[article.source]}
-                        variant="compact"
+                        variant={layout === 'list' ? 'compact' : 'standard'}
                         highlightKeyword={highlightKeyword}
                         onNavigate={() => {
                             saveListState({
@@ -361,11 +364,14 @@ const NotificationPage = () => {
             </Helmet>
 
             <div className="space-y-6">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-4">
                     <h1 className="text-2xl font-bold flex items-center">
                         <Bell className="mr-2" size={20}/> {t('notif.title')}
                     </h1>
-                    {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
+                    <div className="flex items-center gap-3">
+                        {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
+                        <CardLayoutToggle value={layout} onChange={setLayout} />
+                    </div>
                 </div>
 
                 {error && (
@@ -424,7 +430,20 @@ const NotificationPage = () => {
                                                 </>
                                             )}
                                         </div>
-                                        <div className="space-y-4">{renderArticles(articles)}</div>
+                                        {layout === "masonry" ? (
+                                            <MasonryLayout>
+                                                {renderArticles(articles)}
+                                            </MasonryLayout>
+                                        ) : layout === "grid" ? (
+                                            <div className="card-grid">
+                                                {renderArticles(articles)}
+                                            </div>
+                                        ) : (
+                                            <div className="card-list flex flex-col gap-4">
+                                                {renderArticles(articles)}
+                                            </div>
+                                        )}
+                                        <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
                                     </PullToRefresh>
                                 )}
                             </TabsContent>

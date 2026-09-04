@@ -22,6 +22,9 @@ import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
+import MasonryLayout from "@/components/MasonryLayout";
+import CardLayoutToggle from "@/components/CardLayoutToggle";
+import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 import {
     getPrefs,
     setPrefs,
@@ -46,6 +49,7 @@ const SearchPage = () => {
     const [searchParams, setSearchParams] = useSearchParams();
 
     const {isLoading} = useAuth();
+    const [layout, setLayout] = usePageCardLayout('search');
     const dispatch = useDispatch<AppDispatch>();
 
     // Search mode (load from preferences)
@@ -661,10 +665,15 @@ const SearchPage = () => {
 
                 {hasSearched ? (
                     <div className="space-y-6">
-                        <h2 className="text-lg font-semibold">
-                            {currentResults.length} {currentResults.length === 1 ? t('search.resultCountSingular') : t('search.resultCount')}{' '}
-                            "{searchQuery}"
-                        </h2>
+                        <div className="flex justify-between items-center gap-4">
+                            <h2 className="text-lg font-semibold">
+                                {currentResults.length} {currentResults.length === 1 ? t('search.resultCountSingular') : t('search.resultCount')}{' '}
+                                "{searchQuery}"
+                            </h2>
+                            {currentResults.length > 0 && (
+                                <CardLayoutToggle value={layout} onChange={setLayout} />
+                            )}
+                        </div>
 
                         {currentResults.length === 0 && !isCurrentlyLoading && (searchMode === 'smart' || !hasMore) ? (
                             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
@@ -692,11 +701,61 @@ const SearchPage = () => {
                                         </>
                                     )}
                                 </div>
-                                <div className="space-y-4">
-                                    {currentResults.map((article, index) => (
-                                        <React.Fragment key={`${article.source}-${article.id}`}>
+                                {layout === "masonry" ? (
+                                    <MasonryLayout>
+                                        {currentResults.map((article, index) => (
                                             <div
+                                                key={`${article.source}-${article.id}`}
                                                 ref={index === currentResults.length - 1 ? lastArticleRef : undefined}
+                                                className="w-full"
+                                            >
+                                                <NewsCard
+                                                    article={article}
+                                                    sourceInfo={allSources[article.source]}
+                                                    variant="standard"
+                                                    highlightKeyword={searchQuery}
+                                                    onNavigate={() => {
+                                                        saveListState({
+                                                            articleIds: articles.map(a => a.id),
+                                                            lastDateReceived: lastDateReceivedRef.current,
+                                                            hasMore: hasMoreRef.current,
+                                                        });
+                                                    }}
+                                                />
+                                            </div>
+                                        ))}
+                                    </MasonryLayout>
+                                ) : layout === "grid" ? (
+                                    <div className="card-grid">
+                                        {currentResults.map((article, index) => (
+                                            <div
+                                                key={`${article.source}-${article.id}`}
+                                                ref={index === currentResults.length - 1 ? lastArticleRef : undefined}
+                                                className="w-full"
+                                            >
+                                                <NewsCard
+                                                    article={article}
+                                                    sourceInfo={allSources[article.source]}
+                                                    variant="standard"
+                                                    highlightKeyword={searchQuery}
+                                                    onNavigate={() => {
+                                                        saveListState({
+                                                            articleIds: articles.map(a => a.id),
+                                                            lastDateReceived: lastDateReceivedRef.current,
+                                                            hasMore: hasMoreRef.current,
+                                                        });
+                                                    }}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="card-list flex flex-col gap-4">
+                                        {currentResults.map((article, index) => (
+                                            <div
+                                                key={`${article.source}-${article.id}`}
+                                                ref={index === currentResults.length - 1 ? lastArticleRef : undefined}
+                                                className="w-full"
                                             >
                                                 <NewsCard
                                                     article={article}
@@ -712,31 +771,83 @@ const SearchPage = () => {
                                                     }}
                                                 />
                                             </div>
-                                        </React.Fragment>
-                                    ))}
+                                        ))}
+                                    </div>
+                                )}
 
-                                    {/* spinner while loading more */}
-                                    {isLoadingArticles && hasMore && (
-                                        <div className="h-4 w-full flex justify-center items-center py-4">
-                                            <RefreshCw className="animate-spin text-gray-400" size={24}/>
-                                        </div>
-                                    )}
+                                {/* spinner while loading more */}
+                                {isLoadingArticles && hasMore && (
+                                    <div className="h-4 w-full flex justify-center items-center py-4">
+                                        <RefreshCw className="animate-spin text-gray-400" size={24}/>
+                                    </div>
+                                )}
 
-                                    {/* sentinel for infinite scroll */}
-                                    <div ref={lastArticleRef} className="h-4 w-full"></div>
+                                {/* sentinel for infinite scroll */}
+                                <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
 
-                                    {!hasMore && articles.length > 0 && (
-                                        <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                                            {t('index.endOfArchives')}
-                                        </div>
-                                    )}
-                                </div>
+                                {!hasMore && articles.length > 0 && (
+                                    <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                                        {t('index.endOfArchives')}
+                                    </div>
+                                )}
                             </PullToRefresh>
                         ) : (
-                            <div className="space-y-4">
-                                {currentResults.map((article, index) => (
-                                    <React.Fragment key={`${article.source}-${article.id}`}>
-                                        <div>
+                            layout === "masonry" ? (
+                                <MasonryLayout>
+                                    {currentResults.map((article) => (
+                                        <div key={`${article.source}-${article.id}`} className="w-full">
+                                            <NewsCard
+                                                article={article}
+                                                sourceInfo={allSources[article.source]}
+                                                variant="standard"
+                                                highlightKeyword={searchQuery}
+                                                onNavigate={() => {
+                                                    saveListState({
+                                                        articleIds: smartResults.map(a => a.id),
+                                                        lastDateReceived: null,
+                                                        hasMore: false,
+                                                        isSmartSearch: true,
+                                                        smartSearchQuery: searchQuery,
+                                                        smartSearchSettings: {
+                                                            maxResults,
+                                                            recencyIndex,
+                                                        },
+                                                    });
+                                                }}
+                                            />
+                                        </div>
+                                    ))}
+                                </MasonryLayout>
+                            ) : layout === "grid" ? (
+                                <div className="card-grid">
+                                    {currentResults.map((article) => (
+                                        <div key={`${article.source}-${article.id}`} className="w-full">
+                                            <NewsCard
+                                                article={article}
+                                                sourceInfo={allSources[article.source]}
+                                                variant="standard"
+                                                highlightKeyword={searchQuery}
+                                                onNavigate={() => {
+                                                    saveListState({
+                                                        articleIds: smartResults.map(a => a.id),
+                                                        lastDateReceived: null,
+                                                        hasMore: false,
+                                                        isSmartSearch: true,
+                                                        smartSearchQuery: searchQuery,
+                                                        smartSearchSettings: {
+                                                            maxResults,
+                                                            recencyIndex,
+                                                        },
+                                                    });
+                                                }}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="card-list flex flex-col gap-4">
+                                    {currentResults.map((article) => (
+                                        <div key={`${article.source}-${article.id}`} className="w-full">
                                             <NewsCard
                                                 article={article}
                                                 sourceInfo={allSources[article.source]}
@@ -757,9 +868,9 @@ const SearchPage = () => {
                                                 }}
                                             />
                                         </div>
-                                    </React.Fragment>
-                                ))}
-                            </div>
+                                    ))}
+                                </div>
+                            )
                         )}
 
                         {isCurrentlyLoading && currentResults.length === 0 && (

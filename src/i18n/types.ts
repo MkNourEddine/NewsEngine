@@ -25,6 +25,7 @@ export interface Translations {
     "layout.darkMode": string;
     "layout.gridView": string;
     "layout.listView": string;
+    "layout.masonryView": string;
     "layout.changeView": string;
     "layout.searchPlaceholder": string;
     "layout.footerCopyright": string;
@@ -154,6 +155,12 @@ export interface Translations {
     "settings.darkModeDesc": string;
     "settings.cardStyle": string;
     "settings.cardStyleDesc": string;
+    "settings.pageLayoutTitle": string;
+    "settings.pageLayoutDesc": string;
+    "settings.pageLayoutNews": string;
+    "settings.pageLayoutLive": string;
+    "settings.pageLayoutNotifications": string;
+    "settings.pageLayoutSearch": string;
     "settings.manageSources": string;
     "settings.manageSourcesDesc": string;
     "settings.keywordNotifications": string;
