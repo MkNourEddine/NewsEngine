@@ -119,15 +119,9 @@
         @apply flex flex-col gap-4;
     }
 
-    .card-masonry {
-        @apply columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6;
-    }
-
-    /* Ad spanning full width in grid and masonry layouts */
+    /* Ad spanning full width in grid layout */
     .ad-full-width {
         grid-column: 1 / -1;
-        column-span: all;
-        break-inside: avoid;
     }
 }
 
@@ -256,27 +250,7 @@
     top: 0;
 }
 
-/* react-masonry-css layout */
-.realtime-masonry {
-    display: flex;
-    margin-left: -0.5rem;
-    width: auto;
-    padding: 0.25rem 0;
-}
 
-.realtime-masonry-column {
-    padding-left: 0.5rem;
-    background-clip: padding-box;
-}
-
-.realtime-masonry-fullscreen {
-    flex: 1;
-    padding: 0.5rem 0.75rem;
-}
-
-.realtime-masonry-item {
-    margin-bottom: 0.5rem;
-}
 
 /* Hidden scrollbar for the page */
 .realtime-feed-container {

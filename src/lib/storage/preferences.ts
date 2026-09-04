@@ -1,6 +1,6 @@
 import {isMobile} from "react-device-detect";
 
-export type CardStyle = "grid" | "list" | "masonry";
+export type CardStyle = "grid" | "list";
 
 export type SearchMode = "classic" | "smart";
 
@@ -21,7 +21,12 @@ export const DEFAULT_PREFERENCES = (): UserPreferences => ({
 export function getPrefs(): UserPreferences {
     try {
         const raw = localStorage.getItem("userPreferences");
-        return raw ? JSON.parse(raw) : DEFAULT_PREFERENCES();
+        if (!raw) return DEFAULT_PREFERENCES();
+        const parsed = JSON.parse(raw);
+        if (parsed.cardStyle !== "grid" && parsed.cardStyle !== "list") {
+            parsed.cardStyle = isMobile ? "list" : "grid";
+        }
+        return parsed;
     } catch {
         return DEFAULT_PREFERENCES();
     }

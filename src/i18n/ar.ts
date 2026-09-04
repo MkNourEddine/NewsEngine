@@ -20,7 +20,6 @@ const ar: Translations = {
     "layout.darkMode": "الوضع الداكن",
     "layout.gridView": "عرض شبكي",
     "layout.listView": "عرض قائمة",
-    "layout.masonryView": "عرض فسيفسائي",
     "layout.changeView": "تغيير العرض",
     "layout.searchPlaceholder": "ابحث عن مقالات…",
     "layout.footerCopyright": "News Engine. جميع الحقوق محفوظة.",

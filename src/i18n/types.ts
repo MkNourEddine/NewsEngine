@@ -25,7 +25,6 @@ export interface Translations {
     "layout.darkMode": string;
     "layout.gridView": string;
     "layout.listView": string;
-    "layout.masonryView": string;
     "layout.changeView": string;
     "layout.searchPlaceholder": string;
     "layout.footerCopyright": string;

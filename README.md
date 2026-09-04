@@ -18,7 +18,7 @@
 - Language-specific development environment and production build pipelines.
 
 ### 🎨 Personalization & Customizable UI
-- **Flexible Feed Layouts**: Toggle between Pinterest masonry layout, standard grid, thumbnail-free list, and compact modes.
+- **Flexible Feed Layouts**: Toggle between standard grid, thumbnail-free list, and compact modes.
 - **Theme Support**: Seamless Dark, Light, and System theme switching via `next-themes`.
 - **Source Prioritization**: Custom source selection and preference saving.
 - **Keyword & Source Notifications**: Manage custom tracking keywords with push notification triggers.

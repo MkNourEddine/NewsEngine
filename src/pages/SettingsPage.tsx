@@ -373,7 +373,7 @@ const SettingsPage = () => {
                                 <Label htmlFor="cardStyle">News Card Style</Label>
                                 <Select
                                     value={preferences.cardStyle}
-                                    onValueChange={(value: 'grid' | 'list' | 'masonry') => updatePreferences({cardStyle: value})}
+                                    onValueChange={(value: 'grid' | 'list') => updatePreferences({cardStyle: value})}
                                 >
                                     <SelectTrigger id="cardStyle">
                                         <SelectValue placeholder="Select a card style"/>
@@ -381,7 +381,6 @@ const SettingsPage = () => {
                                     <SelectContent>
                                         <SelectItem value="grid">Grid View</SelectItem>
                                         <SelectItem value="list">List View</SelectItem>
-                                        <SelectItem value="masonry">Masonry View</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">

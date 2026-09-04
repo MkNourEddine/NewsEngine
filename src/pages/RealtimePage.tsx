@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useAuth} from "@/contexts/AuthContext";
 import Layout from "@/components/Layout";
-import Masonry from "react-masonry-css";
 import RealtimeCard from "@/components/RealtimeCard";
 import {useRealtimeArticles} from "@/hooks/useRealtimeArticles";
 import {useAdAccess} from "@/hooks/useAdAccess";
@@ -451,7 +450,7 @@ const RealtimePage = () => {
                 </div>
             )}
 
-            {/* Articles masonry grid */}
+            {/* Articles grid */}
             {articles.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center">
                     <RefreshCw className="h-8 w-8 animate-spin text-slate-400 mb-4"/>
@@ -463,22 +462,15 @@ const RealtimePage = () => {
                     </p>
                 </div>
             ) : (
-                <Masonry
-                    breakpointCols={{
-                        default: 5,
-                        1536: 5,
-                        1280: 4,
-                        1024: 3,
-                        640: 2,
-                        0: 1,
-                    }}
-                    className={`realtime-masonry ${isFullscreen ? "realtime-masonry-fullscreen" : ""}`}
-                    columnClassName="realtime-masonry-column"
+                <div
+                    className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 ${
+                        isFullscreen ? "p-3" : "py-1"
+                    }`}
                 >
                     {articles.map((article) => (
                         <div
                             key={`rt-${article.source}-${article.id}`}
-                            className="realtime-masonry-item"
+                            className="w-full"
                         >
                             <RealtimeCard
                                 article={article}
@@ -490,7 +482,7 @@ const RealtimePage = () => {
                             />
                         </div>
                     ))}
-                </Masonry>
+                </div>
             )}
         </div>
     );

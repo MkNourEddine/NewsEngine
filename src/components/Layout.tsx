@@ -10,7 +10,6 @@ import {
     X,
     Search,
     Sun,
-    Grid3x3,
     List,
     LayoutGrid,
     MoonStar, Crown,
@@ -57,7 +56,7 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
         trackEvent(`toggle_dark_mode_${!preferences.darkMode ? 'dark' : 'light'}`);
     };
 
-    const changeCardStyle = (style: 'grid' | 'list' | 'masonry') => {
+    const changeCardStyle = (style: 'grid' | 'list') => {
         updatePreferences({cardStyle: style});
         trackEvent(`change_card_style_${style}`);
     };
@@ -169,7 +168,6 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                 >
                                                     {preferences.cardStyle === 'grid' && <LayoutGrid size={18}/>}
                                                     {preferences.cardStyle === 'list' && <List size={18}/>}
-                                                    {preferences.cardStyle === 'masonry' && <Grid3x3 size={18}/>}
                                                 </Button>
                                             </DropdownMenuTrigger>
                                         </TooltipTrigger>
@@ -188,11 +186,6 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                       className="flex items-center gap-2">
                                         <List size={18}/>
                                         {t('layout.listView')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => changeCardStyle('masonry')}
-                                                      className="flex items-center gap-2">
-                                        <Grid3x3 size={18}/>
-                                        {t('layout.masonryView')}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -331,13 +324,6 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
                                                             onClick={() => changeCardStyle('list')}
                                                         >
                                                             <List size={16}/>
-                                                        </Button>
-                                                        <Button
-                                                            variant={preferences.cardStyle === 'masonry' ? 'default' : 'outline'}
-                                                            size="sm"
-                                                            onClick={() => changeCardStyle('masonry')}
-                                                        >
-                                                            <Grid3x3 size={16}/>
                                                         </Button>
                                                     </div>
                                                 </div>

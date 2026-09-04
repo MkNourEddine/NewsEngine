@@ -20,7 +20,6 @@ const en: Translations = {
     "layout.darkMode": "Dark Mode",
     "layout.gridView": "Grid View",
     "layout.listView": "List View",
-    "layout.masonryView": "Masonry View",
     "layout.changeView": "Change View",
     "layout.searchPlaceholder": "Search articles...",
     "layout.footerCopyright": "News Engine. All rights reserved.",
