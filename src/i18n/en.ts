@@ -552,6 +552,16 @@ const en: Translations = {
     "sources.searchPlaceholder": "Search sources...",
     "sources.notifications": "Notifications",
     "sources.noMatch": "No sources found matching your criteria.",
+    "sources.filterTitle": "Sources",
+    "sources.allSources": "All Sources",
+    "sources.recentSources": "Recent",
+    "sources.collapse": "Collapse sidebar",
+    "sources.expand": "Expand sidebar",
+    "sources.filteredBy": "Filtered by",
+    "sources.clearFilter": "Show all",
+    "sources.visitWebsite": "Visit website",
+    "sources.officialWebsite": "Official website",
+    "sources.activeCount": "active",
 
     // SEO Meta
     "meta.homeTitle": "News Engine — Your Global News Aggregator",

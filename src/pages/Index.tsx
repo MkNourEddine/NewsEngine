@@ -4,34 +4,63 @@ import {t} from '@/i18n';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, Mouse} from 'lucide-react';
+import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, Mouse, ExternalLink, X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
-import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/repos/articleRepo.ts";
+import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds, getSourceInfoById} from "@/lib/repos/articleRepo.ts";
 import {trackEvent} from "@/lib/firebase";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
+import type Source from "@/types/Source.ts";
 import {Helmet} from "react-helmet-async";
-import {useLocation} from "react-router-dom";
+import {useLocation, useSearchParams} from "react-router-dom";
 import MasonryLayout from "@/components/MasonryLayout";
 import CardLayoutToggle from "@/components/CardLayoutToggle";
 import {usePageCardLayout} from "@/hooks/usePageCardLayout";
+import SourceSidebar from "@/components/SourceSidebar";
+import {hexToRgba} from "@/lib/utils";
 
 const appUrl = import.meta.env.VITE_APP_URL;
-const PAGE_KEY = "index";
 
 const Index = () => {
     const {pathname} = useLocation();
-    const canonical = `${appUrl}${pathname}`;
+    const [searchParams, setSearchParams] = useSearchParams();
     const {userData, isLoading} = useAuth();
     const [layout, setLayout] = usePageCardLayout('index');
 
     const dispatch = useDispatch<AppDispatch>();
+
+    // Source filter state (initialized from URL if present)
+    const [selectedSourceId, setSelectedSourceId] = useState<string | null>(() => {
+        return searchParams.get("source") || null;
+    });
+    const selectedSourceIdRef = useRef<string | null>(selectedSourceId);
+
+    // Sync state when URL search params change (e.g. browser back/forward or direct link)
+    const sourceFromUrl = searchParams.get("source") || null;
+    useEffect(() => {
+        if (sourceFromUrl !== selectedSourceId) {
+            setSelectedSourceId(sourceFromUrl);
+            setArticles([]);
+            setLastDateReceived(null);
+            setFirstDateReceived(null);
+            setHasMore(true);
+            setError(null);
+            restorationAttemptedRef.current = false;
+        }
+    }, [sourceFromUrl, selectedSourceId]);
+
+    useEffect(() => {
+        selectedSourceIdRef.current = selectedSourceId;
+    }, [selectedSourceId]);
+
+    const pageKey = selectedSourceId ? `index_${selectedSourceId}` : "index";
+    const canonical = `${appUrl}${pathname}${selectedSourceId ? `?source=${encodeURIComponent(selectedSourceId)}` : ''}`;
 
     // Local state
     const [articles, setArticles] = useState<Article[]>([]);
@@ -52,11 +81,11 @@ const Index = () => {
     const [pendingScrollPosition, setPendingScrollPosition] = useState<number | null>(null);
 
     // Redux selectors
-    const cachedListState = useSelector((state: RootState) => selectListState(state, PAGE_KEY));
+    const cachedListState = useSelector((state: RootState) => selectListState(state, pageKey));
 
     // Scroll position hook
     const {saveListState} = useScrollPosition({
-        pageKey: PAGE_KEY,
+        pageKey,
         enabled: articles.length > 0,
     });
 
@@ -78,7 +107,58 @@ const Index = () => {
         return JSON.stringify(Object.keys(sources).sort());
     }, [userData?.sources]);
 
+    const feedKey = useMemo(() => {
+        return `${sourcesKey || ""}_${selectedSourceId || "all"}`;
+    }, [sourcesKey, selectedSourceId]);
+
     const fetchedKeyRef = useRef<string | null>(null);
+
+    // If selected source is not in user's saved sources (e.g. accessed directly via URL), fetch its details
+    const [externalSourceInfo, setExternalSourceInfo] = useState<Source | null>(null);
+
+    useEffect(() => {
+        if (!selectedSourceId) {
+            setExternalSourceInfo(null);
+            return;
+        }
+        if (userData?.sources && userData.sources[selectedSourceId]) {
+            setExternalSourceInfo(null);
+            return;
+        }
+        getSourceInfoById(selectedSourceId)
+            .then((info) => {
+                if (info) setExternalSourceInfo(info as Source);
+            })
+            .catch(() => {});
+    }, [selectedSourceId, userData?.sources]);
+
+    const selectedSourceInfo = (selectedSourceId && userData?.sources?.[selectedSourceId]) || externalSourceInfo;
+
+    // Handle source selection from sidebar
+    const handleSelectSource = useCallback((sourceId: string | null) => {
+        if (sourceId === selectedSourceId) return;
+        setSelectedSourceId(sourceId);
+
+        // Update URL query parameters
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev);
+            if (sourceId) {
+                next.set("source", sourceId);
+            } else {
+                next.delete("source");
+            }
+            return next;
+        }, { replace: false });
+
+        dispatch(clearListState(sourceId ? `index_${sourceId}` : "index"));
+        setArticles([]);
+        setLastDateReceived(null);
+        setFirstDateReceived(null);
+        setHasMore(true);
+        setError(null);
+        restorationAttemptedRef.current = false;
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }, [selectedSourceId, dispatch, setSearchParams]);
 
     // Save list state before unmounting or when articles change significantly
     useEffect(() => {
@@ -98,7 +178,8 @@ const Index = () => {
         // Prevent duplicate concurrent calls
         if (isLoadingRef.current) return;
 
-        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+        // If no user sources and no specific selected source, nothing to load
+        if (!selectedSourceIdRef.current && (!userData?.sources || Object.keys(userData.sources).length === 0)) {
             setIsLoadingArticles(false);
             return;
         }
@@ -110,11 +191,17 @@ const Index = () => {
         setError(null);
 
         try {
-            const sourceIds = Object.keys(userData.sources);
+            const sourceIds = selectedSourceIdRef.current
+                ? [selectedSourceIdRef.current]
+                : (userData?.sources ? Object.keys(userData.sources) : []);
 
-            // ⬇️ call the thunk; it will keep paging until it finds >=1 article or reaches the end
+            // ⬇️ call the thunk with optional selectedSourceId
             const result = await dispatch(
-                fetchArticles({sourceIds, lastDateReceived: firstLoad ? null : lastDateReceivedRef.current})
+                fetchArticles({
+                    sourceIds,
+                    lastDateReceived: firstLoad ? null : lastDateReceivedRef.current,
+                    selectedSourceId: selectedSourceIdRef.current,
+                })
             ).unwrap();
 
             if (result.articles.length > 0) {
@@ -144,7 +231,7 @@ const Index = () => {
         // Prevent duplicate concurrent calls
         if (isLoadingNewerRef.current) return;
 
-        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+        if (!selectedSourceIdRef.current && (!userData?.sources || Object.keys(userData.sources).length === 0)) {
             return;
         }
 
@@ -155,10 +242,16 @@ const Index = () => {
         setError(null);
 
         try {
-            const sourceIds = Object.keys(userData.sources);
+            const sourceIds = selectedSourceIdRef.current
+                ? [selectedSourceIdRef.current]
+                : (userData?.sources ? Object.keys(userData.sources) : []);
 
             const result = await dispatch(
-                fetchNewerArticles({sourceIds, firstDateReceived: firstDateReceivedRef.current})
+                fetchNewerArticles({
+                    sourceIds,
+                    firstDateReceived: firstDateReceivedRef.current,
+                    selectedSourceId: selectedSourceIdRef.current,
+                })
             ).unwrap();
 
             if (result.articles.length > 0) {
@@ -167,11 +260,8 @@ const Index = () => {
                 setFirstDateReceived(result.firstDateReceived);
                 trackEvent('pull_to_refresh_home');
             }
-            // Note: We don't set hasMoreNewer = false here because new articles can arrive at any time
-            // Users should always be able to scroll up to check for newer news
         } catch (e) {
             console.error('Error loading newer articles:', e);
-            // Don't show error for newer articles - it's optional
         } finally {
             isLoadingNewerRef.current = false;
             setIsLoadingNewer(false);
@@ -180,14 +270,14 @@ const Index = () => {
 
     // Refresh handler for the RefreshButton
     const handleRefresh = useCallback(() => {
-        dispatch(clearListState(PAGE_KEY));
+        dispatch(clearListState(pageKey));
         setArticles([]);
         setLastDateReceived(null);
         setFirstDateReceived(null);
         setHasMore(true);
         fetchedKeyRef.current = null;
         loadArticles(true);
-    }, [dispatch]); // intentionally NOT depending on loadArticles
+    }, [dispatch, pageKey, loadArticles]);
 
     // Register this page's refresh handler with the global FloatingActions
     useRegisterRefresh(handleRefresh, isLoadingArticles);
@@ -211,28 +301,28 @@ const Index = () => {
     useEffect(() => {
         if (isLoading) return;
 
-        if (!sourcesKey) {
+        if (!sourcesKey && !selectedSourceId) {
             setArticles([]);
             setLastDateReceived(null);
             return;
         }
 
-        // If sources changed, clear cache and reload
-        if (fetchedKeyRef.current !== null && fetchedKeyRef.current !== sourcesKey) {
-            dispatch(clearListState(PAGE_KEY));
+        // If feed key changed (sources or selected source changed), clear cache and reload
+        if (fetchedKeyRef.current !== null && fetchedKeyRef.current !== feedKey) {
+            dispatch(clearListState(pageKey));
             setArticles([]);
             setLastDateReceived(null);
             setHasMore(true);
-            fetchedKeyRef.current = sourcesKey;
+            fetchedKeyRef.current = feedKey;
             loadArticles(true);
             return;
         }
 
-        if (fetchedKeyRef.current === sourcesKey) return;
+        if (fetchedKeyRef.current === feedKey) return;
 
-        fetchedKeyRef.current = sourcesKey;
+        fetchedKeyRef.current = feedKey;
 
-        // Try to restore from cache (only once per mount)
+        // Try to restore from cache (only once per mount/source)
         if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
@@ -269,7 +359,8 @@ const Index = () => {
         setLastDateReceived(null);
 
         loadArticles(true);
-    }, [isLoading, sourcesKey, cachedListState, dispatch, loadArticles]);
+    }, [isLoading, sourcesKey, selectedSourceId, feedKey, pageKey, cachedListState, dispatch, loadArticles]);
+
 
     // Restore scroll position after articles are rendered
     useLayoutEffect(() => {
@@ -336,131 +427,207 @@ const Index = () => {
     return (
         <Layout>
             <Helmet>
-                <title>{t('meta.homeTitle')}</title>
+                <title>
+                    {selectedSourceInfo
+                        ? `${selectedSourceInfo.name} — News Engine`
+                        : t('meta.homeTitle')}
+                </title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
                 <meta name="description" content={t('meta.homeDesc')}/>
                 <meta name="keywords"
                       content="latest news, breaking news, world news today, real-time news updates, news aggregator, global news, personalized news feed, live news, trending news, international news"/>
-                <meta property="og:title" content={t('meta.homeTitle')}/>
+                <meta property="og:title" content={selectedSourceInfo ? `${selectedSourceInfo.name} — News Engine` : t('meta.homeTitle')}/>
                 <meta property="og:description" content={t('meta.homeDesc')}/>
-                <meta name="twitter:title" content={t('meta.homeTitle')}/>
+                <meta name="twitter:title" content={selectedSourceInfo ? `${selectedSourceInfo.name} — News Engine` : t('meta.homeTitle')}/>
                 <meta name="twitter:description" content={t('meta.homeDesc')}/>
             </Helmet>
 
-            <div className="space-y-6">
-                <div className="flex justify-between items-center gap-4">
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-bold">{t('index.latestNews')}</h1>
-                        {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
-                    </div>
-                    <CardLayoutToggle value={layout} onChange={setLayout} />
-                </div>
+            <div className="flex flex-col lg:flex-row gap-6 items-start">
+                {/* Responsive Source Filter Sidebar */}
+                <SourceSidebar
+                    sources={userData?.sources || {}}
+                    selectedSourceId={selectedSourceId}
+                    onSelectSource={handleSelectSource}
+                />
 
-                {error && (
-                    <Alert variant="destructive">
-                        <AlertTriangle className="h-4 w-4"/>
-                        <AlertTitle>{t('common.error')}</AlertTitle>
-                        <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                )}
-
-                {articles.length === 0 && !isLoadingArticles ? (
-                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                        <h2 className="text-xl font-semibold mb-2">{t('index.noArticles')}</h2>
-                        <p className="text-gray-600 dark:text-gray-400 mb-4">
-                            {t('index.errorLoading')}
-                        </p>
-                        <Button asChild>
-                            <a href="/settings">{t('nav.settings')}</a>
-                        </Button>
+                {/* Main Articles Feed */}
+                <div className="flex-1 min-w-0 w-full space-y-6">
+                    <div className="flex justify-between items-center gap-4 flex-wrap">
+                        <div className="flex items-center gap-3">
+                            <h1 className="text-2xl font-bold">
+                                {selectedSourceInfo ? selectedSourceInfo.name : t('index.latestNews')}
+                            </h1>
+                            {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
+                        </div>
+                        <CardLayoutToggle value={layout} onChange={setLayout} />
                     </div>
-                ) : (
-                    <>
-                        <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
-                            {/* Device-aware hint for getting newer articles */}
-                            {articles.length > 0 && (
+
+                    {/* Active Source Filter Banner */}
+                    {selectedSourceInfo && (
+                        <div
+                            className="flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all shadow-sm"
+                            style={{
+                                backgroundColor: hexToRgba(selectedSourceInfo.color || '#3b82f6', 0.08),
+                                borderColor: hexToRgba(selectedSourceInfo.color || '#3b82f6', 0.35),
+                            }}
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
                                 <div
-                                    className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
-                                    {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
-                                        <>
-                                            <Smartphone className="w-4 h-4"/>
-                                            <span>{t('index.pullDownHint')}</span>
-                                        </>
+                                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-white dark:bg-slate-800 overflow-hidden shadow-sm shrink-0"
+                                    style={{border: `2px solid ${selectedSourceInfo.color || '#3b82f6'}`}}
+                                >
+                                    {selectedSourceInfo.icon ? (
+                                        <img
+                                            src={selectedSourceInfo.icon}
+                                            alt={selectedSourceInfo.name}
+                                            className="h-full w-full object-contain p-1"
+                                        />
                                     ) : (
-                                        <>
-                                            <Mouse className="w-4 h-4"/>
-                                            <span>{t('index.scrollUpHint')}</span>
-                                        </>
+                                        <span className="font-bold text-xs">{selectedSourceInfo.name.charAt(0)}</span>
                                     )}
                                 </div>
-                            )}
-                            {layout === "masonry" ? (
-                                <MasonryLayout>
-                                    {renderArticles()}
-                                </MasonryLayout>
-                            ) : (
-                                <div
-                                    className={
-                                        layout === "list"
-                                            ? "card-list"
-                                            : "card-grid"
-                                    }
-                                >
-                                    {renderArticles()}
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                            {t('sources.filteredBy')}:
+                                        </span>
+                                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                                            {selectedSourceInfo.name}
+                                        </span>
+                                    </div>
+                                    {selectedSourceInfo.url && (
+                                        <a
+                                            href={selectedSourceInfo.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            referrerPolicy="no-referrer"
+                                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mt-0.5"
+                                        >
+                                            <span className="truncate">{selectedSourceInfo.host || selectedSourceInfo.url}</span>
+                                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleSelectSource(null)}
+                                className="shrink-0 h-8 px-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 flex items-center gap-1"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                                <span>{t('sources.clearFilter')}</span>
+                            </Button>
+                        </div>
+                    )}
+
+                    {error && (
+                        <Alert variant="destructive">
+                            <AlertTriangle className="h-4 w-4"/>
+                            <AlertTitle>{t('common.error')}</AlertTitle>
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
+
+                    {articles.length === 0 && !isLoadingArticles ? (
+                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
+                            <h2 className="text-xl font-semibold mb-2">{t('index.noArticles')}</h2>
+                            <p className="text-gray-600 dark:text-gray-400 mb-4">
+                                {t('index.errorLoading')}
+                            </p>
+                            <Button asChild>
+                                <a href="/settings">{t('nav.settings')}</a>
+                            </Button>
+                        </div>
+                    ) : (
+                        <>
+                            <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
+                                {/* Device-aware hint for getting newer articles */}
+                                {articles.length > 0 && (
+                                    <div
+                                        className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
+                                        {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
+                                            <>
+                                                <Smartphone className="w-4 h-4"/>
+                                                <span>{t('index.pullDownHint')}</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Mouse className="w-4 h-4"/>
+                                                <span>{t('index.scrollUpHint')}</span>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                                {layout === "masonry" ? (
+                                    <MasonryLayout>
+                                        {renderArticles()}
+                                    </MasonryLayout>
+                                ) : (
+                                    <div
+                                        className={
+                                            layout === "list"
+                                                ? "card-list"
+                                                : "card-grid"
+                                        }
+                                    >
+                                        {renderArticles()}
+                                    </div>
+                                )}
+                                {/* Sentinel to ensure infinite scroll triggers across all layouts */}
+                                <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
+                            </PullToRefresh>
+
+                            {/* Loading indicator for older articles */}
+                            {isLoadingArticles && articles.length > 0 && (
+                                <div className="flex items-center justify-center gap-2 py-4">
+                                    <RefreshCw className="animate-spin text-gray-400" size={24}/>
+                                    <span
+                                        className="text-sm text-gray-500 dark:text-gray-400">{t('index.loadingMore')}</span>
                                 </div>
                             )}
-                            {/* Sentinel to ensure infinite scroll triggers across all layouts */}
-                            <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
-                        </PullToRefresh>
 
-                        {/* Loading indicator for older articles */}
-                        {isLoadingArticles && articles.length > 0 && (
-                            <div className="flex items-center justify-center gap-2 py-4">
-                                <RefreshCw className="animate-spin text-gray-400" size={24}/>
-                                <span
-                                    className="text-sm text-gray-500 dark:text-gray-400">{t('index.loadingMore')}</span>
-                            </div>
-                        )}
-
-                        {/* Bottom end-of-feed message - End of the archives */}
-                        {!hasMore && articles.length > 0 && (
-                            <div className="relative overflow-hidden rounded-2xl mt-4">
-                                <div
-                                    className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
-                                <div
-                                    className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
-                                    <div className="flex flex-col items-center gap-3">
-                                        <div className="relative">
-                                            <div
-                                                className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
-                                            <div
-                                                className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
-                                                <Coffee className="w-6 h-6 text-white"/>
+                            {/* Bottom end-of-feed message - End of the archives */}
+                            {!hasMore && articles.length > 0 && (
+                                <div className="relative overflow-hidden rounded-2xl mt-4">
+                                    <div
+                                        className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
+                                    <div
+                                        className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
+                                        <div className="flex flex-col items-center gap-3">
+                                            <div className="relative">
+                                                <div
+                                                    className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
+                                                <div
+                                                    className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
+                                                    <Coffee className="w-6 h-6 text-white"/>
+                                                </div>
                                             </div>
+                                            <div className="text-center">
+                                                <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
+                                                    {t('index.endOfArchives')}
+                                                </h3>
+                                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                                    {t('index.readAllHeadlines')}
+                                                </p>
+                                            </div>
+                                            <button
+                                                onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
+                                                className="flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 bg-slate-100/50 dark:bg-slate-900/30 hover:bg-slate-200/50 dark:hover:bg-slate-800/30 rounded-full transition-all duration-200 hover:scale-105"
+                                            >
+                                                <ArrowUp className="w-4 h-4"/>
+                                                {t('index.backToTop')}
+                                            </button>
                                         </div>
-                                        <div className="text-center">
-                                            <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
-                                                {t('index.endOfArchives')}
-                                            </h3>
-                                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                {t('index.readAllHeadlines')}
-                                            </p>
-                                        </div>
-                                        <button
-                                            onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
-                                            className="flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 bg-slate-100/50 dark:bg-slate-900/30 hover:bg-slate-200/50 dark:hover:bg-slate-800/30 rounded-full transition-all duration-200 hover:scale-105"
-                                        >
-                                            <ArrowUp className="w-4 h-4"/>
-                                            {t('index.backToTop')}
-                                        </button>
                                     </div>
                                 </div>
-                            </div>
-                        )}
-                    </>
-                )}
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
 
         </Layout>
@@ -468,3 +635,4 @@ const Index = () => {
 };
 
 export default Index;
+

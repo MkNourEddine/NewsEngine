@@ -551,7 +551,17 @@ const fr: Translations = {
     // Sources Grid
     "sources.searchPlaceholder": "Rechercher des sources…",
     "sources.notifications": "Notifications",
-    "sources.noMatch": "Aucune source ne correspond à vos critères.",
+    "sources.noMatch": "Aucune source trouvée correspondant à vos critères.",
+    "sources.filterTitle": "Sources",
+    "sources.allSources": "Toutes les sources",
+    "sources.recentSources": "Récents",
+    "sources.collapse": "Réduire la barre",
+    "sources.expand": "Agrandir la barre",
+    "sources.filteredBy": "Filtré par",
+    "sources.clearFilter": "Afficher tout",
+    "sources.visitWebsite": "Visiter le site",
+    "sources.officialWebsite": "Site officiel",
+    "sources.activeCount": "actives",
 
     // SEO Meta
     "meta.homeTitle": "News Engine — Votre agrégateur d'actualités mondial",

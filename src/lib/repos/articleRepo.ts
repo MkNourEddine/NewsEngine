@@ -23,6 +23,7 @@ type LoadArgs = {
     lastDateReceived?: number | null;
     limit?: number; // initial page size
     keyword?: string | string[];
+    selectedSourceId?: string | null;
 };
 
 // We only dispatch upsertArticles here, so this minimal type is enough.
@@ -32,7 +33,7 @@ type FetchDirection = "newestFirst" | "oldestFirst";
 
 interface DirectionConfig {
     direction: FetchDirection;
-    buildQuery: (cursor: number | null, pageSize: number) => Query;
+    buildQuery: (cursor: number | null, pageSize: number, sourceId?: string | null) => Query;
     updateBoundary: (currentBoundary: number | null, date: number) => number;
     sort: (a: Article, b: Article) => number;
 }
@@ -62,8 +63,9 @@ function createKeywordMatcher(keyword?: string | string[]) {
  */
 const newestFirstConfig: DirectionConfig = {
     direction: "newestFirst",
-    buildQuery: (cursor, pageSize) => {
-        const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
+    buildQuery: (cursor, pageSize, sourceId) => {
+        const path = sourceId ? `${COLLECTIONS.ARTICLES}/${sourceId}` : COLLECTIONS.ARTICLES_GLOBAL;
+        const baseRef = ref(database, path);
         if (cursor !== null) {
             return query(
                 baseRef,
@@ -86,8 +88,9 @@ const newestFirstConfig: DirectionConfig = {
 
 const oldestFirstConfig: DirectionConfig = {
     direction: "oldestFirst",
-    buildQuery: (cursor, pageSize) => {
-        const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
+    buildQuery: (cursor, pageSize, sourceId) => {
+        const path = sourceId ? `${COLLECTIONS.ARTICLES}/${sourceId}` : COLLECTIONS.ARTICLES_GLOBAL;
+        const baseRef = ref(database, path);
         if (cursor !== null) {
             return query(
                 baseRef,
@@ -133,14 +136,16 @@ async function fetchArticleFromDb(
 }
 
 /**
- * Load one "page" from ARTICLES_GLOBAL using the given direction config.
+ * Load one "page" from ARTICLES_GLOBAL or ARTICLES/{sourceId} using the given direction config.
  */
 async function loadPageFromGlobal(
     config: DirectionConfig,
     cursor: number | null,
     pageSize: number,
+    sourceId?: string | null,
+    dispatch?: AppDispatch,
 ): Promise<PageLoadResult> {
-    const q = config.buildQuery(cursor, pageSize);
+    const q = config.buildQuery(cursor, pageSize, sourceId);
     const snap = await get(q);
 
     if (!snap.exists()) {
@@ -155,20 +160,35 @@ async function loadPageFromGlobal(
     const page: ArticleGlobal[] = [];
     let boundary: number | null = null;
     let count = 0;
+    const directArticles: Article[] = [];
 
     snap.forEach((child) => {
         count++;
 
         const id = child.key as string;
         const data = child.val() as any;
-        const sourceId = data.source as string;
-        const dateReceived = data.dateReceived as number;
+        const itemSourceId = (data && data.source) ? data.source : (sourceId || "");
+        const dateReceived = (data && typeof data.dateReceived === "number") ? data.dateReceived : 0;
 
-        page.push({id, sourceId, dateReceived});
+        // When queried directly under articles/{sourceId}, the snapshot already contains article details
+        if (sourceId && data && data.title) {
+            directArticles.push({
+                ...data,
+                id: data.id || id,
+                source: itemSourceId,
+                sourceId: itemSourceId,
+            } as Article);
+        }
+
+        page.push({id, sourceId: itemSourceId, dateReceived});
         boundary = config.updateBoundary(boundary, dateReceived);
 
         return false;
     });
+
+    if (directArticles.length > 0 && dispatch) {
+        dispatch(upsertArticles(directArticles));
+    }
 
     if (page.length === 0) {
         return {
@@ -263,7 +283,7 @@ async function hydrateAndCollectArticlesFromPage({
  */
 async function fetchArticlesBase(
     config: DirectionConfig,
-    {sourceIds, lastDateReceived = null, limit = 20, keyword}: LoadArgs,
+    {sourceIds, lastDateReceived = null, limit = 20, keyword, selectedSourceId}: LoadArgs,
     getState: () => RootState,
     dispatch: AppDispatch,
 ): Promise<{ articles: Article[]; lastDateReceived: number | null; reachedEnd: boolean }> {
@@ -278,10 +298,12 @@ async function fetchArticlesBase(
     let nextCursor: number | null = cursor;
     let pageSize = Math.max(1, limit);
 
+    const effectiveSourceIds = selectedSourceId ? [selectedSourceId] : sourceIds;
+
     // Keep fetching pages until we find at least one matching article
     while (aggregated.size === 0 && !reachedEnd) {
         const {page, boundary, count, reachedEnd: pageEnd} =
-            await loadPageFromGlobal(config, cursor, pageSize);
+            await loadPageFromGlobal(config, cursor, pageSize, selectedSourceId, dispatch);
 
         if (pageEnd || page.length === 0) {
             reachedEnd = true;
@@ -294,7 +316,7 @@ async function fetchArticlesBase(
 
         const addedAny = await hydrateAndCollectArticlesFromPage({
             page,
-            sourceIds,
+            sourceIds: effectiveSourceIds,
             aggregated,
             matchesKeyword,
             getState,
@@ -352,8 +374,9 @@ export const fetchArticlesOldestFirst = createAsyncThunk<
  */
 const newerArticlesConfig: DirectionConfig = {
     direction: "newestFirst",
-    buildQuery: (cursor, pageSize) => {
-        const baseRef = ref(database, COLLECTIONS.ARTICLES_GLOBAL);
+    buildQuery: (cursor, pageSize, sourceId) => {
+        const path = sourceId ? `${COLLECTIONS.ARTICLES}/${sourceId}` : COLLECTIONS.ARTICLES_GLOBAL;
+        const baseRef = ref(database, path);
         if (cursor !== null) {
 
             return query(
@@ -387,12 +410,13 @@ export const fetchNewerArticles = createAsyncThunk<
     { state: RootState }
 >(
     "articles/fetchNewerArticles",
-    async ({sourceIds, firstDateReceived = null, limit = 20, keyword}, {getState, dispatch}) => {
+    async ({sourceIds, firstDateReceived = null, limit = 20, keyword, selectedSourceId}, {getState, dispatch}) => {
         const MAX_PAGE_SIZE = 200;
         const GROW_FACTOR = 2;
 
         const matchesKeyword = createKeywordMatcher(keyword);
         const aggregated = new Map<string, Article>();
+        const effectiveSourceIds = selectedSourceId ? [selectedSourceId] : sourceIds;
 
         let cursor = firstDateReceived;
         let reachedEnd = false;
@@ -400,7 +424,7 @@ export const fetchNewerArticles = createAsyncThunk<
         let pageSize = Math.max(1, limit);
 
         while (aggregated.size === 0 && !reachedEnd) {
-            const q = newerArticlesConfig.buildQuery(cursor, pageSize);
+            const q = newerArticlesConfig.buildQuery(cursor, pageSize, selectedSourceId);
             const snap = await get(q);
 
             if (!snap.exists()) {
@@ -410,15 +434,25 @@ export const fetchNewerArticles = createAsyncThunk<
 
             const page: ArticleGlobal[] = [];
             let count = 0;
+            const directArticles: Article[] = [];
 
             snap.forEach((child) => {
                 count++;
                 const id = child.key as string;
-                const data = child.val() as { source: string; dateReceived: number };
-                const sourceId = data.source;
-                const dateReceived = data.dateReceived;
+                const data = child.val() as any;
+                const itemSourceId = (data && data.source) ? data.source : (selectedSourceId || "");
+                const dateReceived = (data && typeof data.dateReceived === "number") ? data.dateReceived : 0;
 
-                page.push({id, sourceId, dateReceived});
+                if (selectedSourceId && data && data.title) {
+                    directArticles.push({
+                        ...data,
+                        id: data.id || id,
+                        source: itemSourceId,
+                        sourceId: itemSourceId,
+                    } as Article);
+                }
+
+                page.push({id, sourceId: itemSourceId, dateReceived});
 
                 // Track the newest date
                 if (newestDate === null || dateReceived > newestDate) {
@@ -427,6 +461,10 @@ export const fetchNewerArticles = createAsyncThunk<
 
                 return false;
             });
+
+            if (directArticles.length > 0) {
+                dispatch(upsertArticles(directArticles));
+            }
 
             if (page.length === 0) {
                 reachedEnd = true;
@@ -438,7 +476,7 @@ export const fetchNewerArticles = createAsyncThunk<
 
             const addedAny = await hydrateAndCollectArticlesFromPage({
                 page,
-                sourceIds,
+                sourceIds: effectiveSourceIds,
                 aggregated,
                 matchesKeyword,
                 getState,

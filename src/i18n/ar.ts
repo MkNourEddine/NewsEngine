@@ -552,6 +552,16 @@ const ar: Translations = {
     "sources.searchPlaceholder": "البحث عن مصادر…",
     "sources.notifications": "الإشعارات",
     "sources.noMatch": "لم يتم العثور على مصادر تطابق معاييرك.",
+    "sources.filterTitle": "المصادر",
+    "sources.allSources": "جميع المصادر",
+    "sources.recentSources": "الأخيرة",
+    "sources.collapse": "طي الشريط",
+    "sources.expand": "توسيع الشريط",
+    "sources.filteredBy": "تصفية حسب",
+    "sources.clearFilter": "عرض الكل",
+    "sources.visitWebsite": "زيارة الموقع",
+    "sources.officialWebsite": "الموقع الرسمي",
+    "sources.activeCount": "نشط",
 
     // SEO Meta
     "meta.homeTitle": "News Engine — مُجمِّع الأخبار العالمي",

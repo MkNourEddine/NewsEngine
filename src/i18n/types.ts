@@ -557,6 +557,16 @@ export interface Translations {
     "sources.searchPlaceholder": string;
     "sources.notifications": string;
     "sources.noMatch": string;
+    "sources.filterTitle": string;
+    "sources.allSources": string;
+    "sources.recentSources": string;
+    "sources.collapse": string;
+    "sources.expand": string;
+    "sources.filteredBy": string;
+    "sources.clearFilter": string;
+    "sources.visitWebsite": string;
+    "sources.officialWebsite": string;
+    "sources.activeCount": string;
 
     // ── SEO Meta ───────────────────────────────────────────────────────
     "meta.homeTitle": string;
