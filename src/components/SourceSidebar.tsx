@@ -1,21 +1,9 @@
-import React, {useState, useMemo, useEffect} from "react";
+import React, {useState, useMemo, useEffect, useRef, useCallback} from "react";
 import type Source from "@/types/Source";
 import SourceCard from "./SourceCard";
-import {Input} from "@/components/ui/input";
-import {Button} from "@/components/ui/button";
-import {
-    Search,
-    X,
-    Newspaper,
-    PanelLeftClose,
-    PanelLeftOpen,
-    ChevronDown,
-    ChevronUp,
-    Filter,
-} from "lucide-react";
-import {t} from "@/i18n";
+import {Search, X, Newspaper, ChevronLeft, ChevronRight} from "lucide-react";
+import {t, isRTL} from "@/i18n";
 import {getRecentSourceIds, recordRecentSourceId} from "@/lib/storage/recentSources";
-import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 
 interface SourceSidebarProps {
     sources: Record<string, Source>;
@@ -32,8 +20,21 @@ const SourceSidebar: React.FC<SourceSidebarProps> = ({
 }) => {
     const [searchTerm, setSearchTerm] = useState("");
     const [recentSourceIds, setRecentSourceIds] = useState<string[]>([]);
-    const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
-    const [isMobileExpanded, setIsMobileExpanded] = useState(false);
+    const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+    const [fadeStart, setFadeStart] = useState(false);
+    const [fadeEnd, setFadeEnd] = useState(false);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
+
+    const trackRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+
+    // Drag-to-scroll refs
+    const isPointerDownRef = useRef(false);
+    const hasDraggedRef = useRef(false);
+    const startXRef = useRef(0);
+    const startScrollLeftRef = useRef(0);
 
     // Load recent sources from localStorage on mount
     useEffect(() => {
@@ -42,8 +43,8 @@ const SourceSidebar: React.FC<SourceSidebarProps> = ({
 
     // Handle source selection
     const handleSourceClick = (sourceId: string | null) => {
+        if (hasDraggedRef.current) return;
         if (sourceId) {
-            // Update recency
             const updated = recordRecentSourceId(sourceId);
             setRecentSourceIds(updated);
         }
@@ -65,7 +66,7 @@ const SourceSidebar: React.FC<SourceSidebarProps> = ({
             const rankB = recencyMap.has(b.id) ? recencyMap.get(b.id)! : Number.MAX_SAFE_INTEGER;
 
             if (rankA !== rankB) {
-                return rankA - rankB; // Recently selected first
+                return rankA - rankB;
             }
             return a.name.localeCompare(b.name);
         });
@@ -83,320 +84,309 @@ const SourceSidebar: React.FC<SourceSidebarProps> = ({
         );
     }, [orderedSources, searchTerm]);
 
+    // Update gradient fade indicators and scroll button availability
+    const updateScrollMetrics = useCallback(() => {
+        const el = trackRef.current;
+        if (!el) return;
+
+        const rtl = document.documentElement.dir === "rtl";
+        const scrollStart = rtl ? Math.abs(el.scrollLeft) : el.scrollLeft;
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        const scrollEnd = Math.max(0, maxScroll - scrollStart);
+
+        const hasOverflow = el.scrollWidth > el.clientWidth + 4;
+        setFadeStart(hasOverflow && scrollStart > 10);
+        setFadeEnd(hasOverflow && scrollEnd > 10);
+
+        if (rtl) {
+            setCanScrollRight(hasOverflow && scrollStart > 10);
+            setCanScrollLeft(hasOverflow && scrollEnd > 10);
+        } else {
+            setCanScrollLeft(hasOverflow && scrollStart > 10);
+            setCanScrollRight(hasOverflow && scrollEnd > 10);
+        }
+    }, []);
+
+    // Listen for scroll & resize events
+    useEffect(() => {
+        const el = trackRef.current;
+        if (!el) return;
+
+        updateScrollMetrics();
+        el.addEventListener("scroll", updateScrollMetrics, {passive: true});
+        window.addEventListener("resize", updateScrollMetrics);
+
+        return () => {
+            el.removeEventListener("scroll", updateScrollMetrics);
+            window.removeEventListener("resize", updateScrollMetrics);
+        };
+    }, [updateScrollMetrics, filteredSources]);
+
+    // Mouse wheel horizontal scroll
+    useEffect(() => {
+        const el = trackRef.current;
+        if (!el) return;
+
+        const handleWheel = (e: WheelEvent) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                el.scrollLeft += e.deltaY;
+            }
+        };
+
+        el.addEventListener("wheel", handleWheel, {passive: false});
+        return () => el.removeEventListener("wheel", handleWheel);
+    }, []);
+
+    // Slide left/right buttons
+    const handleSlide = (direction: "left" | "right") => {
+        const el = trackRef.current;
+        if (!el) return;
+
+        const rtl = document.documentElement.dir === "rtl";
+        const distance = Math.min(el.clientWidth * 0.7, 340);
+        let amount = direction === "right" ? distance : -distance;
+        if (rtl) {
+            amount = -amount;
+        }
+
+        el.scrollBy({left: amount, behavior: "smooth"});
+    };
+
+    // Pointer drag-to-scroll handlers
+    const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (e.button !== 0) return; // Only main mouse button
+        const el = trackRef.current;
+        if (!el) return;
+
+        isPointerDownRef.current = true;
+        hasDraggedRef.current = false;
+        startXRef.current = e.clientX;
+        startScrollLeftRef.current = el.scrollLeft;
+    };
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isPointerDownRef.current) return;
+        const el = trackRef.current;
+        if (!el) return;
+
+        const deltaX = e.clientX - startXRef.current;
+
+        if (!hasDraggedRef.current && Math.abs(deltaX) > 4) {
+            hasDraggedRef.current = true;
+            setIsDragging(true);
+            try {
+                el.setPointerCapture(e.pointerId);
+            } catch {}
+        }
+
+        if (hasDraggedRef.current) {
+            el.scrollLeft = startScrollLeftRef.current - deltaX;
+        }
+    };
+
+    const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isPointerDownRef.current) return;
+        isPointerDownRef.current = false;
+        const el = trackRef.current;
+        if (el) {
+            try {
+                if (el.hasPointerCapture(e.pointerId)) {
+                    el.releasePointerCapture(e.pointerId);
+                }
+            } catch {}
+        }
+
+        // Brief delay before resetting hasDragged to prevent click firing on release
+        setTimeout(() => {
+            hasDraggedRef.current = false;
+            setIsDragging(false);
+        }, 60);
+    };
+
+    const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+        isPointerDownRef.current = false;
+        const el = trackRef.current;
+        if (el) {
+            try {
+                if (el.hasPointerCapture(e.pointerId)) {
+                    el.releasePointerCapture(e.pointerId);
+                }
+            } catch {}
+        }
+        setTimeout(() => {
+            hasDraggedRef.current = false;
+            setIsDragging(false);
+        }, 60);
+    };
+
+    // Intercept click capture during drag to suppress clicks on chips
+    const handleClickCapture = (e: React.MouseEvent) => {
+        if (hasDraggedRef.current) {
+            e.stopPropagation();
+            e.preventDefault();
+        }
+    };
+
+    // Handle search expand/collapse
+    const handleSearchToggle = () => {
+        if (isSearchExpanded) {
+            setSearchTerm("");
+            setIsSearchExpanded(false);
+        } else {
+            setIsSearchExpanded(true);
+            setTimeout(() => searchInputRef.current?.focus(), 100);
+        }
+    };
+
+    const handleSearchBlur = () => {
+        if (!searchTerm) {
+            setIsSearchExpanded(false);
+        }
+    };
+
     const activeCount = Object.keys(sources).length;
 
+    // Scroll classes for fade indicators
+    const scrollClasses = [
+        "source-bar-scroll",
+        fadeStart && "source-bar-scroll--fade-start",
+        fadeEnd && "source-bar-scroll--fade-end",
+    ]
+        .filter(Boolean)
+        .join(" ");
+
+    const allSourcesIsArabic = isRTL;
+
     return (
-        <TooltipProvider delayDuration={150}>
-            {/* ========================================================= */}
-            {/* MOBILE VIEW (< lg): Collapses to logos + Expand toggle    */}
-            {/* ========================================================= */}
-            <div className="block lg:hidden w-full space-y-3">
-                {/* Top Control Bar: Logo Strip with Expand Toggle */}
-                <div className="flex items-center justify-between gap-2 p-2 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-                    {/* Collapsed Horizontal Logo Rail */}
-                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 px-1 flex-1 min-w-0">
-                        {/* "All" button in the logo strip */}
+        <div
+            className={`source-bar ${className}`}
+            role="navigation"
+            aria-label={t("sources.filterTitle")}
+        >
+            <div className="source-bar-inner">
+                {/* Left slide button (desktop) */}
+                {canScrollLeft && (
+                    <button
+                        type="button"
+                        onClick={() => handleSlide("left")}
+                        className="source-bar-arrow source-bar-arrow--left"
+                        aria-label="Scroll left"
+                        title="Scroll left"
+                    >
+                        <ChevronLeft className="h-4 w-4" />
+                    </button>
+                )}
+
+                {/* Scrollable chip area with drag-to-slide */}
+                <div className={scrollClasses} onClickCapture={handleClickCapture}>
+                    <div
+                        className={`source-bar-track ${isDragging ? "source-bar-track--dragging" : ""}`}
+                        ref={trackRef}
+                        onPointerDown={handlePointerDown}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerCancel={handlePointerCancel}
+                    >
+                        {/* "All Sources" chip */}
                         <button
                             type="button"
                             onClick={() => handleSourceClick(null)}
-                            className={`flex h-9 shrink-0 items-center gap-1.5 px-3 rounded-xl text-xs font-semibold transition-all ${
-                                selectedSourceId === null
-                                    ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
-                                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                            }`}
+                            className={`source-chip ${
+                                selectedSourceId === null ? "source-chip--active" : ""
+                            } ${allSourcesIsArabic ? "source-chip--arabic font-arabic" : ""}`}
                         >
-                            <Newspaper className="h-4 w-4" />
-                            <span>{t("sources.allSources")}</span>
+                            <Newspaper className="h-4 w-4 shrink-0" />
+                            <span className={allSourcesIsArabic ? "source-chip-name source-chip-name--arabic" : "source-chip-name"}>
+                                {t("sources.allSources")}
+                            </span>
+                            <span className="source-bar-count">{activeCount}</span>
                         </button>
 
-                        {/* Logos only in recency order */}
-                        {orderedSources.map((source) => (
+                        {/* Source chips */}
+                        {filteredSources.map((source) => (
                             <SourceCard
-                                key={`mobile-logo-${source.id}`}
+                                key={`bar-chip-${source.id}`}
                                 source={source}
                                 isSelected={selectedSourceId === source.id}
                                 onSelect={handleSourceClick}
-                                compact={true}
+                                chip={true}
+                                onDismiss={
+                                    selectedSourceId === source.id
+                                        ? () => handleSourceClick(null)
+                                        : undefined
+                                }
                             />
                         ))}
-                    </div>
 
-                    {/* Expand Option Toggle on Mobile */}
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsMobileExpanded(!isMobileExpanded)}
-                        className="shrink-0 flex items-center gap-1 px-2.5 h-9 rounded-xl border border-slate-200/80 dark:border-slate-800/80 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        title={isMobileExpanded ? t("sources.collapse") : t("sources.expand")}
-                    >
-                        <Filter className="h-3.5 w-3.5 text-blue-500" />
-                        <span className="hidden sm:inline">
-                            {isMobileExpanded ? t("sources.collapse") : t("sources.expand")}
-                        </span>
-                        {isMobileExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                            <ChevronDown className="h-3.5 w-3.5" />
+                        {/* No matches message */}
+                        {searchTerm && filteredSources.length === 0 && (
+                            <span className="text-sm text-slate-500 dark:text-slate-400 whitespace-nowrap px-3 py-1 font-medium">
+                                {t("sources.noMatch")}
+                            </span>
                         )}
-                    </Button>
+                    </div>
                 </div>
 
-                {/* Mobile Expanded Drawer / Section */}
-                {isMobileExpanded && (
-                    <div className="rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 p-4 shadow-lg animate-in slide-in-from-top-2 duration-200 space-y-3">
-                        {/* Search Input on Mobile */}
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
-                            <Input
+                {/* Right slide button (desktop) */}
+                {canScrollRight && (
+                    <button
+                        type="button"
+                        onClick={() => handleSlide("right")}
+                        className="source-bar-arrow source-bar-arrow--right"
+                        aria-label="Scroll right"
+                        title="Scroll right"
+                    >
+                        <ChevronRight className="h-4 w-4" />
+                    </button>
+                )}
+
+                {/* Search */}
+                <div
+                    className={`source-bar-search ${
+                        isSearchExpanded
+                            ? "source-bar-search--expanded"
+                            : "source-bar-search--collapsed"
+                    }`}
+                >
+                    {isSearchExpanded ? (
+                        <>
+                            <Search className="source-bar-search-icon h-4 w-4" />
+                            <input
+                                ref={searchInputRef}
+                                type="text"
                                 placeholder={t("sources.searchPlaceholder")}
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-9 pr-8 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700"
+                                onBlur={handleSearchBlur}
+                                className="source-bar-search-input"
                             />
                             {searchTerm && (
                                 <button
                                     type="button"
-                                    onClick={() => setSearchTerm("")}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                    onClick={() => {
+                                        setSearchTerm("");
+                                        searchInputRef.current?.focus();
+                                    }}
+                                    className="source-bar-search-clear"
                                 >
-                                    <X className="h-4 w-4" />
+                                    <X className="h-3.5 w-3.5" />
                                 </button>
                             )}
-                        </div>
-
-                        {/* List of full source cards on Mobile */}
-                        <div className="max-h-72 overflow-y-auto space-y-2.5 pr-1">
-                            {/* All Sources Reset Option */}
-                            <div
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => handleSourceClick(null)}
-                                className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
-                                    selectedSourceId === null
-                                        ? "bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 shadow-sm"
-                                        : "bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 hover:bg-slate-100"
-                                }`}
-                            >
-                                <div className="flex items-center gap-2.5">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                                        <Newspaper className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                            {t("sources.allSources")}
-                                        </span>
-                                    </div>
-                                </div>
-                                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium">
-                                    {activeCount}
-                                </span>
-                            </div>
-
-                            {/* Full Source Cards */}
-                            {filteredSources.map((source) => (
-                                <SourceCard
-                                    key={`mobile-full-${source.id}`}
-                                    source={source}
-                                    isSelected={selectedSourceId === source.id}
-                                    onSelect={handleSourceClick}
-                                    compact={false}
-                                />
-                            ))}
-
-                            {filteredSources.length === 0 && (
-                                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                                    {t("sources.noMatch")}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            {/* ========================================================= */}
-            {/* DESKTOP VIEW (lg:): Sticky sidebar with Rail Collapse     */}
-            {/* ========================================================= */}
-            <aside
-                className={`hidden lg:block shrink-0 transition-all duration-300 ${
-                    isDesktopCollapsed ? "w-16" : "w-72 xl:w-80"
-                } ${className}`}
-            >
-                <div className="sticky top-24 space-y-3">
-                    {/* Collapsed Desktop View: Logo Rail */}
-                    {isDesktopCollapsed ? (
-                        <div className="flex flex-col items-center gap-2 p-2 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-                            {/* Expand button */}
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => setIsDesktopCollapsed(false)}
-                                        className="h-9 w-9 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                    >
-                                        <PanelLeftOpen className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent side="right">
-                                    <p>{t("sources.expand")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            <div className="w-8 border-t border-slate-200 dark:border-slate-800 my-1" />
-
-                            {/* All Sources Icon Button */}
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSourceClick(null)}
-                                        className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all ${
-                                            selectedSourceId === null
-                                                ? "bg-blue-600 text-white shadow-md shadow-blue-500/20"
-                                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                        }`}
-                                    >
-                                        <Newspaper className="h-4 w-4" />
-                                    </button>
-                                </TooltipTrigger>
-                                <TooltipContent side="right">
-                                    <p>{t("sources.allSources")}</p>
-                                </TooltipContent>
-                            </Tooltip>
-
-                            {/* Source Logos in Recency Order */}
-                            <div className="flex flex-col items-center gap-2 max-h-[calc(100vh-220px)] overflow-y-auto scrollbar-none py-1">
-                                {orderedSources.map((source) => (
-                                    <Tooltip key={`desktop-collapsed-${source.id}`}>
-                                        <TooltipTrigger asChild>
-                                            <div>
-                                                <SourceCard
-                                                    source={source}
-                                                    isSelected={selectedSourceId === source.id}
-                                                    onSelect={handleSourceClick}
-                                                    compact={true}
-                                                />
-                                            </div>
-                                        </TooltipTrigger>
-                                        <TooltipContent side="right">
-                                            <p className="font-semibold">{source.name}</p>
-                                            {source.host && (
-                                                <p className="text-xs text-slate-400">{source.host}</p>
-                                            )}
-                                        </TooltipContent>
-                                    </Tooltip>
-                                ))}
-                            </div>
-                        </div>
+                        </>
                     ) : (
-                        /* Expanded Desktop View: Header, Search, Cards */
-                        <div className="rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 p-4 shadow-sm space-y-4">
-                            {/* Header */}
-                            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/60">
-                                <div className="flex items-center gap-2">
-                                    <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
-                                        {t("sources.filterTitle")}
-                                    </h3>
-                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                                        {activeCount}
-                                    </span>
-                                </div>
-
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => setIsDesktopCollapsed(true)}
-                                            className="h-8 w-8 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                        >
-                                            <PanelLeftClose className="h-4 w-4" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left">
-                                        <p>{t("sources.collapse")}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </div>
-
-                            {/* Search Input */}
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
-                                <Input
-                                    placeholder={t("sources.searchPlaceholder")}
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="pl-9 pr-8 h-9 text-xs rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700"
-                                />
-                                {searchTerm && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearchTerm("")}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                                    >
-                                        <X className="h-3.5 w-3.5" />
-                                    </button>
-                                )}
-                            </div>
-
-                            {/* All Sources Card */}
-                            <div
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => handleSourceClick(null)}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                        e.preventDefault();
-                                        handleSourceClick(null);
-                                    }
-                                }}
-                                className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
-                                    selectedSourceId === null
-                                        ? "bg-blue-50/90 dark:bg-blue-950/40 border-blue-500 shadow-sm -translate-y-0.5"
-                                        : "bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800/80 hover:bg-slate-100 hover:-translate-y-0.5"
-                                }`}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                                        <Newspaper className="h-4 w-4" />
-                                    </div>
-                                    <div className="text-left">
-                                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 block">
-                                            {t("sources.allSources")}
-                                        </span>
-                                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                            {t("index.latestNews")}
-                                        </span>
-                                    </div>
-                                </div>
-                                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium">
-                                    {activeCount}
-                                </span>
-                            </div>
-
-                            {/* Source Cards List */}
-                            <div className="max-h-[calc(100vh-320px)] overflow-y-auto space-y-2.5 pr-1">
-                                {filteredSources.map((source) => (
-                                    <SourceCard
-                                        key={`desktop-full-${source.id}`}
-                                        source={source}
-                                        isSelected={selectedSourceId === source.id}
-                                        onSelect={handleSourceClick}
-                                        compact={false}
-                                    />
-                                ))}
-
-                                {filteredSources.length === 0 && (
-                                    <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                                        {t("sources.noMatch")}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={handleSearchToggle}
+                            className="source-chip source-bar-search-btn"
+                            title={t("sources.searchPlaceholder")}
+                        >
+                            <Search className="h-4 w-4" />
+                        </button>
                     )}
                 </div>
-            </aside>
-        </TooltipProvider>
+            </div>
+        </div>
     );
 };
 

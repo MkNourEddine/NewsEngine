@@ -4,7 +4,7 @@ import {t} from '@/i18n';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, Mouse, ExternalLink, X} from 'lucide-react';
+import {RefreshCw, AlertTriangle, Coffee, ArrowUp, Smartphone, Mouse} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
@@ -23,7 +23,7 @@ import MasonryLayout from "@/components/MasonryLayout";
 import CardLayoutToggle from "@/components/CardLayoutToggle";
 import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 import SourceSidebar from "@/components/SourceSidebar";
-import {hexToRgba} from "@/lib/utils";
+
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
@@ -425,7 +425,15 @@ const Index = () => {
     }
 
     return (
-        <Layout>
+        <Layout
+            subHeader={
+                <SourceSidebar
+                    sources={userData?.sources || {}}
+                    selectedSourceId={selectedSourceId}
+                    onSelectSource={handleSelectSource}
+                />
+            }
+        >
             <Helmet>
                 <title>
                     {selectedSourceInfo
@@ -444,190 +452,121 @@ const Index = () => {
                 <meta name="twitter:description" content={t('meta.homeDesc')}/>
             </Helmet>
 
-            <div className="flex flex-col lg:flex-row gap-6 items-start">
-                {/* Responsive Source Filter Sidebar */}
-                <SourceSidebar
-                    sources={userData?.sources || {}}
-                    selectedSourceId={selectedSourceId}
-                    onSelectSource={handleSelectSource}
-                />
-
-                {/* Main Articles Feed */}
-                <div className="flex-1 min-w-0 w-full space-y-6">
-                    <div className="flex justify-between items-center gap-4 flex-wrap">
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-bold">
-                                {selectedSourceInfo ? selectedSourceInfo.name : t('index.latestNews')}
-                            </h1>
-                            {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
-                        </div>
-                        <CardLayoutToggle value={layout} onChange={setLayout} />
+            {/* Main Articles Feed — full width */}
+            <div className="space-y-6 mt-4">
+                <div className="flex justify-between items-center gap-4 flex-wrap">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl font-bold">
+                            {selectedSourceInfo ? selectedSourceInfo.name : t('index.latestNews')}
+                        </h1>
+                        {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
                     </div>
+                    <CardLayoutToggle value={layout} onChange={setLayout} />
+                </div>
 
-                    {/* Active Source Filter Banner */}
-                    {selectedSourceInfo && (
-                        <div
-                            className="flex items-center justify-between gap-3 p-3 rounded-2xl border transition-all shadow-sm"
-                            style={{
-                                backgroundColor: hexToRgba(selectedSourceInfo.color || '#3b82f6', 0.08),
-                                borderColor: hexToRgba(selectedSourceInfo.color || '#3b82f6', 0.35),
-                            }}
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
+                {error && (
+                    <Alert variant="destructive">
+                        <AlertTriangle className="h-4 w-4"/>
+                        <AlertTitle>{t('common.error')}</AlertTitle>
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+
+                {articles.length === 0 && !isLoadingArticles ? (
+                    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
+                        <h2 className="text-xl font-semibold mb-2">{t('index.noArticles')}</h2>
+                        <p className="text-gray-600 dark:text-gray-400 mb-4">
+                            {t('index.errorLoading')}
+                        </p>
+                        <Button asChild>
+                            <a href="/settings">{t('nav.settings')}</a>
+                        </Button>
+                    </div>
+                ) : (
+                    <>
+                        <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
+                            {/* Device-aware hint for getting newer articles */}
+                            {articles.length > 0 && (
                                 <div
-                                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-white dark:bg-slate-800 overflow-hidden shadow-sm shrink-0"
-                                    style={{border: `2px solid ${selectedSourceInfo.color || '#3b82f6'}`}}
-                                >
-                                    {selectedSourceInfo.icon ? (
-                                        <img
-                                            src={selectedSourceInfo.icon}
-                                            alt={selectedSourceInfo.name}
-                                            className="h-full w-full object-contain p-1"
-                                        />
+                                    className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
+                                    {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
+                                        <>
+                                            <Smartphone className="w-4 h-4"/>
+                                            <span>{t('index.pullDownHint')}</span>
+                                        </>
                                     ) : (
-                                        <span className="font-bold text-xs">{selectedSourceInfo.name.charAt(0)}</span>
+                                        <>
+                                            <Mouse className="w-4 h-4"/>
+                                            <span>{t('index.scrollUpHint')}</span>
+                                        </>
                                     )}
                                 </div>
-                                <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                                            {t('sources.filteredBy')}:
-                                        </span>
-                                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                                            {selectedSourceInfo.name}
-                                        </span>
-                                    </div>
-                                    {selectedSourceInfo.url && (
-                                        <a
-                                            href={selectedSourceInfo.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            referrerPolicy="no-referrer"
-                                            className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mt-0.5"
+                            )}
+                            {layout === "masonry" ? (
+                                <MasonryLayout>
+                                    {renderArticles()}
+                                </MasonryLayout>
+                            ) : (
+                                <div
+                                    className={
+                                        layout === "list"
+                                            ? "card-list"
+                                            : "card-grid"
+                                    }
+                                >
+                                    {renderArticles()}
+                                </div>
+                            )}
+                            {/* Sentinel to ensure infinite scroll triggers across all layouts */}
+                            <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
+                        </PullToRefresh>
+
+                        {/* Loading indicator for older articles */}
+                        {isLoadingArticles && articles.length > 0 && (
+                            <div className="flex items-center justify-center gap-2 py-4">
+                                <RefreshCw className="animate-spin text-gray-400" size={24}/>
+                                <span
+                                    className="text-sm text-gray-500 dark:text-gray-400">{t('index.loadingMore')}</span>
+                            </div>
+                        )}
+
+                        {/* Bottom end-of-feed message - End of the archives */}
+                        {!hasMore && articles.length > 0 && (
+                            <div className="relative overflow-hidden rounded-2xl mt-4">
+                                <div
+                                    className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
+                                <div
+                                    className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
+                                    <div className="flex flex-col items-center gap-3">
+                                        <div className="relative">
+                                            <div
+                                                className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
+                                            <div
+                                                className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
+                                                <Coffee className="w-6 h-6 text-white"/>
+                                            </div>
+                                        </div>
+                                        <div className="text-center">
+                                            <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
+                                                {t('index.endOfArchives')}
+                                            </h3>
+                                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                                                {t('index.readAllHeadlines')}
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
+                                            className="flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 bg-slate-100/50 dark:bg-slate-900/30 hover:bg-slate-200/50 dark:hover:bg-slate-800/30 rounded-full transition-all duration-200 hover:scale-105"
                                         >
-                                            <span className="truncate">{selectedSourceInfo.host || selectedSourceInfo.url}</span>
-                                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                                        </a>
-                                    )}
+                                            <ArrowUp className="w-4 h-4"/>
+                                            {t('index.backToTop')}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleSelectSource(null)}
-                                className="shrink-0 h-8 px-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 flex items-center gap-1"
-                            >
-                                <X className="h-3.5 w-3.5" />
-                                <span>{t('sources.clearFilter')}</span>
-                            </Button>
-                        </div>
-                    )}
-
-                    {error && (
-                        <Alert variant="destructive">
-                            <AlertTriangle className="h-4 w-4"/>
-                            <AlertTitle>{t('common.error')}</AlertTitle>
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
-                    )}
-
-                    {articles.length === 0 && !isLoadingArticles ? (
-                        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                            <h2 className="text-xl font-semibold mb-2">{t('index.noArticles')}</h2>
-                            <p className="text-gray-600 dark:text-gray-400 mb-4">
-                                {t('index.errorLoading')}
-                            </p>
-                            <Button asChild>
-                                <a href="/settings">{t('nav.settings')}</a>
-                            </Button>
-                        </div>
-                    ) : (
-                        <>
-                            <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
-                                {/* Device-aware hint for getting newer articles */}
-                                {articles.length > 0 && (
-                                    <div
-                                        className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
-                                        {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
-                                            <>
-                                                <Smartphone className="w-4 h-4"/>
-                                                <span>{t('index.pullDownHint')}</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Mouse className="w-4 h-4"/>
-                                                <span>{t('index.scrollUpHint')}</span>
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                                {layout === "masonry" ? (
-                                    <MasonryLayout>
-                                        {renderArticles()}
-                                    </MasonryLayout>
-                                ) : (
-                                    <div
-                                        className={
-                                            layout === "list"
-                                                ? "card-list"
-                                                : "card-grid"
-                                        }
-                                    >
-                                        {renderArticles()}
-                                    </div>
-                                )}
-                                {/* Sentinel to ensure infinite scroll triggers across all layouts */}
-                                <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"></div>
-                            </PullToRefresh>
-
-                            {/* Loading indicator for older articles */}
-                            {isLoadingArticles && articles.length > 0 && (
-                                <div className="flex items-center justify-center gap-2 py-4">
-                                    <RefreshCw className="animate-spin text-gray-400" size={24}/>
-                                    <span
-                                        className="text-sm text-gray-500 dark:text-gray-400">{t('index.loadingMore')}</span>
-                                </div>
-                            )}
-
-                            {/* Bottom end-of-feed message - End of the archives */}
-                            {!hasMore && articles.length > 0 && (
-                                <div className="relative overflow-hidden rounded-2xl mt-4">
-                                    <div
-                                        className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
-                                    <div
-                                        className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
-                                        <div className="flex flex-col items-center gap-3">
-                                            <div className="relative">
-                                                <div
-                                                    className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
-                                                <div
-                                                    className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
-                                                    <Coffee className="w-6 h-6 text-white"/>
-                                                </div>
-                                            </div>
-                                            <div className="text-center">
-                                                <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-1">
-                                                    {t('index.endOfArchives')}
-                                                </h3>
-                                                <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                    {t('index.readAllHeadlines')}
-                                                </p>
-                                            </div>
-                                            <button
-                                                onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
-                                                className="flex items-center gap-2 mt-2 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 bg-slate-100/50 dark:bg-slate-900/30 hover:bg-slate-200/50 dark:hover:bg-slate-800/30 rounded-full transition-all duration-200 hover:scale-105"
-                                            >
-                                                <ArrowUp className="w-4 h-4"/>
-                                                {t('index.backToTop')}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </div>
+                        )}
+                    </>
+                )}
             </div>
 
         </Layout>

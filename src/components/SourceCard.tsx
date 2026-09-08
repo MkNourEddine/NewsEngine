@@ -1,15 +1,20 @@
 import React, {useState} from "react";
 import type Source from "@/types/Source";
 import {getSourceCardTheme} from "@/lib/utils";
-import {ExternalLink, Check, Globe} from "lucide-react";
+import {ExternalLink, Check, Globe, X as XIcon} from "lucide-react";
 import {t} from "@/i18n";
 import {useAuth} from "@/contexts/AuthContext";
+import {LANGUAGE, LANG_CODE} from "@/constants/dbSchema";
 
 interface SourceCardProps {
     source: Source;
     isSelected: boolean;
     onSelect: (sourceId: string) => void;
     compact?: boolean;
+    /** Render as a horizontal chip (for SourceBar) */
+    chip?: boolean;
+    /** Called when the dismiss "×" is clicked on an active chip */
+    onDismiss?: () => void;
 }
 
 const SourceCard: React.FC<SourceCardProps> = ({
@@ -17,6 +22,8 @@ const SourceCard: React.FC<SourceCardProps> = ({
     isSelected,
     onSelect,
     compact = false,
+    chip = false,
+    onDismiss,
 }) => {
     const {preferences} = useAuth();
     const isDark = Boolean(preferences.darkMode);
@@ -29,6 +36,93 @@ const SourceCard: React.FC<SourceCardProps> = ({
         e.stopPropagation();
     };
 
+    // ── Chip variant ──────────────────────────────────────────────────
+    if (chip) {
+        const isArabic =
+            source.lang === LANGUAGE.Arabic ||
+            source.lang === LANG_CODE.Arabic ||
+            /[\u0600-\u06FF]/.test(source.name);
+
+        const chipClasses = [
+            "source-chip",
+            isArabic && "source-chip--arabic font-arabic",
+            isSelected && "source-chip--active",
+            isSelected && source.color && "source-chip--branded",
+        ]
+            .filter(Boolean)
+            .join(" ");
+
+        const chipStyle: React.CSSProperties = isSelected && source.color
+            ? {
+                backgroundColor: theme.brandColor,
+                borderColor: theme.brandColor,
+                boxShadow: `0 4px 16px ${theme.brandColor}50`,
+            }
+            : {};
+
+        return (
+            <button
+                type="button"
+                data-source-id={source.id}
+                onClick={() => onSelect(source.id)}
+                className={chipClasses}
+                style={chipStyle}
+                title={source.name}
+                dir={isArabic ? "rtl" : "ltr"}
+            >
+                {/* Logo */}
+                {source.icon && !imgError ? (
+                    <img
+                        src={source.icon}
+                        alt=""
+                        className="source-chip-logo"
+                        loading="lazy"
+                        onError={() => setImgError(true)}
+                    />
+                ) : (
+                    <span
+                        className="source-chip-initial"
+                        style={{
+                            backgroundColor: isSelected ? "rgba(255,255,255,0.2)" : theme.brandColor,
+                            color: isSelected ? "#fff" : theme.contrastText,
+                        }}
+                    >
+                        {source.name.charAt(0).toUpperCase()}
+                    </span>
+                )}
+
+                {/* Name */}
+                <span className={isArabic ? "source-chip-name source-chip-name--arabic" : "source-chip-name"}>
+                    {source.name}
+                </span>
+
+                {/* Dismiss × on active chip */}
+                {isSelected && onDismiss && (
+                    <span
+                        role="button"
+                        tabIndex={0}
+                        className="source-chip-dismiss"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onDismiss();
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onDismiss();
+                            }
+                        }}
+                        title={t("sources.clearFilter")}
+                    >
+                        <XIcon className="h-2.5 w-2.5" />
+                    </span>
+                )}
+            </button>
+        );
+    }
+
+    // ── Compact variant (icon only) ───────────────────────────────────
     if (compact) {
         return (
             <button
@@ -92,6 +186,7 @@ const SourceCard: React.FC<SourceCardProps> = ({
         );
     }
 
+    // ── Full card variant ─────────────────────────────────────────────
     return (
         <div
             role="button"
@@ -218,3 +313,4 @@ const SourceCard: React.FC<SourceCardProps> = ({
 };
 
 export default SourceCard;
+

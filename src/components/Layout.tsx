@@ -33,9 +33,10 @@ import {t} from "@/i18n";
 interface LayoutProps {
     children: React.ReactNode;
     fluid?: boolean;
+    subHeader?: React.ReactNode;
 }
 
-const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
+const Layout: React.FC<LayoutProps> = ({children, fluid, subHeader}) => {
     const location = useLocation();
     const {preferences, updatePreferences, customerData} = useAuth();
     useMonetag();
@@ -384,6 +385,8 @@ const Layout: React.FC<LayoutProps> = ({children, fluid}) => {
             </header>
 
             <SignInBanner/>
+
+            {subHeader}
 
             {/* Main Content */}
             <main className={`flex-grow ${fluid ? '' : 'container'} mx-auto px-4 py-6`}>
