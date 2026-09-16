@@ -39,8 +39,8 @@ const initialState: ListStateSliceState = {
     lists: {},
 };
 
-// Staleness threshold: 5 minutes
-const STALE_THRESHOLD_MS = 5 * 60 * 1000;
+// Staleness threshold: 60 minutes
+const STALE_THRESHOLD_MS = 60 * 60 * 1000;
 
 const listStateSlice = createSlice({
     name: "listState",
