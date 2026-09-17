@@ -186,10 +186,13 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 </div>
             )}
 
-            <div
-                className={`pointer-events-none absolute bottom-3 ${isArabic ? 'right-3' : 'left-3'
-                } inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-100 dark:ring-slate-700/80`}
+            <Link
+                to={`/source/${article.source}`}
+                onClick={(e) => e.stopPropagation()}
+                className={`absolute bottom-3 ${isArabic ? 'right-3' : 'left-3'
+                } z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-200/80 hover:bg-white hover:shadow-md dark:bg-slate-900/95 dark:text-slate-100 dark:ring-slate-700/80 dark:hover:bg-slate-900 transition-all hover:scale-105`}
                 style={{borderLeft: `4px solid ${sourceColor}`}}
+                title={sourceInfo?.name || article.source}
             >
                 {sourceInfo?.icon ? (
                     <img
@@ -201,7 +204,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 <span className="truncate">
                     {sourceInfo?.name || article.source}
                 </span>
-            </div>
+            </Link>
         </>
     );
 
@@ -287,16 +290,23 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 <div
                     className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 sm:text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                        {sourceInfo?.icon ? (
-                            <img
-                                src={sourceInfo.icon}
-                                alt={sourceInfo.name}
-                                className="h-4 w-4 object-contain"
-                            />
-                        ) : null}
-                        <span className="max-w-[120px] truncate sm:max-w-[180px]">
-                            {sourceInfo?.name || article.source}
-                        </span>
+                        <Link
+                            to={`/source/${article.source}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 hover:underline"
+                            title={sourceInfo?.name || article.source}
+                        >
+                            {sourceInfo?.icon ? (
+                                <img
+                                    src={sourceInfo.icon}
+                                    alt={sourceInfo.name}
+                                    className="h-4 w-4 object-contain"
+                                />
+                            ) : null}
+                            <span className="max-w-[120px] truncate sm:max-w-[180px]">
+                                {sourceInfo?.name || article.source}
+                            </span>
+                        </Link>
                         {sectionLabel && (
                             <span
                                 className="inline-flex items-center rounded-full bg-slate-100/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-800 dark:bg-slate-800/80 dark:text-slate-100">

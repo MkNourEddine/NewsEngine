@@ -65,7 +65,9 @@ const Layout: React.FC<LayoutProps> = ({children, fluid, subHeader}) => {
         '/notifications': 'notifications',
         '/search': 'search',
     };
-    const currentCardPage = cardPages[location.pathname];
+    const currentCardPage: PageLayoutKey | undefined = location.pathname.startsWith('/source/')
+        ? 'source'
+        : cardPages[location.pathname];
     const hasCardLayout = Boolean(currentCardPage);
     const currentLayout: CardStyle = currentCardPage
         ? getPageCardStyle(currentCardPage, preferences)

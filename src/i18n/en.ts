@@ -562,10 +562,14 @@ const en: Translations = {
     "sources.visitWebsite": "Visit website",
     "sources.officialWebsite": "Official website",
     "sources.activeCount": "active",
+    "sources.backToAll": "All Sources",
+    "sources.allArticles": "All Articles",
 
     // SEO Meta
     "meta.homeTitle": "News Engine — Your Global News Aggregator",
     "meta.homeDesc": "Stay informed with the latest news from trusted sources worldwide. News Engine aggregates articles from dozens of publications in multiple languages.",
+    "meta.sourceTitle": "Latest News & Breaking Headlines",
+    "meta.sourceDesc": "Stay updated with the latest news, breaking stories, and top headlines from {source} on News Engine.",
     "meta.searchTitle": "Search | News Engine",
     "meta.searchDesc": "Search across all your news sources with News Engine's powerful search.",
     "meta.settingsTitle": "Settings | News Engine",

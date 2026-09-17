@@ -6,6 +6,7 @@ import {BrowserRouter, Routes, Route, useLocation} from "react-router-dom";
 import {useEffect} from "react";
 import {AuthProvider} from "@/contexts/AuthContext";
 import Index from "./pages/Index";
+import SourcePage from "./pages/SourcePage";
 import ArticlePage from "./pages/ArticlePage";
 import NotificationPage from "./pages/NotificationPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -80,6 +81,7 @@ const AppRoutes = () => {
             <RefreshProvider>
                 <Routes>
                     <Route path="/" element={<Index/>}/>
+                    <Route path="/source/:sourceId" element={<SourcePage/>}/>
                     <Route path="/article/:sourceId/:articleId" element={<ArticlePage/>}/>
                     <Route path="/notifications" element={<NotificationPage/>}/>
                     <Route path="/settings" element={<SettingsPage/>}/>

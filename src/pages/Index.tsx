@@ -9,16 +9,15 @@ import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
-import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds, getSourceInfoById} from "@/lib/repos/articleRepo.ts";
+import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/repos/articleRepo.ts";
 import {trackEvent} from "@/lib/firebase";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
 import {useRegisterRefresh} from "@/contexts/RefreshContext.tsx";
 import PullToRefresh from "@/components/PullToRefresh.tsx";
 import Article from "@/types/Article.ts";
-import type Source from "@/types/Source.ts";
 import {Helmet} from "react-helmet-async";
-import {useLocation, useSearchParams} from "react-router-dom";
+import {useNavigate, useSearchParams} from "react-router-dom";
 import MasonryLayout from "@/components/MasonryLayout";
 import CardLayoutToggle from "@/components/CardLayoutToggle";
 import {usePageCardLayout} from "@/hooks/usePageCardLayout";
@@ -28,39 +27,23 @@ import SourceSidebar from "@/components/SourceSidebar";
 const appUrl = import.meta.env.VITE_APP_URL;
 
 const Index = () => {
-    const {pathname} = useLocation();
-    const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const {userData, isLoading} = useAuth();
     const [layout, setLayout] = usePageCardLayout('index');
 
     const dispatch = useDispatch<AppDispatch>();
 
-    // Source filter state (initialized from URL if present)
-    const [selectedSourceId, setSelectedSourceId] = useState<string | null>(() => {
-        return searchParams.get("source") || null;
-    });
-    const selectedSourceIdRef = useRef<string | null>(selectedSourceId);
-
-    // Sync state when URL search params change (e.g. browser back/forward or direct link)
-    const sourceFromUrl = searchParams.get("source") || null;
+    // Backward compatibility: redirect ?source=xxx to /source/xxx
+    const sourceParam = searchParams.get("source");
     useEffect(() => {
-        if (sourceFromUrl !== selectedSourceId) {
-            setSelectedSourceId(sourceFromUrl);
-            setArticles([]);
-            setLastDateReceived(null);
-            setFirstDateReceived(null);
-            setHasMore(true);
-            setError(null);
-            restorationAttemptedRef.current = false;
+        if (sourceParam) {
+            navigate(`/source/${sourceParam}`, { replace: true });
         }
-    }, [sourceFromUrl, selectedSourceId]);
+    }, [sourceParam, navigate]);
 
-    useEffect(() => {
-        selectedSourceIdRef.current = selectedSourceId;
-    }, [selectedSourceId]);
-
-    const pageKey = selectedSourceId ? `index_${selectedSourceId}` : "index";
-    const canonical = `${appUrl}${pathname}${selectedSourceId ? `?source=${encodeURIComponent(selectedSourceId)}` : ''}`;
+    const pageKey = "index";
+    const canonical = `${appUrl}/`;
 
     // Local state
     const [articles, setArticles] = useState<Article[]>([]);
@@ -108,57 +91,17 @@ const Index = () => {
     }, [userData?.sources]);
 
     const feedKey = useMemo(() => {
-        return `${sourcesKey || ""}_${selectedSourceId || "all"}`;
-    }, [sourcesKey, selectedSourceId]);
+        return sourcesKey || "index";
+    }, [sourcesKey]);
 
     const fetchedKeyRef = useRef<string | null>(null);
 
-    // If selected source is not in user's saved sources (e.g. accessed directly via URL), fetch its details
-    const [externalSourceInfo, setExternalSourceInfo] = useState<Source | null>(null);
-
-    useEffect(() => {
-        if (!selectedSourceId) {
-            setExternalSourceInfo(null);
-            return;
-        }
-        if (userData?.sources && userData.sources[selectedSourceId]) {
-            setExternalSourceInfo(null);
-            return;
-        }
-        getSourceInfoById(selectedSourceId)
-            .then((info) => {
-                if (info) setExternalSourceInfo(info as Source);
-            })
-            .catch(() => {});
-    }, [selectedSourceId, userData?.sources]);
-
-    const selectedSourceInfo = (selectedSourceId && userData?.sources?.[selectedSourceId]) || externalSourceInfo;
-
-    // Handle source selection from sidebar
+    // Handle source selection from sidebar -> navigate to independent path
     const handleSelectSource = useCallback((sourceId: string | null) => {
-        if (sourceId === selectedSourceId) return;
-        setSelectedSourceId(sourceId);
-
-        // Update URL query parameters
-        setSearchParams((prev) => {
-            const next = new URLSearchParams(prev);
-            if (sourceId) {
-                next.set("source", sourceId);
-            } else {
-                next.delete("source");
-            }
-            return next;
-        }, { replace: false });
-
-        dispatch(clearListState(sourceId ? `index_${sourceId}` : "index"));
-        setArticles([]);
-        setLastDateReceived(null);
-        setFirstDateReceived(null);
-        setHasMore(true);
-        setError(null);
-        restorationAttemptedRef.current = false;
-        window.scrollTo({top: 0, behavior: 'smooth'});
-    }, [selectedSourceId, dispatch, setSearchParams]);
+        if (sourceId) {
+            navigate(`/source/${sourceId}`);
+        }
+    }, [navigate]);
 
     // Save list state before unmounting or when articles change significantly
     useEffect(() => {
@@ -178,8 +121,7 @@ const Index = () => {
         // Prevent duplicate concurrent calls
         if (isLoadingRef.current) return;
 
-        // If no user sources and no specific selected source, nothing to load
-        if (!selectedSourceIdRef.current && (!userData?.sources || Object.keys(userData.sources).length === 0)) {
+        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             setIsLoadingArticles(false);
             return;
         }
@@ -191,16 +133,12 @@ const Index = () => {
         setError(null);
 
         try {
-            const sourceIds = selectedSourceIdRef.current
-                ? [selectedSourceIdRef.current]
-                : (userData?.sources ? Object.keys(userData.sources) : []);
+            const sourceIds = Object.keys(userData.sources);
 
-            // ⬇️ call the thunk with optional selectedSourceId
             const result = await dispatch(
                 fetchArticles({
                     sourceIds,
                     lastDateReceived: firstLoad ? null : lastDateReceivedRef.current,
-                    selectedSourceId: selectedSourceIdRef.current,
                 })
             ).unwrap();
 
@@ -231,7 +169,7 @@ const Index = () => {
         // Prevent duplicate concurrent calls
         if (isLoadingNewerRef.current) return;
 
-        if (!selectedSourceIdRef.current && (!userData?.sources || Object.keys(userData.sources).length === 0)) {
+        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
             return;
         }
 
@@ -242,15 +180,12 @@ const Index = () => {
         setError(null);
 
         try {
-            const sourceIds = selectedSourceIdRef.current
-                ? [selectedSourceIdRef.current]
-                : (userData?.sources ? Object.keys(userData.sources) : []);
+            const sourceIds = Object.keys(userData.sources);
 
             const result = await dispatch(
                 fetchNewerArticles({
                     sourceIds,
                     firstDateReceived: firstDateReceivedRef.current,
-                    selectedSourceId: selectedSourceIdRef.current,
                 })
             ).unwrap();
 
@@ -301,13 +236,13 @@ const Index = () => {
     useEffect(() => {
         if (isLoading) return;
 
-        if (!sourcesKey && !selectedSourceId) {
+        if (!sourcesKey) {
             setArticles([]);
             setLastDateReceived(null);
             return;
         }
 
-        // If feed key changed (sources or selected source changed), clear cache and reload
+        // If feed key changed, clear cache and reload
         if (fetchedKeyRef.current !== null && fetchedKeyRef.current !== feedKey) {
             dispatch(clearListState(pageKey));
             setArticles([]);
@@ -322,7 +257,7 @@ const Index = () => {
 
         fetchedKeyRef.current = feedKey;
 
-        // Try to restore from cache (only once per mount/source)
+        // Try to restore from cache (only once per mount)
         if (!restorationAttemptedRef.current && cachedListState && cachedListState.articleIds.length > 0) {
             restorationAttemptedRef.current = true;
 
@@ -359,7 +294,7 @@ const Index = () => {
         setLastDateReceived(null);
 
         loadArticles(true);
-    }, [isLoading, sourcesKey, selectedSourceId, feedKey, pageKey, cachedListState, dispatch, loadArticles]);
+    }, [isLoading, sourcesKey, feedKey, pageKey, cachedListState, dispatch, loadArticles]);
 
 
     // Restore scroll position after articles are rendered
@@ -429,26 +364,22 @@ const Index = () => {
             subHeader={
                 <SourceSidebar
                     sources={userData?.sources || {}}
-                    selectedSourceId={selectedSourceId}
+                    selectedSourceId={null}
                     onSelectSource={handleSelectSource}
                 />
             }
         >
             <Helmet>
-                <title>
-                    {selectedSourceInfo
-                        ? `${selectedSourceInfo.name} — News Engine`
-                        : t('meta.homeTitle')}
-                </title>
+                <title>{t('meta.homeTitle')}</title>
 
                 <link rel="canonical" href={canonical}/>
                 <meta property="og:url" content={canonical}/>
                 <meta name="description" content={t('meta.homeDesc')}/>
                 <meta name="keywords"
                       content="latest news, breaking news, world news today, real-time news updates, news aggregator, global news, personalized news feed, live news, trending news, international news"/>
-                <meta property="og:title" content={selectedSourceInfo ? `${selectedSourceInfo.name} — News Engine` : t('meta.homeTitle')}/>
+                <meta property="og:title" content={t('meta.homeTitle')}/>
                 <meta property="og:description" content={t('meta.homeDesc')}/>
-                <meta name="twitter:title" content={selectedSourceInfo ? `${selectedSourceInfo.name} — News Engine` : t('meta.homeTitle')}/>
+                <meta name="twitter:title" content={t('meta.homeTitle')}/>
                 <meta name="twitter:description" content={t('meta.homeDesc')}/>
             </Helmet>
 
@@ -457,7 +388,7 @@ const Index = () => {
                 <div className="flex justify-between items-center gap-4 flex-wrap">
                     <div className="flex items-center gap-3">
                         <h1 className="text-2xl font-bold">
-                            {selectedSourceInfo ? selectedSourceInfo.name : t('index.latestNews')}
+                            {t('index.latestNews')}
                         </h1>
                         {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
                     </div>

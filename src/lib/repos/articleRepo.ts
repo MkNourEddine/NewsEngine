@@ -597,17 +597,27 @@ export const hydrateArticlesByIds = createAsyncThunk<
     },
 );
 
+// In-memory cache for dynamically fetched sources to avoid repeated network calls
+const sourceCache = new Map<string, any>();
+
 /**
  * Fetch a single source's info from `sources/{sourceId}`.
+ * Cached in-memory to prevent repeated Firebase network roundtrips.
  */
 export async function getSourceInfoById(sourceId: string): Promise<any | null> {
+    if (sourceCache.has(sourceId)) {
+        return sourceCache.get(sourceId);
+    }
+
     try {
         const sourceRef = ref(database, `${COLLECTIONS.SOURCES}/${sourceId}`);
         const snapshot = await get(sourceRef);
 
         if (!snapshot.exists()) return null;
 
-        return snapshot.val();
+        const val = snapshot.val();
+        sourceCache.set(sourceId, val);
+        return val;
     } catch (error) {
         console.error("Error fetching source info", {sourceId, error});
         throw error;

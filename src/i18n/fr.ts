@@ -562,10 +562,14 @@ const fr: Translations = {
     "sources.visitWebsite": "Visiter le site",
     "sources.officialWebsite": "Site officiel",
     "sources.activeCount": "actives",
+    "sources.backToAll": "Toutes les sources",
+    "sources.allArticles": "Tous les articles",
 
     // SEO Meta
     "meta.homeTitle": "News Engine — Votre agrégateur d'actualités mondial",
     "meta.homeDesc": "Restez informé avec les dernières nouvelles de sources fiables du monde entier. News Engine agrège des articles de dizaines de publications en plusieurs langues.",
+    "meta.sourceTitle": "Dernières actualités et gros titres",
+    "meta.sourceDesc": "Restez informé avec les dernières actualités et gros titres de {source} sur News Engine.",
     "meta.searchTitle": "Recherche | News Engine",
     "meta.searchDesc": "Recherchez dans toutes vos sources d'actualités grâce au moteur de recherche puissant de News Engine.",
     "meta.settingsTitle": "Paramètres | News Engine",

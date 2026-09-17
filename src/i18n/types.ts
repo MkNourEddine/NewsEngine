@@ -567,10 +567,14 @@ export interface Translations {
     "sources.visitWebsite": string;
     "sources.officialWebsite": string;
     "sources.activeCount": string;
+    "sources.backToAll": string;
+    "sources.allArticles": string;
 
     // ── SEO Meta ───────────────────────────────────────────────────────
     "meta.homeTitle": string;
     "meta.homeDesc": string;
+    "meta.sourceTitle": string;
+    "meta.sourceDesc": string;
     "meta.searchTitle": string;
     "meta.searchDesc": string;
     "meta.settingsTitle": string;

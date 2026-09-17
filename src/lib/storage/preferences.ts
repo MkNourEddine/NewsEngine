@@ -4,7 +4,7 @@ export type CardStyle = "masonry" | "grid" | "list";
 
 export type SearchMode = "classic" | "smart";
 
-export type PageLayoutKey = "index" | "live" | "notifications" | "search";
+export type PageLayoutKey = "index" | "live" | "notifications" | "search" | "source";
 
 export interface UserPreferences {
     darkMode: boolean;
@@ -19,6 +19,7 @@ export const DEFAULT_PAGE_LAYOUTS: Record<PageLayoutKey, CardStyle> = {
     live: isMobile ? "list" : "masonry",
     notifications: "list",
     search: "list",
+    source: isMobile ? "list" : "masonry",
 };
 
 export const DEFAULT_PREFERENCES = (): UserPreferences => ({
@@ -31,6 +32,7 @@ export const DEFAULT_PREFERENCES = (): UserPreferences => ({
         live: isMobile ? "list" : "masonry",
         notifications: "list",
         search: "list",
+        source: isMobile ? "list" : "masonry",
     },
 });
 
