@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.newsengine.co/sitemap-today.xml
+Sitemap: https://www.newsengine.co/sitemap-index.xml
