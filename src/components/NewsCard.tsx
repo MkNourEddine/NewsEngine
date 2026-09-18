@@ -160,7 +160,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
     };
 
     const baseCardClasses =
-        'news-card relative flex flex-col overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border border-slate-200/70 dark:border-slate-800 shadow-sm transition-all duration-300';
+        'news-card group relative flex flex-col overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border border-slate-200/70 dark:border-slate-800 shadow-sm transition-all duration-300 cursor-pointer';
     const variantClasses =
         variant === 'standard'
             ? 'hover:-translate-y-1 hover:shadow-xl'
@@ -175,7 +175,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                     <img
                         src={article.thumbnail}
                         alt={article.title}
-                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         loading="lazy"
                         onError={handleImageError}
                     />
@@ -215,9 +215,16 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
             <div className="flex flex-1 flex-col p-4 sm:p-5">
                 <h3 className="text-base font-semibold leading-snug text-slate-900 dark:text-slate-50 sm:text-lg">
-                    {keywords
-                        ? highlightText(article.title, keywords)
-                        : article.title}
+                    <Link
+                        to={`/article/${article.source}/${article.id}`}
+                        onClick={() => onNavigate?.()}
+                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                    >
+                        <span className="absolute inset-0" aria-hidden="true" />
+                        {keywords
+                            ? highlightText(article.title, keywords)
+                            : article.title}
+                    </Link>
                 </h3>
 
                 <div className="mt-2 flex flex-1 flex-col gap-2 sm:mt-3">
@@ -263,7 +270,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                     <img
                         src={article.thumbnail}
                         alt={article.title}
-                        className="h-24 w-full object-cover sm:h-32"
+                        className="h-24 w-full object-cover sm:h-32 transition-transform duration-500 group-hover:scale-105"
                         loading="lazy"
                         onError={handleImageError}
                     />
@@ -276,9 +283,16 @@ const NewsCard: React.FC<NewsCardProps> = ({
 
             <div className="flex min-w-0 flex-1 flex-col py-2 pr-2 sm:py-2.5 sm:pr-3">
                 <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 dark:text-slate-50 sm:text-[15px]">
-                    {keywords
-                        ? highlightText(article.title, keywords)
-                        : article.title}
+                    <Link
+                        to={`/article/${article.source}/${article.id}`}
+                        onClick={() => onNavigate?.()}
+                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                    >
+                        <span className="absolute inset-0" aria-hidden="true" />
+                        {keywords
+                            ? highlightText(article.title, keywords)
+                            : article.title}
+                    </Link>
                 </h3>
 
                 {rawSnippet && (
@@ -293,7 +307,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
                         <Link
                             to={`/source/${article.source}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1.5 hover:underline"
+                            className="relative z-10 inline-flex items-center gap-1.5 hover:underline"
                             title={sourceInfo?.name || article.source}
                         >
                             {sourceInfo?.icon ? (
@@ -329,8 +343,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
     );
 
     const hoverLabelMarginClass = isArabic
-        ? 'sm:group-hover:mr-1.5'
-        : 'sm:group-hover:ml-1.5';
+        ? 'sm:group-hover/ext:mr-1.5'
+        : 'sm:group-hover/ext:ml-1.5';
 
     return (
         <div
@@ -338,13 +352,9 @@ const NewsCard: React.FC<NewsCardProps> = ({
             className={`${baseCardClasses} ${variantClasses} ${rtlClasses}`}
             style={cardAccentStyle}
         >
-            <Link
-                to={`/article/${article.source}/${article.id}`}
-                className="flex h-full flex-1 flex-col"
-                onClick={() => onNavigate?.()}
-            >
+            <div className="flex h-full flex-1 flex-col">
                 {variant === 'compact' ? compactContent : standardContent}
-            </Link>
+            </div>
 
             {/* External link button with hover text */}
             <a
@@ -353,8 +363,8 @@ const NewsCard: React.FC<NewsCardProps> = ({
                 rel="noopener noreferrer"
                 referrerPolicy="no-referrer"
                 onClick={e => e.stopPropagation()}
-                className={`group absolute top-3 ${isArabic ? 'left-3' : 'right-3'
-                } inline-flex items-center rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800`}
+                className={`group/ext absolute top-3 ${isArabic ? 'left-3' : 'right-3'
+                } z-10 inline-flex items-center rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:bg-slate-800`}
             >
                 <ExternalLink className="h-3.5 w-3.5 shrink-0"/>
                 <span
@@ -366,7 +376,7 @@ const NewsCard: React.FC<NewsCardProps> = ({
             sm:whitespace-nowrap
             sm:transition-all
             sm:duration-200
-            sm:group-hover:max-w-[200px]
+            sm:group-hover/ext:max-w-[200px]
             ${hoverLabelMarginClass}
           `}
                 >
