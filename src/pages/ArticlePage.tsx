@@ -94,7 +94,7 @@ const ArticlePage = () => {
                 if (sourceData) {
                     setSourceInfo(sourceData);
 
-                    trackEvent('article_read');
+                    trackEvent('article_visited');
                 }
 
                 setIsLoading(false);

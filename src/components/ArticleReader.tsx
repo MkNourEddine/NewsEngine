@@ -11,6 +11,7 @@ import {formatDate} from "@/lib/utils.ts";
 import {LANGUAGE} from "@/constants/dbSchema.ts";
 import {t} from "@/i18n";
 import {trackEvent} from "@/lib/firebase";
+import {useArticleReadTracker} from "@/hooks/useArticleReadTracker";
 
 interface ArticleReaderProps {
     article: Article;
@@ -18,6 +19,8 @@ interface ArticleReaderProps {
 }
 
 const ArticleReader: React.FC<ArticleReaderProps> = ({article, sourceInfo}) => {
+    useArticleReadTracker(article);
+
     const navigate = useNavigate();
     const {preferences} = useAuth();
     const [fontSize, setFontSize] = useState(preferences.fontSize);
