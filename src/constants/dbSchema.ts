@@ -55,14 +55,7 @@ export const USER_KEYWORD = {
 
 export const USER_SOURCE = {
     ID: "id",
-    NAME: "name",
-    COLOR: "color",
-    HOST: "host",
-    ICON: "icon",
-    LANG: "lang",
-    PRIORITY: "priority",
-    PUSH_NOTIFICATION: "pushNotification",
-    URL: "url"
+    PUSH_NOTIFICATION: "pushNotification"
 };
 
 export const STATISTICS = {

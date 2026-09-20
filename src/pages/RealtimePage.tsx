@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {useAuth} from "@/contexts/AuthContext";
+import {useSources} from "@/contexts/SourcesContext";
 import Layout from "@/components/Layout";
 import RealtimeCard from "@/components/RealtimeCard";
 import MasonryLayout from "@/components/MasonryLayout";
@@ -92,6 +93,7 @@ const RealtimePage = () => {
     const canonical = `${appUrl}${pathname}`;
 
     const {user, userData, customerData, isLoading} = useAuth();
+    const {sources} = useSources();
     const [layout, setLayout] = usePageCardLayout('live');
     const dispatch = useDispatch<AppDispatch>();
 
@@ -480,7 +482,7 @@ const RealtimePage = () => {
                             <RealtimeCard
                                 article={article}
                                 sourceInfo={
-                                    userData!.sources[article.source]
+                                    sources[article.source] || { id: article.source, name: article.source }
                                 }
                                 highlightKeyword={allKeywords}
                                 userKeywords={userData?.keywords}
@@ -502,7 +504,7 @@ const RealtimePage = () => {
                             <RealtimeCard
                                 article={article}
                                 sourceInfo={
-                                    userData!.sources[article.source]
+                                    sources[article.source] || { id: article.source, name: article.source }
                                 }
                                 highlightKeyword={allKeywords}
                                 userKeywords={userData?.keywords}
@@ -525,7 +527,7 @@ const RealtimePage = () => {
                             <RealtimeCard
                                 article={article}
                                 sourceInfo={
-                                    userData!.sources[article.source]
+                                    sources[article.source] || { id: article.source, name: article.source }
                                 }
                                 highlightKeyword={allKeywords}
                                 userKeywords={userData?.keywords}

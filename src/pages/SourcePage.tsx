@@ -10,7 +10,9 @@ import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
 import type {AppDispatch, RootState} from '@/store';
-import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds, getSourceInfoById} from "@/lib/repos/articleRepo.ts";
+import {fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/repos/articleRepo.ts";
+import {getSourceById} from "@/lib/repos/sourceRepo.ts";
+import {useSources} from "@/contexts/SourcesContext.tsx";
 import {trackEvent} from "@/lib/firebase";
 import {selectListState, clearListState} from "@/lib/repos/listStateSlice.ts";
 import {useScrollPosition} from "@/hooks/useScrollPosition.ts";
@@ -35,33 +37,39 @@ const SourcePage: React.FC = () => {
 
     const dispatch = useDispatch<AppDispatch>();
 
+    const {sources, userSources, getSource, isLoading: isSourcesLoading} = useSources();
+
     // Source metadata state (dynamically fetched, no hardcoding)
     const [sourceInfo, setSourceInfo] = useState<Source | null>(() => {
         if (!sourceId) return null;
-        return (userData?.sources && userData.sources[sourceId]) || null;
+        return sources[sourceId] || null;
     });
     const [isLoadingSource, setIsLoadingSource] = useState<boolean>(!sourceInfo);
     const [sourceNotFound, setSourceNotFound] = useState<boolean>(false);
     const [logoError, setLogoError] = useState<boolean>(false);
 
-    // Fetch source metadata dynamically if not already available in user's sources
+    // Fetch source metadata dynamically if not already available in cache
     useEffect(() => {
         if (!sourceId) return;
 
-        // Check if user already has this source
-        if (userData?.sources && userData.sources[sourceId]) {
-            setSourceInfo(userData.sources[sourceId]);
+        const cached = getSource(sourceId);
+        if (cached) {
+            setSourceInfo(cached);
             setIsLoadingSource(false);
             setSourceNotFound(false);
             return;
         }
 
-        // Fetch dynamically from Firebase
+        if (isSourcesLoading) {
+            setIsLoadingSource(true);
+            return;
+        }
+
         let isMounted = true;
         setIsLoadingSource(true);
         setSourceNotFound(false);
 
-        getSourceInfoById(sourceId)
+        getSourceById(sourceId)
             .then((info) => {
                 if (!isMounted) return;
                 if (info) {
@@ -83,7 +91,7 @@ const SourcePage: React.FC = () => {
         return () => {
             isMounted = false;
         };
-    }, [sourceId, userData?.sources]);
+    }, [sourceId, getSource, isSourcesLoading]);
 
     const pageKey = `source_${sourceId}`;
     const canonical = `${appUrl}/source/${sourceId || ''}`;
@@ -138,12 +146,11 @@ const SourcePage: React.FC = () => {
 
     // Build sidebar sources ensuring current source is always present and active
     const sidebarSources = useMemo(() => {
-        const userSources = userData?.sources || {};
         if (sourceId && sourceInfo && !userSources[sourceId]) {
             return {...userSources, [sourceId]: sourceInfo};
         }
         return userSources;
-    }, [userData?.sources, sourceId, sourceInfo]);
+    }, [userSources, sourceId, sourceInfo]);
 
     // Save list state before unmounting
     useEffect(() => {
@@ -320,7 +327,7 @@ const SourcePage: React.FC = () => {
                 <div key={`source-article-${article.source}-${article.id}`} className="relative">
                     <NewsCard
                         article={article}
-                        sourceInfo={sourceInfo || userData?.sources?.[article.source]}
+                        sourceInfo={sourceInfo || sources[article.source] || { id: article.source, name: article.source }}
                         variant={layout === "list" ? "compact" : "standard"}
                         onNavigate={() => {
                             saveListState({

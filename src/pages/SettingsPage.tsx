@@ -15,7 +15,7 @@ import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
 import {useToast} from '@/hooks/use-toast';
 import {Helmet} from "react-helmet-async";
-import {fetchSources} from "@/lib/repos/sourceRepo.ts";
+import {useSources} from "@/contexts/SourcesContext";
 import {
     addUserKeyword,
     deleteUserKeyword, resetUserData,
@@ -35,32 +35,12 @@ const SettingsPage = () => {
     const canonical = `${appUrl}${pathname}`;
 
     const {user, userData, customerData, isLoading, preferences, updatePreferences} = useAuth();
-    const [sources, setSources] = useState<any>({});
-    const [isLoadingSources, setIsLoadingSources] = useState(true);
+    const {sources, isLoading: isLoadingSources} = useSources();
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
 
     const {toast} = useToast();
-
-    // Fetch sources
-    useEffect(() => {
-        const loadSources = async () => {
-            if (!user || !userData) return;
-
-            try {
-                const sourcesData = await fetchSources();
-                setSources(sourcesData);
-                setIsLoadingSources(false);
-            } catch (error) {
-                console.error('Error fetching sources:', error);
-                setError(t('settings.errorLoadingSources'));
-                setIsLoadingSources(false);
-            }
-        };
-
-        loadSources();
-    }, [user, userData]);
 
     // Toggle source active state
     const handleToggleSource = async (sourceId: string, enabled: boolean) => {
@@ -71,9 +51,9 @@ const SettingsPage = () => {
             const updatedSources = {...userData.sources};
 
             if (enabled) {
-                // Add source to user's sources
+                // Add source to user's sources using ONLY the ID and notification preference
                 updatedSources[sourceId] = {
-                    ...sources[sourceId],
+                    id: sourceId,
                     pushNotification: true
                 };
             } else {
@@ -84,9 +64,10 @@ const SettingsPage = () => {
             await saveUserSources(user.uid, updatedSources);
             trackEvent(`source_toggled_${enabled ? 'on' : 'off'}`);
 
+            const sourceName = sources[sourceId]?.name || sourceId;
             toast({
                 title: enabled ? t('settings.sourceAdded') : t('settings.sourceRemoved'),
-                description: enabled ? `${sources[sourceId].name} ${t('settings.sourceAddedDesc')}` : `${sources[sourceId].name} ${t('settings.sourceRemovedDesc')}`
+                description: enabled ? `${sourceName} ${t('settings.sourceAddedDesc')}` : `${sourceName} ${t('settings.sourceRemovedDesc')}`
             });
         } catch (error) {
             console.error('Error updating source:', error);
@@ -110,16 +91,17 @@ const SettingsPage = () => {
 
             if (updatedSources[sourceId]) {
                 updatedSources[sourceId] = {
-                    ...updatedSources[sourceId],
+                    id: sourceId,
                     pushNotification: enabled
                 };
             }
 
             await saveUserSources(user.uid, updatedSources);
 
+            const sourceName = sources[sourceId]?.name || sourceId;
             toast({
                 title: t('settings.notificationsUpdated'),
-                description: enabled ? `${t('settings.notificationsEnabled')}${sources[sourceId].name}` : `${t('settings.notificationsDisabled')}${sources[sourceId].name}`
+                description: enabled ? `${t('settings.notificationsEnabled')}${sourceName}` : `${t('settings.notificationsDisabled')}${sourceName}`
             });
         } catch (error) {
             console.error('Error updating source notifications:', error);

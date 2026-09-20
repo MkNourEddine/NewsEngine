@@ -7,10 +7,10 @@ import {ChevronLeft, ChevronRight} from "lucide-react";
 import {
     fetchArticleById,
     getRelatedRefs,
-    getSourceInfoBatch,
     hasRelatedArticles,
     type RelatedRef,
 } from "@/lib/repos/articleRepo";
+import {getSourcesBatch} from "@/lib/repos/sourceRepo";
 import {performSemanticSearch} from "@/lib/repos/semanticSearchRepo";
 import {t} from "@/i18n";
 
@@ -98,7 +98,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
 
                 // Fetch source info for all unique sources
                 const sourceIds = Array.from(new Set(results.map((r) => r.source)));
-                const sourceInfoMap = await getSourceInfoBatch(sourceIds);
+                const sourceInfoMap = await getSourcesBatch(sourceIds);
 
                 if (!isMounted) return;
 
@@ -234,7 +234,7 @@ const RelatedArticlesSidebar: React.FC<RelatedArticlesSidebarProps> = ({
                 }
 
                 const sourceIds = Array.from(new Set(refsForPage.map((r) => r.sid)));
-                const sourceInfoMap = await getSourceInfoBatch(sourceIds);
+                const sourceInfoMap = await getSourcesBatch(sourceIds);
 
                 const articles = await Promise.all(
                     refsForPage.map((r) =>

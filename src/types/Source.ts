@@ -8,4 +8,5 @@ export default interface Source {
     host?: string;
     priority?: number;
     pushNotification?: boolean;
+    createdAt?: number;
 }

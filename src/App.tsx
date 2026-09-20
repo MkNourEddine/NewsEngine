@@ -5,6 +5,7 @@ import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {BrowserRouter, Routes, Route, useLocation} from "react-router-dom";
 import {useEffect} from "react";
 import {AuthProvider} from "@/contexts/AuthContext";
+import {SourcesProvider} from "@/contexts/SourcesContext";
 import Index from "./pages/Index";
 import SourcePage from "./pages/SourcePage";
 import ArticlePage from "./pages/ArticlePage";
@@ -106,17 +107,19 @@ const App = () => {
         <Provider store={store}>
             <QueryClientProvider client={queryClient}>
                 <AuthProvider>
-                    <TooltipProvider>
-                        <Toaster/>
-                        <Sonner/>
-                        <HelmetProvider>
-                            <BrowserRouter>
-                                <ScrollToTop/>
-                                <HeadHardReset/>
-                                <AppRoutes/>
-                            </BrowserRouter>
-                        </HelmetProvider>
-                    </TooltipProvider>
+                    <SourcesProvider>
+                        <TooltipProvider>
+                            <Toaster/>
+                            <Sonner/>
+                            <HelmetProvider>
+                                <BrowserRouter>
+                                    <ScrollToTop/>
+                                    <HeadHardReset/>
+                                    <AppRoutes/>
+                                </BrowserRouter>
+                            </HelmetProvider>
+                        </TooltipProvider>
+                    </SourcesProvider>
                 </AuthProvider>
             </QueryClientProvider>
         </Provider>

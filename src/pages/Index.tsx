@@ -22,6 +22,7 @@ import MasonryLayout from "@/components/MasonryLayout";
 import CardLayoutToggle from "@/components/CardLayoutToggle";
 import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 import SourceSidebar from "@/components/SourceSidebar";
+import {useSources} from "@/contexts/SourcesContext";
 
 
 const appUrl = import.meta.env.VITE_APP_URL;
@@ -30,6 +31,7 @@ const Index = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const {userData, isLoading} = useAuth();
+    const {sources, userSources} = useSources();
     const [layout, setLayout] = usePageCardLayout('index');
 
     const dispatch = useDispatch<AppDispatch>();
@@ -326,7 +328,7 @@ const Index = () => {
                 <div key={`article-${article.source}-${article.id}`} className="relative">
                     <NewsCard
                         article={article}
-                        sourceInfo={userData!.sources[article.source]}
+                        sourceInfo={sources[article.source] || { id: article.source, name: article.source }}
                         variant={layout === "list" ? "compact" : "standard"}
                         onNavigate={() => {
                             // Save state right before navigation
@@ -363,7 +365,7 @@ const Index = () => {
         <Layout
             subHeader={
                 <SourceSidebar
-                    sources={userData?.sources || {}}
+                    sources={userSources}
                     selectedSourceId={null}
                     onSelectSource={handleSelectSource}
                 />

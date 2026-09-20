@@ -161,8 +161,6 @@ https://newsengine.co/upgrade?uid={user_id}&chatId={telegram_chat_id}
       "sources": {
         "source_id": {
           "id": "source_id",
-          "name": "News Source Name",
-          "priority": 2,
           "pushNotification": true
         }
       }

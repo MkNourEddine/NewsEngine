@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect} from 'react';
 import {t} from '@/i18n';
 import {useAuth} from '@/contexts/AuthContext';
+import {useSources} from '@/contexts/SourcesContext';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
@@ -29,6 +30,7 @@ const NotificationPage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
     const {userData, isLoading} = useAuth();
+    const {sources} = useSources();
     const [layout, setLayout] = usePageCardLayout('notifications');
     const dispatch = useDispatch<AppDispatch>();
 
@@ -316,7 +318,7 @@ const NotificationPage = () => {
                 <div key={`article-${article.source}-${article.id}`}>
                     <NewsCard
                         article={article}
-                        sourceInfo={userData!.sources[article.source]}
+                        sourceInfo={sources[article.source] || { id: article.source, name: article.source }}
                         variant={layout === 'list' ? 'compact' : 'standard'}
                         highlightKeyword={highlightKeyword}
                         onNavigate={() => {

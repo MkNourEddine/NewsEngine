@@ -17,7 +17,7 @@ export async function initializeUserProfile(uid: string) {
         .filter((src: any) => src.lang === language)
         .reduce((acc: any, src: any) => {
             acc[src.id] = {
-                ...src,
+                id: src.id,
                 pushNotification: true
             };
             return acc;
@@ -96,8 +96,23 @@ export function subscribeToUserData(
 
 export const saveUserSources = async (userId: string, sources: any) => {
     try {
+        // Sanitize sources to ensure ONLY { id, pushNotification } is saved per source.
+        // Strips any publisher metadata (name, url, host, icon, color, lang, priority)
+        const sanitizedSources: Record<string, { id: string; pushNotification: boolean }> = {};
+        if (sources && typeof sources === "object") {
+            Object.entries(sources).forEach(([sourceId, val]: [string, any]) => {
+                if (val !== undefined && val !== null && val !== false) {
+                    const pushNotification = typeof val === "object" ? val.pushNotification !== false : true;
+                    sanitizedSources[sourceId] = {
+                        id: sourceId,
+                        pushNotification,
+                    };
+                }
+            });
+        }
+
         const userSourcesRef = ref(database, `${COLLECTIONS.USERS}/${userId}/${USER.SOURCES}`);
-        await set(userSourcesRef, sources);
+        await set(userSourcesRef, sanitizedSources);
         return true;
     } catch (error) {
         console.error("Error saving user sources:", error);

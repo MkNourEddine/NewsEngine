@@ -17,10 +17,8 @@ import {Buffer} from "buffer";
 import RelatedArticlesSidebar from "@/components/RelatedArticlesSidebar";
 import {useDispatch} from "react-redux";
 import type {AppDispatch} from '@/store';
-import {
-    fetchArticleById,
-    getSourceInfoById,
-} from "@/lib/repos/articleRepo";
+import {fetchArticleById} from "@/lib/repos/articleRepo";
+import {getSourceById} from "@/lib/repos/sourceRepo";
 import {t} from "@/i18n";
 
 const appUrl = import.meta.env.VITE_APP_URL;
@@ -89,7 +87,7 @@ const ArticlePage = () => {
 
                 setArticle(articleObj);
 
-                const sourceData = await getSourceInfoById(articleObj.sourceId);
+                const sourceData = await getSourceById(articleObj.sourceId);
 
                 if (sourceData) {
                     setSourceInfo(sourceData);

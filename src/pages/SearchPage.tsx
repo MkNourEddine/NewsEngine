@@ -13,7 +13,7 @@ import {Helmet} from "react-helmet-async";
 import SplashScreen from "@/components/SplashScreen.tsx";
 import {useLocation, useSearchParams} from "react-router-dom";
 import {fetchArticleById, fetchArticles, fetchNewerArticles, hydrateArticlesByIds} from "@/lib/repos/articleRepo.ts";
-import {fetchSources} from "@/lib/repos/sourceRepo.ts";
+import {useSources} from "@/contexts/SourcesContext.tsx";
 import {useDispatch, useSelector} from "react-redux";
 import type {AppDispatch, RootState} from "@/store";
 import {performConfigurableSemanticSearch} from "@/lib/repos/semanticSearchRepo";
@@ -77,9 +77,9 @@ const SearchPage = () => {
     const [maxResults, setMaxResults] = useState(10);
     const [recencyIndex, setRecencyIndex] = useState(2); // Medium by default
 
-    // All sources state (loaded once on mount)
-    const [allSources, setAllSources] = useState<Record<string, any>>({});
-    const [isSourcesLoaded, setIsSourcesLoaded] = useState(false);
+    // Sources from centralized in-memory cache
+    const {sources: allSources, isLoading: isSourcesLoading} = useSources();
+    const isSourcesLoaded = !isSourcesLoading;
 
     // Stable refs for callbacks/effects
     const lastDateReceivedRef = useRef(lastDateReceived);
@@ -152,20 +152,6 @@ const SearchPage = () => {
         };
     }, [articles, smartResults, searchMode, saveListState, searchQuery, maxResults, recencyIndex]);
 
-    // Load all sources once on mount
-    useEffect(() => {
-        const loadSources = async () => {
-            try {
-                const sources = await fetchSources();
-                setAllSources(sources);
-            } catch (error) {
-                console.error('Error loading sources:', error);
-            } finally {
-                setIsSourcesLoaded(true);
-            }
-        };
-        loadSources();
-    }, []);
 
     // Load more articles that MATCH the current query (repo-level filtering)
     const loadArticles = useCallback(async (firstLoad = false) => {
