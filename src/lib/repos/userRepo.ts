@@ -4,29 +4,41 @@ import type User from "@/types/User.ts";
 import {database} from "@/lib/firebase";
 import {COLLECTIONS, USER} from "@/constants/dbSchema.ts";
 import {updateLanguageStatistics} from "@/lib/repos/statisticsRepo.ts";
-import {fetchDefaultSources} from "@/lib/repos/sourceRepo.ts";
+import {fetchDefaultSources, fetchSources} from "@/lib/repos/sourceRepo.ts";
 import {currentLangMeta} from "@/i18n";
 import md5 from "md5";
 
 export async function initializeUserProfile(uid: string) {
     const defaultSources = await fetchDefaultSources();
-
     const language = currentLangMeta.name;
 
-    const userSources = Object.values(defaultSources)
-        .filter((src: any) => src.lang === language)
-        .reduce((acc: any, src: any) => {
-            acc[src.id] = {
-                id: src.id,
-                pushNotification: true
-            };
-            return acc;
-        }, {});
+    let targetSources = Object.values(defaultSources).filter((src: any) => src.lang === language);
+
+    // Fallback if no default sources found for the language
+    if (targetSources.length === 0) {
+        const allSources = await fetchSources();
+        targetSources = Object.values(allSources).filter((src: any) => src.lang === language);
+    }
+    if (targetSources.length === 0) {
+        targetSources = Object.values(defaultSources);
+    }
+
+    const userSources = targetSources.reduce((acc: any, src: any) => {
+        acc[src.id] = {
+            id: src.id,
+            pushNotification: true
+        };
+        return acc;
+    }, {});
 
     const userSourcesRef = ref(database, `${COLLECTIONS.USERS}/${uid}/${USER.SOURCES}`);
     await set(userSourcesRef, userSources);
 
-    await updateLanguageStatistics(language);
+    try {
+        await updateLanguageStatistics(language);
+    } catch (statErr) {
+        console.warn("Could not update language statistics:", statErr);
+    }
 }
 
 export async function updateUserData(firebaseUser: FirebaseUser) {

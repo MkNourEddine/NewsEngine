@@ -70,33 +70,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     // Primary auth listener: create/init profile for new users, ensure anonymous guest sessions
     useEffect(() => {
         const unsub = onAuth(async (fbUser) => {
-            setIsLoading(true);
-
             if (fbUser) {
+                setIsLoading(true);
+                try {
+                    const userNotExists = !(await userExists(fbUser.uid));
 
-                const userNotExists = !(await userExists(fbUser.uid));
+                    if (userNotExists) {
+                        await initializeUserProfile(fbUser.uid);
+                        trackEvent('create_user');
+                    }
 
-                if (userNotExists) {
-                    await initializeUserProfile(fbUser.uid);
-                    trackEvent('create_user');
+                    await updateUserData(fbUser);
+
+                    const [u, c] = await Promise.all([fetchUserData(fbUser.uid), fetchCustomerData(fbUser.uid)]);
+
+                    setUserData(u);
+                    setCustomerData(c);
+                    setUser(fbUser);
+                } catch (err) {
+                    console.error("Error setting up user session:", err);
+                    setUser(fbUser);
+                } finally {
+                    setIsLoading(false);
                 }
-
-                await updateUserData(fbUser);
-
-                const [u, c] = await Promise.all([fetchUserData(fbUser.uid), fetchCustomerData(fbUser.uid)]);
-
-                setUserData(u);
-                setCustomerData(c);
-                setUser(fbUser);
             } else {
                 setUser(null);
                 setUserData(null);
                 setCustomerData(null);
+                setIsLoading(true);
 
-                await signInAnonymously();
+                try {
+                    await signInAnon();
+                    // onAuth will trigger with the new user and complete the profile setup
+                } catch (e) {
+                    console.error("Anon sign-in failed", e);
+                    setIsLoading(false);
+                }
             }
-
-            setIsLoading(false);
         });
         return () => unsub();
     }, []);
@@ -111,8 +121,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({children}
     const signInAnonymously = async () => {
         setIsLoading(true);
         try {
-            await signInAnon().catch((e) => console.error("Anon sign-in failed", e));
-        } finally {
+            await signInAnon();
+        } catch (e) {
+            console.error("Anon sign-in failed", e);
             setIsLoading(false);
         }
     };

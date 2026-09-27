@@ -93,7 +93,7 @@ const RealtimePage = () => {
     const canonical = `${appUrl}${pathname}`;
 
     const {user, userData, customerData, isLoading} = useAuth();
-    const {sources} = useSources();
+    const {sources, getSource} = useSources();
     const [layout, setLayout] = usePageCardLayout('live');
     const dispatch = useDispatch<AppDispatch>();
 
@@ -430,7 +430,7 @@ const RealtimePage = () => {
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <CardLayoutToggle value={layout} onChange={setLayout} />
+                        <CardLayoutToggle value={layout} onChange={setLayout}/>
                         <div className="flex items-center gap-1.5 text-xs">
                             {isListening ? (
                                 <>
@@ -470,7 +470,7 @@ const RealtimePage = () => {
                 </div>
             ) : layout === "masonry" ? (
                 <MasonryLayout
-                    columns={{ default: 1, sm: 2, lg: 3, xl: 4, '2xl': 5 }}
+                    columns={{default: 1, sm: 2, lg: 3, xl: 4, '2xl': 5}}
                     gapClassName="gap-3"
                     className={isFullscreen ? "p-3" : "py-1"}
                 >
@@ -482,7 +482,10 @@ const RealtimePage = () => {
                             <RealtimeCard
                                 article={article}
                                 sourceInfo={
-                                    sources[article.source] || { id: article.source, name: article.source }
+                                    sources[article.source] || getSource(article.source) || {
+                                        id: article.source,
+                                        name: article.source
+                                    }
                                 }
                                 highlightKeyword={allKeywords}
                                 userKeywords={userData?.keywords}
@@ -504,7 +507,10 @@ const RealtimePage = () => {
                             <RealtimeCard
                                 article={article}
                                 sourceInfo={
-                                    sources[article.source] || { id: article.source, name: article.source }
+                                    sources[article.source] || getSource(article.source) || {
+                                        id: article.source,
+                                        name: article.source
+                                    }
                                 }
                                 highlightKeyword={allKeywords}
                                 userKeywords={userData?.keywords}
@@ -527,7 +533,10 @@ const RealtimePage = () => {
                             <RealtimeCard
                                 article={article}
                                 sourceInfo={
-                                    sources[article.source] || { id: article.source, name: article.source }
+                                    sources[article.source] || getSource(article.source) || {
+                                        id: article.source,
+                                        name: article.source
+                                    }
                                 }
                                 highlightKeyword={allKeywords}
                                 userKeywords={userData?.keywords}
@@ -626,7 +635,7 @@ const RealtimePage = () => {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <CardLayoutToggle value={layout} onChange={setLayout} />
+                        <CardLayoutToggle value={layout} onChange={setLayout}/>
                         <button
                             onClick={toggleFullscreen}
                             className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"

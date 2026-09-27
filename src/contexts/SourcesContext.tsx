@@ -19,7 +19,7 @@ interface SourcesContextType {
 const SourcesContext = createContext<SourcesContextType | undefined>(undefined);
 
 export const SourcesProvider: React.FC<{ children: React.ReactNode }> = ({children}) => {
-    const {userData} = useAuth();
+    const {user, userData, isLoading: isAuthLoading} = useAuth();
     const [sources, setSources] = useState<Record<string, Source>>({});
     const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -34,10 +34,14 @@ export const SourcesProvider: React.FC<{ children: React.ReactNode }> = ({childr
         }
     }, []);
 
-    // Initial load into memory cache
+    // Load sources: as soon as auth resolves or user becomes available
     useEffect(() => {
-        loadSources();
-    }, [loadSources]);
+        if (!isAuthLoading && user) {
+            loadSources();
+        } else if (!isAuthLoading && !user) {
+            setIsLoading(false);
+        }
+    }, [isAuthLoading, user, loadSources]);
 
     const refreshSources = useCallback(async () => {
         setIsLoading(true);

@@ -31,7 +31,7 @@ const Index = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const {userData, isLoading} = useAuth();
-    const {sources, userSources} = useSources();
+    const {sources, userSources, getSource} = useSources();
     const [layout, setLayout] = usePageCardLayout('index');
 
     const dispatch = useDispatch<AppDispatch>();
@@ -40,7 +40,7 @@ const Index = () => {
     const sourceParam = searchParams.get("source");
     useEffect(() => {
         if (sourceParam) {
-            navigate(`/source/${sourceParam}`, { replace: true });
+            navigate(`/source/${sourceParam}`, {replace: true});
         }
     }, [sourceParam, navigate]);
 
@@ -328,7 +328,10 @@ const Index = () => {
                 <div key={`article-${article.source}-${article.id}`} className="relative">
                     <NewsCard
                         article={article}
-                        sourceInfo={sources[article.source] || { id: article.source, name: article.source }}
+                        sourceInfo={sources[article.source] || getSource(article.source) || {
+                            id: article.source,
+                            name: article.source
+                        }}
                         variant={layout === "list" ? "compact" : "standard"}
                         onNavigate={() => {
                             // Save state right before navigation
@@ -394,7 +397,7 @@ const Index = () => {
                         </h1>
                         {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
                     </div>
-                    <CardLayoutToggle value={layout} onChange={setLayout} />
+                    <CardLayoutToggle value={layout} onChange={setLayout}/>
                 </div>
 
                 {error && (

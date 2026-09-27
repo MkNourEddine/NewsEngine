@@ -5,7 +5,18 @@ import {t, isRTL, currentLangMeta} from '@/i18n';
 import Layout from '@/components/Layout';
 import NewsCard from '@/components/NewsCard';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {RefreshCw, AlertTriangle, Coffee, ArrowUp, ArrowLeft, ArrowRight, Globe, ExternalLink, Smartphone, Mouse} from 'lucide-react';
+import {
+    RefreshCw,
+    AlertTriangle,
+    Coffee,
+    ArrowUp,
+    ArrowLeft,
+    ArrowRight,
+    Globe,
+    ExternalLink,
+    Smartphone,
+    Mouse
+} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import SplashScreen from '@/components/SplashScreen';
 import {useDispatch, useSelector} from 'react-redux';
@@ -32,7 +43,7 @@ const appUrl = import.meta.env.VITE_APP_URL || (typeof window !== 'undefined' ? 
 const SourcePage: React.FC = () => {
     const {sourceId} = useParams<{ sourceId: string }>();
     const navigate = useNavigate();
-    const {userData, isLoading: isAuthLoading} = useAuth();
+    const {user, userData, isLoading: isAuthLoading} = useAuth();
     const [layout, setLayout] = usePageCardLayout('source');
 
     const dispatch = useDispatch<AppDispatch>();
@@ -60,7 +71,7 @@ const SourcePage: React.FC = () => {
             return;
         }
 
-        if (isSourcesLoading) {
+        if (isAuthLoading || !user || isSourcesLoading) {
             setIsLoadingSource(true);
             return;
         }
@@ -91,7 +102,7 @@ const SourcePage: React.FC = () => {
         return () => {
             isMounted = false;
         };
-    }, [sourceId, getSource, isSourcesLoading]);
+    }, [sourceId, getSource, isSourcesLoading, isAuthLoading, user]);
 
     const pageKey = `source_${sourceId}`;
     const canonical = `${appUrl}/source/${sourceId || ''}`;
@@ -170,6 +181,7 @@ const SourcePage: React.FC = () => {
     const loadArticles = useCallback(async (firstLoad = false) => {
         if (!sourceId || isLoadingRef.current) return;
         if (!hasMoreRef.current) return;
+        if (isAuthLoading || !user) return;
 
         isLoadingRef.current = true;
         setIsLoadingArticles(true);
@@ -202,7 +214,7 @@ const SourcePage: React.FC = () => {
             isLoadingRef.current = false;
             setIsLoadingArticles(false);
         }
-    }, [dispatch, sourceId]);
+    }, [dispatch, sourceId, isAuthLoading, user]);
 
     // Pull-to-refresh: load NEWER articles
     const loadNewerArticles = useCallback(async () => {
@@ -266,6 +278,7 @@ const SourcePage: React.FC = () => {
     // Initial load & cache restoration
     useEffect(() => {
         if (!sourceId) return;
+        if (isAuthLoading || !user) return;
 
         // Reset state on sourceId change
         restorationAttemptedRef.current = false;
@@ -299,7 +312,7 @@ const SourcePage: React.FC = () => {
         }
 
         loadArticles(true);
-    }, [sourceId]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [sourceId, isAuthLoading, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Restore scroll position after articles are rendered
     useLayoutEffect(() => {
@@ -327,7 +340,7 @@ const SourcePage: React.FC = () => {
                 <div key={`source-article-${article.source}-${article.id}`} className="relative">
                     <NewsCard
                         article={article}
-                        sourceInfo={sourceInfo || sources[article.source] || { id: article.source, name: article.source }}
+                        sourceInfo={sourceInfo || sources[article.source] || {id: article.source, name: article.source}}
                         variant={layout === "list" ? "compact" : "standard"}
                         onNavigate={() => {
                             saveListState({
@@ -380,15 +393,17 @@ const SourcePage: React.FC = () => {
                 <Helmet prioritizeSeoTags>
                     <title>{pageTitle}</title>
                     <meta name="description" content={pageDesc}/>
-                    <meta name="keywords" content={`${sourceName}, ${sourceName} news, ${sourceName} headlines, world news, breaking news, ${sourceInfo.lang || ''}`}/>
+                    <meta name="keywords"
+                          content={`${sourceName}, ${sourceName} news, ${sourceName} headlines, world news, breaking news, ${sourceInfo.lang || ''}`}/>
                     <link rel="canonical" href={canonical}/>
 
                     {/* Multilingual Hreflang Alternates */}
-                    <link rel="alternate" hrefLang="en" href={`https://${DOMAIN.English}/source/${sourceInfo.id}`} />
-                    <link rel="alternate" hrefLang="fr" href={`https://${DOMAIN.French}/source/${sourceInfo.id}`} />
-                    <link rel="alternate" hrefLang="es" href={`https://${DOMAIN.Spanish}/source/${sourceInfo.id}`} />
-                    <link rel="alternate" hrefLang="ar" href={`https://${DOMAIN.Arabic}/source/${sourceInfo.id}`} />
-                    <link rel="alternate" hrefLang="x-default" href={`https://${DOMAIN.English}/source/${sourceInfo.id}`} />
+                    <link rel="alternate" hrefLang="en" href={`https://${DOMAIN.English}/source/${sourceInfo.id}`}/>
+                    <link rel="alternate" hrefLang="fr" href={`https://${DOMAIN.French}/source/${sourceInfo.id}`}/>
+                    <link rel="alternate" hrefLang="es" href={`https://${DOMAIN.Spanish}/source/${sourceInfo.id}`}/>
+                    <link rel="alternate" hrefLang="ar" href={`https://${DOMAIN.Arabic}/source/${sourceInfo.id}`}/>
+                    <link rel="alternate" hrefLang="x-default"
+                          href={`https://${DOMAIN.English}/source/${sourceInfo.id}`}/>
 
                     {/* Open Graph with Source Logo */}
                     <meta property="og:title" content={`${sourceName} — News Engine`}/>
@@ -461,7 +476,8 @@ const SourcePage: React.FC = () => {
                             style={{backgroundColor: sourceColor}}
                         />
 
-                        <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div
+                            className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             {/* Logo & Source Info */}
                             <div className="flex items-center gap-4 min-w-0">
                                 <div
@@ -497,7 +513,8 @@ const SourcePage: React.FC = () => {
                                             {sourceInfo.name}
                                         </h1>
                                         {sourceInfo.lang && (
-                                            <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                                            <span
+                                                className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
                                                 {sourceInfo.lang}
                                             </span>
                                         )}
@@ -512,16 +529,17 @@ const SourcePage: React.FC = () => {
                                             referrerPolicy="no-referrer"
                                             className="mt-1 inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 hover:underline opacity-90 transition-opacity"
                                         >
-                                            <Globe className="h-3.5 w-3.5 shrink-0" />
+                                            <Globe className="h-3.5 w-3.5 shrink-0"/>
                                             <span className="truncate">{sourceInfo.host || sourceInfo.url}</span>
-                                            <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+                                            <ExternalLink className="h-3 w-3 shrink-0 opacity-75"/>
                                         </a>
                                     )}
                                 </div>
                             </div>
 
                             {/* Actions: Back to All Sources & Layout Toggle */}
-                            <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
+                            <div
+                                className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -530,14 +548,14 @@ const SourcePage: React.FC = () => {
                                 >
                                     <Link to="/">
                                         {isRTL ? (
-                                            <ArrowRight className="h-3.5 w-3.5" />
+                                            <ArrowRight className="h-3.5 w-3.5"/>
                                         ) : (
-                                            <ArrowLeft className="h-3.5 w-3.5" />
+                                            <ArrowLeft className="h-3.5 w-3.5"/>
                                         )}
                                         <span>{t('sources.backToAll')}</span>
                                     </Link>
                                 </Button>
-                                <CardLayoutToggle value={layout} onChange={setLayout} />
+                                <CardLayoutToggle value={layout} onChange={setLayout}/>
                             </div>
                         </div>
                     </div>
@@ -582,7 +600,8 @@ const SourcePage: React.FC = () => {
                         <PullToRefresh onRefresh={loadNewerArticles} isLoading={isLoadingNewer}>
                             {/* Device-aware hint for getting newer articles */}
                             {articles.length > 0 && (
-                                <div className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
+                                <div
+                                    className="flex items-center justify-center gap-2 py-3 mb-4 text-sm text-gray-500 dark:text-gray-400 bg-gradient-to-r from-transparent via-gray-100/50 dark:via-gray-800/50 to-transparent rounded-lg">
                                     {'ontouchstart' in window || navigator.maxTouchPoints > 0 ? (
                                         <>
                                             <Smartphone className="w-4 h-4"/>
@@ -608,7 +627,7 @@ const SourcePage: React.FC = () => {
                             )}
 
                             {/* Sentinel for infinite scroll */}
-                            <div ref={lastArticleRef} className="h-4 w-full pointer-events-none" />
+                            <div ref={lastArticleRef} className="h-4 w-full pointer-events-none"/>
                         </PullToRefresh>
 
                         {/* Loading indicator for older articles */}
@@ -624,12 +643,16 @@ const SourcePage: React.FC = () => {
                         {/* End of Archives */}
                         {!hasMore && articles.length > 0 && (
                             <div className="relative overflow-hidden rounded-2xl mt-4">
-                                <div className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
-                                <div className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
+                                <div
+                                    className="absolute inset-0 bg-gradient-to-r from-slate-500/10 via-gray-500/10 to-zinc-500/10 dark:from-slate-500/20 dark:via-gray-500/20 dark:to-zinc-500/20"/>
+                                <div
+                                    className="relative backdrop-blur-sm bg-white/50 dark:bg-gray-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-6">
                                     <div className="flex flex-col items-center gap-3">
                                         <div className="relative">
-                                            <div className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
-                                            <div className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
+                                            <div
+                                                className="absolute inset-0 bg-slate-400/30 dark:bg-slate-500/30 rounded-full blur-xl animate-pulse"/>
+                                            <div
+                                                className="relative bg-gradient-to-br from-slate-400 to-gray-500 p-3 rounded-full">
                                                 <Coffee className="w-6 h-6 text-white"/>
                                             </div>
                                         </div>

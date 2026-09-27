@@ -30,7 +30,7 @@ const NotificationPage = () => {
     const {pathname} = useLocation();
     const canonical = `${appUrl}${pathname}`;
     const {userData, isLoading} = useAuth();
-    const {sources} = useSources();
+    const {sources, getSource} = useSources();
     const [layout, setLayout] = usePageCardLayout('notifications');
     const dispatch = useDispatch<AppDispatch>();
 
@@ -318,7 +318,10 @@ const NotificationPage = () => {
                 <div key={`article-${article.source}-${article.id}`}>
                     <NewsCard
                         article={article}
-                        sourceInfo={sources[article.source] || { id: article.source, name: article.source }}
+                        sourceInfo={sources[article.source] || getSource(article.source) || {
+                            id: article.source,
+                            name: article.source
+                        }}
                         variant={layout === 'list' ? 'compact' : 'standard'}
                         highlightKeyword={highlightKeyword}
                         onNavigate={() => {
@@ -372,7 +375,7 @@ const NotificationPage = () => {
                     </h1>
                     <div className="flex items-center gap-3">
                         {isLoadingArticles && <RefreshCw className="animate-spin text-gray-400" size={20}/>}
-                        <CardLayoutToggle value={layout} onChange={setLayout} />
+                        <CardLayoutToggle value={layout} onChange={setLayout}/>
                     </div>
                 </div>
 

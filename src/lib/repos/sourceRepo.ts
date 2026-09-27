@@ -1,6 +1,6 @@
 import {get, ref} from "firebase/database";
 import {COLLECTIONS, Priority} from "@/constants/dbSchema.ts";
-import {database} from "@/lib/firebase.ts";
+import {auth, database} from "@/lib/firebase.ts";
 import type Source from "@/types/Source.ts";
 
 /**
@@ -14,6 +14,40 @@ let hasFetchedAll = false;
 
 /** In-flight promise to deduplicate concurrent requests for all sources */
 let fetchAllPromise: Promise<Record<string, Source>> | null = null;
+
+/**
+ * Ensure Firebase Auth is ready and has an authenticated session before
+ * querying nodes that enforce `.read: "auth.uid != null"`.
+ */
+export async function ensureAuthReady(timeoutMs = 7000): Promise<boolean> {
+    if (auth.currentUser) return true;
+
+    try {
+        if (typeof auth.authStateReady === "function") {
+            await auth.authStateReady();
+            if (auth.currentUser) return true;
+        }
+    } catch {
+        // Fallback to onAuthStateChanged listener below
+    }
+
+    return new Promise((resolve) => {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+
+        const unsub = auth.onAuthStateChanged((user) => {
+            if (user) {
+                if (timer) clearTimeout(timer);
+                unsub();
+                resolve(true);
+            }
+        });
+
+        timer = setTimeout(() => {
+            unsub();
+            resolve(!!auth.currentUser);
+        }, timeoutMs);
+    });
+}
 
 /**
  * Fetch all available sources from the /sources collection.
@@ -35,6 +69,8 @@ export const fetchSources = async (forceRefresh = false): Promise<Record<string,
 
     fetchAllPromise = (async () => {
         try {
+            await ensureAuthReady();
+
             const sourcesRef = ref(database, COLLECTIONS.SOURCES);
             const snapshot = await get(sourcesRef);
 
@@ -110,6 +146,7 @@ export async function getSourceById(sourceId: string): Promise<Source | null> {
 
     // Fallback: fetch single source node directly if not found in full collection
     try {
+        await ensureAuthReady();
         const sourceRef = ref(database, `${COLLECTIONS.SOURCES}/${sourceId}`);
         const snapshot = await get(sourceRef);
 

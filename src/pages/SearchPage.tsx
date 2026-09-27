@@ -78,7 +78,7 @@ const SearchPage = () => {
     const [recencyIndex, setRecencyIndex] = useState(2); // Medium by default
 
     // Sources from centralized in-memory cache
-    const {sources: allSources, isLoading: isSourcesLoading} = useSources();
+    const {sources: allSources, getSource, isLoading: isSourcesLoading} = useSources();
     const isSourcesLoaded = !isSourcesLoading;
 
     // Stable refs for callbacks/effects
@@ -657,7 +657,7 @@ const SearchPage = () => {
                                 "{searchQuery}"
                             </h2>
                             {currentResults.length > 0 && (
-                                <CardLayoutToggle value={layout} onChange={setLayout} />
+                                <CardLayoutToggle value={layout} onChange={setLayout}/>
                             )}
                         </div>
 
@@ -697,7 +697,10 @@ const SearchPage = () => {
                                             >
                                                 <NewsCard
                                                     article={article}
-                                                    sourceInfo={allSources[article.source]}
+                                                    sourceInfo={allSources[article.source] || getSource(article.source) || {
+                                                        id: article.source,
+                                                        name: article.source
+                                                    }}
                                                     variant="standard"
                                                     highlightKeyword={searchQuery}
                                                     onNavigate={() => {
@@ -721,7 +724,10 @@ const SearchPage = () => {
                                             >
                                                 <NewsCard
                                                     article={article}
-                                                    sourceInfo={allSources[article.source]}
+                                                    sourceInfo={allSources[article.source] || getSource(article.source) || {
+                                                        id: article.source,
+                                                        name: article.source
+                                                    }}
                                                     variant="standard"
                                                     highlightKeyword={searchQuery}
                                                     onNavigate={() => {
@@ -745,7 +751,10 @@ const SearchPage = () => {
                                             >
                                                 <NewsCard
                                                     article={article}
-                                                    sourceInfo={allSources[article.source]}
+                                                    sourceInfo={allSources[article.source] || getSource(article.source) || {
+                                                        id: article.source,
+                                                        name: article.source
+                                                    }}
                                                     variant="compact"
                                                     highlightKeyword={searchQuery}
                                                     onNavigate={() => {
@@ -784,7 +793,10 @@ const SearchPage = () => {
                                         <div key={`${article.source}-${article.id}`} className="w-full">
                                             <NewsCard
                                                 article={article}
-                                                sourceInfo={allSources[article.source]}
+                                                sourceInfo={allSources[article.source] || getSource(article.source) || {
+                                                    id: article.source,
+                                                    name: article.source
+                                                }}
                                                 variant="standard"
                                                 highlightKeyword={searchQuery}
                                                 onNavigate={() => {
@@ -810,7 +822,10 @@ const SearchPage = () => {
                                         <div key={`${article.source}-${article.id}`} className="w-full">
                                             <NewsCard
                                                 article={article}
-                                                sourceInfo={allSources[article.source]}
+                                                sourceInfo={allSources[article.source] || getSource(article.source) || {
+                                                    id: article.source,
+                                                    name: article.source
+                                                }}
                                                 variant="standard"
                                                 highlightKeyword={searchQuery}
                                                 onNavigate={() => {
@@ -836,7 +851,10 @@ const SearchPage = () => {
                                         <div key={`${article.source}-${article.id}`} className="w-full">
                                             <NewsCard
                                                 article={article}
-                                                sourceInfo={allSources[article.source]}
+                                                sourceInfo={allSources[article.source] || getSource(article.source) || {
+                                                    id: article.source,
+                                                    name: article.source
+                                                }}
                                                 variant="compact"
                                                 highlightKeyword={searchQuery}
                                                 onNavigate={() => {
