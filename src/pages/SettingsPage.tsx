@@ -9,7 +9,22 @@ import {Slider} from '@/components/ui/slider';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {Button} from '@/components/ui/button';
 import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {AlertTriangle, ExternalLink, Loader2, RefreshCw, Rss, Bell, SlidersHorizontal, User, Newspaper, Crown, Search, LayoutDashboard, LayoutGrid, List} from 'lucide-react';
+import {
+    AlertTriangle,
+    ExternalLink,
+    Loader2,
+    RefreshCw,
+    Rss,
+    Bell,
+    SlidersHorizontal,
+    User,
+    Newspaper,
+    Crown,
+    Search,
+    LayoutDashboard,
+    LayoutGrid,
+    List
+} from 'lucide-react';
 import SourcesGrid from '@/components/SourcesGrid';
 import KeywordsList from '@/components/KeywordsList';
 import KeywordForm from '@/components/KeywordForm';
@@ -108,6 +123,73 @@ const SettingsPage = () => {
             toast({
                 title: t('settings.error'),
                 description: t('settings.errorUpdatingNotifications'),
+                variant: "destructive"
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    // Select all visible sources
+    const handleSelectAllSources = async (sourceIds: string[]) => {
+        if (!user || !userData) return;
+
+        try {
+            setIsSaving(true);
+            const updatedSources = {...(userData.sources || {})};
+
+            sourceIds.forEach(id => {
+                if (!updatedSources[id]) {
+                    updatedSources[id] = {
+                        id,
+                        pushNotification: true
+                    };
+                }
+            });
+
+            await saveUserSources(user.uid, updatedSources);
+            trackEvent('sources_select_all');
+
+            toast({
+                title: t('settings.selectAllSuccess'),
+                description: `${sourceIds.length} ${t('settings.sourcesEnabled')}`
+            });
+        } catch (error) {
+            console.error('Error selecting all sources:', error);
+            toast({
+                title: t('settings.error'),
+                description: t('settings.errorUpdatingSource'),
+                variant: "destructive"
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    // Deselect all visible sources
+    const handleDeselectAllSources = async (sourceIds: string[]) => {
+        if (!user || !userData) return;
+
+        try {
+            setIsSaving(true);
+            const updatedSources = {...(userData.sources || {})};
+
+            sourceIds.forEach(id => {
+                delete updatedSources[id];
+            });
+
+            await saveUserSources(user.uid, updatedSources);
+            trackEvent('sources_deselect_all');
+
+            toast({
+                title: t('settings.deselectAllSuccess'),
+                description: `${sourceIds.length} ${t('settings.sourcesDisabled')}`
+            });
+        } catch (error) {
+            console.error('Error deselecting sources:', error);
+            toast({
+                title: t('settings.error'),
+                description: t('settings.errorUpdatingSource'),
                 variant: "destructive"
             });
         } finally {
@@ -291,6 +373,9 @@ const SettingsPage = () => {
                                 userSources={userData?.sources || {}}
                                 onToggleSource={handleToggleSource}
                                 onToggleNotification={handleToggleSourceNotification}
+                                onSelectAll={handleSelectAllSources}
+                                onDeselectAll={handleDeselectAllSources}
+                                isSaving={isSaving}
                             />
                         )}
                     </TabsContent>
@@ -367,22 +452,22 @@ const SettingsPage = () => {
                                         {
                                             key: 'index' as PageLayoutKey,
                                             label: t('settings.pageLayoutNews'),
-                                            icon: <Newspaper className="h-4 w-4 text-blue-500" />,
+                                            icon: <Newspaper className="h-4 w-4 text-blue-500"/>,
                                         },
                                         {
                                             key: 'live' as PageLayoutKey,
                                             label: t('settings.pageLayoutLive'),
-                                            icon: <Crown className="h-4 w-4 text-yellow-500" />,
+                                            icon: <Crown className="h-4 w-4 text-yellow-500"/>,
                                         },
                                         {
                                             key: 'notifications' as PageLayoutKey,
                                             label: t('settings.pageLayoutNotifications'),
-                                            icon: <Bell className="h-4 w-4 text-purple-500" />,
+                                            icon: <Bell className="h-4 w-4 text-purple-500"/>,
                                         },
                                         {
                                             key: 'search' as PageLayoutKey,
                                             label: t('settings.pageLayoutSearch'),
-                                            icon: <Search className="h-4 w-4 text-green-500" />,
+                                            icon: <Search className="h-4 w-4 text-green-500"/>,
                                         },
                                     ].map((page) => {
                                         const currentStyle = getPageCardStyle(page.key, preferences);
@@ -393,7 +478,8 @@ const SettingsPage = () => {
                                             >
                                                 <div className="flex items-center gap-2.5">
                                                     {page.icon}
-                                                    <Label htmlFor={`layout-${page.key}`} className="font-semibold text-sm cursor-pointer">
+                                                    <Label htmlFor={`layout-${page.key}`}
+                                                           className="font-semibold text-sm cursor-pointer">
                                                         {page.label}
                                                     </Label>
                                                 </div>
@@ -418,25 +504,26 @@ const SettingsPage = () => {
                                                         trackEvent(`change_card_style_${page.key}_${value}`);
                                                     }}
                                                 >
-                                                    <SelectTrigger id={`layout-${page.key}`} className="bg-white dark:bg-slate-950">
-                                                        <SelectValue />
+                                                    <SelectTrigger id={`layout-${page.key}`}
+                                                                   className="bg-white dark:bg-slate-950">
+                                                        <SelectValue/>
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="masonry">
                                                             <div className="flex items-center gap-2">
-                                                                <LayoutDashboard size={15} />
+                                                                <LayoutDashboard size={15}/>
                                                                 <span>{t('layout.masonryView')}</span>
                                                             </div>
                                                         </SelectItem>
                                                         <SelectItem value="grid">
                                                             <div className="flex items-center gap-2">
-                                                                <LayoutGrid size={15} />
+                                                                <LayoutGrid size={15}/>
                                                                 <span>{t('layout.gridView')}</span>
                                                             </div>
                                                         </SelectItem>
                                                         <SelectItem value="list">
                                                             <div className="flex items-center gap-2">
-                                                                <List size={15} />
+                                                                <List size={15}/>
                                                                 <span>{t('layout.listView')}</span>
                                                             </div>
                                                         </SelectItem>

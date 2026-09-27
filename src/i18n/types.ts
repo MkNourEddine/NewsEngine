@@ -163,6 +163,12 @@ export interface Translations {
     "settings.pageLayoutSearch": string;
     "settings.manageSources": string;
     "settings.manageSourcesDesc": string;
+    "settings.selectAll": string;
+    "settings.deselectAll": string;
+    "settings.selectAllSuccess": string;
+    "settings.deselectAllSuccess": string;
+    "settings.sourcesEnabled": string;
+    "settings.sourcesDisabled": string;
     "settings.keywordNotifications": string;
     "settings.keywordNotificationsDesc": string;
     "settings.yourKeywords": string;
@@ -552,6 +558,8 @@ export interface Translations {
     "keyword.errorAddingDesc": string;
     "keyword.noKeywords": string;
     "keyword.noKeywordsDesc": string;
+    "keyword.searchPlaceholder": string;
+    "keyword.noMatch": string;
 
     // ── Sources Grid ───────────────────────────────────────────────────
     "sources.searchPlaceholder": string;

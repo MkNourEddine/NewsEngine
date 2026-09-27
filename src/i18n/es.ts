@@ -158,6 +158,12 @@ const es: Translations = {
     "settings.pageLayoutSearch": "Resultados de búsqueda",
     "settings.manageSources": "Gestionar fuentes",
     "settings.manageSourcesDesc": "Elige qué fuentes de noticias aparecen en tu feed. Activa o desactiva fuentes y gestiona sus notificaciones.",
+    "settings.selectAll": "Seleccionar todo",
+    "settings.deselectAll": "Deseleccionar todo",
+    "settings.selectAllSuccess": "Fuentes actualizadas",
+    "settings.deselectAllSuccess": "Fuentes actualizadas",
+    "settings.sourcesEnabled": "fuentes activadas",
+    "settings.sourcesDisabled": "fuentes desactivadas",
     "settings.keywordNotifications": "Notificaciones por palabra clave",
     "settings.keywordNotificationsDesc": "Recibe notificaciones cuando se publiquen artículos que coincidan con tus palabras clave.",
     "settings.yourKeywords": "Tus palabras clave",
@@ -547,6 +553,8 @@ const es: Translations = {
     "keyword.errorAddingDesc": "Ha habido un problema al añadir tu palabra clave. Por favor, inténtalo de nuevo.",
     "keyword.noKeywords": "Aún no hay palabras clave",
     "keyword.noKeywordsDesc": "Añade palabras clave para seguir temas concretos en tu feed de noticias",
+    "keyword.searchPlaceholder": "Buscar palabras clave…",
+    "keyword.noMatch": "No se encontraron palabras clave que coincidan con tu búsqueda.",
 
     // Sources Grid
     "sources.searchPlaceholder": "Buscar fuentes…",

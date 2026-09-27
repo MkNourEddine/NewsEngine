@@ -158,6 +158,12 @@ const ar: Translations = {
     "settings.pageLayoutSearch": "نتائج البحث",
     "settings.manageSources": "إدارة المصادر",
     "settings.manageSourcesDesc": "اختر مصادر الأخبار التي تظهر في خلاصتك. فعّل أو عطّل المصادر وأدِر إشعاراتها.",
+    "settings.selectAll": "تحديد الكل",
+    "settings.deselectAll": "إلغاء تحديد الكل",
+    "settings.selectAllSuccess": "تم تحديث المصادر",
+    "settings.deselectAllSuccess": "تم تحديث المصادر",
+    "settings.sourcesEnabled": "مصادر مفعّلة",
+    "settings.sourcesDisabled": "مصادر معطّلة",
     "settings.keywordNotifications": "إشعارات الكلمات المفتاحية",
     "settings.keywordNotificationsDesc": "تلقَّ إشعارات عند نشر مقالات تطابق كلماتك المفتاحية.",
     "settings.yourKeywords": "كلماتك المفتاحية",
@@ -547,6 +553,8 @@ const ar: Translations = {
     "keyword.errorAddingDesc": "حدثت مشكلة أثناء إضافة كلمتك المفتاحية. يرجى المحاولة مرة أخرى.",
     "keyword.noKeywords": "لم تتم إضافة كلمات مفتاحية بعد",
     "keyword.noKeywordsDesc": "أضف كلمات مفتاحية لتتبع مواضيع محددة في خلاصة أخبارك",
+    "keyword.searchPlaceholder": "البحث في الكلمات المفتاحية…",
+    "keyword.noMatch": "لم يتم العثور على كلمات مفتاحية مطابقة لبحثك.",
 
     // Sources Grid
     "sources.searchPlaceholder": "البحث عن مصادر…",

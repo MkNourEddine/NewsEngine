@@ -158,6 +158,12 @@ const fr: Translations = {
     "settings.pageLayoutSearch": "Résultats de recherche",
     "settings.manageSources": "Gérer les sources",
     "settings.manageSourcesDesc": "Choisissez les sources d'actualités qui apparaissent dans votre fil. Activez ou désactivez les sources et gérez leurs notifications.",
+    "settings.selectAll": "Tout sélectionner",
+    "settings.deselectAll": "Tout désélectionner",
+    "settings.selectAllSuccess": "Sources mises à jour",
+    "settings.deselectAllSuccess": "Sources mises à jour",
+    "settings.sourcesEnabled": "sources activées",
+    "settings.sourcesDisabled": "sources désactivées",
     "settings.keywordNotifications": "Notifications par mot-clé",
     "settings.keywordNotificationsDesc": "Recevez des notifications lorsque des articles correspondant à vos mots-clés sont publiés.",
     "settings.yourKeywords": "Vos mots-clés",
@@ -547,6 +553,8 @@ const fr: Translations = {
     "keyword.errorAddingDesc": "Un problème est survenu lors de l'ajout de votre mot-clé. Veuillez réessayer.",
     "keyword.noKeywords": "Aucun mot-clé ajouté",
     "keyword.noKeywordsDesc": "Ajoutez des mots-clés pour suivre des sujets spécifiques dans votre fil d'actualités",
+    "keyword.searchPlaceholder": "Rechercher des mots-clés…",
+    "keyword.noMatch": "Aucun mot-clé ne correspond à votre recherche.",
 
     // Sources Grid
     "sources.searchPlaceholder": "Rechercher des sources…",

@@ -158,6 +158,12 @@ const en: Translations = {
     "settings.pageLayoutSearch": "Search Results",
     "settings.manageSources": "Manage Sources",
     "settings.manageSourcesDesc": "Choose which news sources appear in your feed. Toggle sources on or off and manage their notifications.",
+    "settings.selectAll": "Select All",
+    "settings.deselectAll": "Deselect All",
+    "settings.selectAllSuccess": "Sources Updated",
+    "settings.deselectAllSuccess": "Sources Updated",
+    "settings.sourcesEnabled": "sources enabled",
+    "settings.sourcesDisabled": "sources disabled",
     "settings.keywordNotifications": "Keyword Notifications",
     "settings.keywordNotificationsDesc": "Get notified when articles matching your keywords are published.",
     "settings.yourKeywords": "Your Keywords",
@@ -547,6 +553,8 @@ const en: Translations = {
     "keyword.errorAddingDesc": "There was a problem adding your keyword. Please try again.",
     "keyword.noKeywords": "No keywords added yet",
     "keyword.noKeywordsDesc": "Add keywords to track specific topics in your news feed",
+    "keyword.searchPlaceholder": "Search keywords...",
+    "keyword.noMatch": "No keywords found matching your search.",
 
     // Sources Grid
     "sources.searchPlaceholder": "Search sources...",
