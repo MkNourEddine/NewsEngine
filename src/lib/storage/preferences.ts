@@ -126,3 +126,61 @@ export function setSearchQuery(mode: SearchMode, query: string) {
         sessionStorage.removeItem(key);
     }
 }
+
+// Session storage for Settings page state (persists during browser tab lifetime)
+const SETTINGS_TAB_KEY = "settings_active_tab";
+const SETTINGS_SOURCE_LANG_KEY = "settings_source_language";
+export const SETTINGS_ALL_LANGUAGES = "__ALL__";
+
+export const VALID_SETTINGS_TABS = ["sources", "keywords", "preferences", "account"] as const;
+export type SettingsTab = (typeof VALID_SETTINGS_TABS)[number];
+
+export function getSettingsTab(): SettingsTab {
+    try {
+        const tab = sessionStorage.getItem(SETTINGS_TAB_KEY);
+        if (tab && (VALID_SETTINGS_TABS as readonly string[]).includes(tab)) {
+            return tab as SettingsTab;
+        }
+    } catch {
+        // Ignore
+    }
+    return "sources";
+}
+
+export function setSettingsTab(tab: string) {
+    try {
+        sessionStorage.setItem(SETTINGS_TAB_KEY, tab);
+    } catch {
+        // Ignore
+    }
+}
+
+/**
+ * Returns:
+ * - undefined if no language has been saved in sessionStorage for this tab session yet
+ * - null if user explicitly selected "All"
+ * - string (language name) if user selected a specific language
+ */
+export function getSettingsSourceLanguage(): string | null | undefined {
+    try {
+        const val = sessionStorage.getItem(SETTINGS_SOURCE_LANG_KEY);
+        if (val === null) return undefined;
+        if (val === SETTINGS_ALL_LANGUAGES) return null;
+        return val;
+    } catch {
+        return undefined;
+    }
+}
+
+export function setSettingsSourceLanguage(lang: string | null) {
+    try {
+        if (lang === null) {
+            sessionStorage.setItem(SETTINGS_SOURCE_LANG_KEY, SETTINGS_ALL_LANGUAGES);
+        } else {
+            sessionStorage.setItem(SETTINGS_SOURCE_LANG_KEY, lang);
+        }
+    } catch {
+        // Ignore
+    }
+}
+

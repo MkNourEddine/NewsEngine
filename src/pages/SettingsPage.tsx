@@ -38,15 +38,24 @@ import {
     updateUserKeywordNotification
 } from "@/lib/repos/userRepo.ts";
 import SplashScreen from "@/components/SplashScreen.tsx";
-import {useLocation} from "react-router-dom";
+import {useLocation, useSearchParams} from "react-router-dom";
 import {trackEvent} from "@/lib/firebase";
-import {type CardStyle, type PageLayoutKey, getPageCardStyle, setPageCardStyle} from "@/lib/storage/preferences";
+import {
+    type CardStyle,
+    type PageLayoutKey,
+    getPageCardStyle,
+    setPageCardStyle,
+    getSettingsTab,
+    setSettingsTab,
+    VALID_SETTINGS_TABS
+} from "@/lib/storage/preferences";
 
 const appUrl = import.meta.env.VITE_APP_URL;
 
 const SettingsPage = () => {
 
     const {pathname} = useLocation();
+    const [searchParams] = useSearchParams();
     const canonical = `${appUrl}${pathname}`;
 
     const {user, userData, customerData, isLoading, preferences, updatePreferences} = useAuth();
@@ -54,6 +63,27 @@ const SettingsPage = () => {
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
+
+    const [activeTab, setActiveTab] = useState<string>(() => {
+        const tabParam = searchParams.get('tab');
+        if (tabParam && (VALID_SETTINGS_TABS as readonly string[]).includes(tabParam)) {
+            return tabParam;
+        }
+        return getSettingsTab();
+    });
+
+    useEffect(() => {
+        const tabParam = searchParams.get('tab');
+        if (tabParam && (VALID_SETTINGS_TABS as readonly string[]).includes(tabParam)) {
+            setActiveTab(tabParam);
+            setSettingsTab(tabParam);
+        }
+    }, [searchParams]);
+
+    const handleTabChange = (value: string) => {
+        setActiveTab(value);
+        setSettingsTab(value);
+    };
 
     const {toast} = useToast();
 
@@ -334,7 +364,7 @@ const SettingsPage = () => {
                     </Alert>
                 )}
 
-                <Tabs defaultValue="sources" className="space-y-6">
+                <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
                     <TabsList className="mb-2">
                         <TabsTrigger value="sources" className="flex items-center gap-2">
                             <Rss size={16}/>

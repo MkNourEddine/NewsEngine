@@ -7,6 +7,7 @@ import {Input} from "@/components/ui/input";
 import {Search, Bell, BellOff, CheckCheck, X} from "lucide-react";
 import {t, currentLangMeta, isRTL} from "@/i18n";
 import {LANGUAGE, LANG_CODE} from "@/constants/dbSchema";
+import {getSettingsSourceLanguage, setSettingsSourceLanguage} from "@/lib/storage/preferences";
 
 const hasArabicText = (text?: string): boolean => {
     return !!text && /[\u0600-\u06FF]/.test(text);
@@ -54,18 +55,40 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                                                      isSaving = false,
                                                  }) => {
     const [searchTerm, setSearchTerm] = useState('');
-    const [languageFilter, setLanguageFilter] = useState<string | null>(null);
+    const [languageFilter, setLanguageFilter] = useState<string | null>(() => {
+        const saved = getSettingsSourceLanguage();
+        if (saved !== undefined) {
+            return saved;
+        }
+        const hasCurrentLang = Object.values(sources).some(source => source.lang === currentLangMeta.name);
+        return hasCurrentLang ? currentLangMeta.name : null;
+    });
     const hasInitializedFilter = useRef(false);
 
     React.useEffect(() => {
         if (!hasInitializedFilter.current && Object.keys(sources).length > 0) {
+            const saved = getSettingsSourceLanguage();
+            if (saved !== undefined) {
+                if (saved === null || Object.values(sources).some(source => source.lang === saved)) {
+                    setLanguageFilter(saved);
+                    hasInitializedFilter.current = true;
+                    return;
+                }
+            }
+
             const hasCurrentLang = Object.values(sources).some(source => source.lang === currentLangMeta.name);
             if (hasCurrentLang) {
                 setLanguageFilter(currentLangMeta.name);
+                setSettingsSourceLanguage(currentLangMeta.name);
             }
             hasInitializedFilter.current = true;
         }
     }, [sources]);
+
+    const handleLanguageChange = (lang: string | null) => {
+        setLanguageFilter(lang);
+        setSettingsSourceLanguage(lang);
+    };
 
     // Get unique languages
     const languages = Array.from(new Set(Object.values(sources).map(source => source.lang)));
@@ -175,7 +198,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                     <Button
                         variant={languageFilter === null ? "default" : "outline"}
                         size="sm"
-                        onClick={() => setLanguageFilter(null)}
+                        onClick={() => handleLanguageChange(null)}
                         className={`text-xs ${hasArabicText(t('common.all')) || isRTL ? 'font-arabic' : ''}`}
                         dir={hasArabicText(t('common.all')) || isRTL ? 'rtl' : 'ltr'}
                     >
@@ -188,7 +211,7 @@ const SourcesGrid: React.FC<SourcesGridProps> = ({
                                 key={lang}
                                 variant={languageFilter === lang ? "default" : "outline"}
                                 size="sm"
-                                onClick={() => setLanguageFilter(lang)}
+                                onClick={() => handleLanguageChange(lang)}
                                 className={`text-xs ${isLangArabic ? 'font-arabic' : ''}`}
                                 dir={isLangArabic ? 'rtl' : 'ltr'}
                             >
