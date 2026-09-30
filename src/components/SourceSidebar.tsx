@@ -265,128 +265,128 @@ const SourceSidebar: React.FC<SourceSidebarProps> = ({
             aria-label={t("sources.filterTitle")}
         >
             <div className="source-bar-inner">
-                {/* Left slide button (desktop) */}
-                {canScrollLeft && (
-                    <button
-                        type="button"
-                        onClick={() => handleSlide("left")}
-                        className="source-bar-arrow source-bar-arrow--left"
-                        aria-label="Scroll left"
-                        title="Scroll left"
-                    >
-                        <ChevronLeft className="h-4 w-4" />
-                    </button>
-                )}
-
-                {/* Scrollable chip area with drag-to-slide */}
-                <div className={scrollClasses} onClickCapture={handleClickCapture}>
-                    <div
-                        className={`source-bar-track ${isDragging ? "source-bar-track--dragging" : ""}`}
-                        ref={trackRef}
-                        onPointerDown={handlePointerDown}
-                        onPointerMove={handlePointerMove}
-                        onPointerUp={handlePointerUp}
-                        onPointerCancel={handlePointerCancel}
-                    >
-                        {/* "All Sources" chip */}
+                    {/* Left slide button (desktop) */}
+                    {canScrollLeft && (
                         <button
                             type="button"
-                            onClick={() => handleSourceClick(null)}
-                            className={`source-chip ${
-                                selectedSourceId === null ? "source-chip--active" : ""
-                            } ${allSourcesIsArabic ? "source-chip--arabic font-arabic" : ""}`}
+                            onClick={() => handleSlide("left")}
+                            className="source-bar-arrow source-bar-arrow--left"
+                            aria-label="Scroll left"
+                            title="Scroll left"
                         >
-                            <Newspaper className="h-4 w-4 shrink-0" />
-                            <span className={allSourcesIsArabic ? "source-chip-name source-chip-name--arabic" : "source-chip-name"}>
-                                {t("sources.allSources")}
-                            </span>
-                            <span className="source-bar-count">{activeCount}</span>
+                            <ChevronLeft className="h-4 w-4" />
                         </button>
+                    )}
 
-                        {/* Source chips */}
-                        {filteredSources.map((source) => (
-                            <SourceCard
-                                key={`bar-chip-${source.id}`}
-                                source={source}
-                                isSelected={selectedSourceId === source.id}
-                                onSelect={handleSourceClick}
-                                chip={true}
-                                onDismiss={
-                                    selectedSourceId === source.id
-                                        ? () => handleSourceClick(null)
-                                        : undefined
-                                }
-                            />
-                        ))}
+                    {/* Scrollable chip area with drag-to-slide */}
+                    <div className={scrollClasses} onClickCapture={handleClickCapture}>
+                        <div
+                            className={`source-bar-track ${isDragging ? "source-bar-track--dragging" : ""}`}
+                            ref={trackRef}
+                            onPointerDown={handlePointerDown}
+                            onPointerMove={handlePointerMove}
+                            onPointerUp={handlePointerUp}
+                            onPointerCancel={handlePointerCancel}
+                        >
+                            {/* "All Sources" chip */}
+                            <button
+                                type="button"
+                                onClick={() => handleSourceClick(null)}
+                                className={`source-chip ${
+                                    selectedSourceId === null ? "source-chip--active" : ""
+                                } ${allSourcesIsArabic ? "source-chip--arabic font-arabic" : ""}`}
+                            >
+                                <Newspaper className="h-4 w-4 shrink-0" />
+                                <span className={allSourcesIsArabic ? "source-chip-name source-chip-name--arabic" : "source-chip-name"}>
+                                    {t("sources.allSources")}
+                                </span>
+                                <span className="source-bar-count">{activeCount}</span>
+                            </button>
 
-                        {/* No matches message */}
-                        {searchTerm && filteredSources.length === 0 && (
-                            <span className="text-sm text-slate-500 dark:text-slate-400 whitespace-nowrap px-3 py-1 font-medium">
-                                {t("sources.noMatch")}
-                            </span>
+                            {/* Source chips */}
+                            {filteredSources.map((source) => (
+                                <SourceCard
+                                    key={`bar-chip-${source.id}`}
+                                    source={source}
+                                    isSelected={selectedSourceId === source.id}
+                                    onSelect={handleSourceClick}
+                                    chip={true}
+                                    onDismiss={
+                                        selectedSourceId === source.id
+                                            ? () => handleSourceClick(null)
+                                            : undefined
+                                    }
+                                />
+                            ))}
+
+                            {/* No matches message */}
+                            {searchTerm && filteredSources.length === 0 && (
+                                <span className="text-sm text-slate-500 dark:text-slate-400 whitespace-nowrap px-3 py-1 font-medium">
+                                    {t("sources.noMatch")}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Right slide button (desktop) */}
+                    {canScrollRight && (
+                        <button
+                            type="button"
+                            onClick={() => handleSlide("right")}
+                            className="source-bar-arrow source-bar-arrow--right"
+                            aria-label="Scroll right"
+                            title="Scroll right"
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                        </button>
+                    )}
+
+                    {/* Search */}
+                    <div
+                        className={`source-bar-search ${
+                            isSearchExpanded
+                                ? "source-bar-search--expanded"
+                                : "source-bar-search--collapsed"
+                        }`}
+                    >
+                        {isSearchExpanded ? (
+                            <>
+                                <Search className="source-bar-search-icon h-4 w-4" />
+                                <input
+                                    ref={searchInputRef}
+                                    type="text"
+                                    placeholder={t("sources.searchPlaceholder")}
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    onBlur={handleSearchBlur}
+                                    className="source-bar-search-input"
+                                />
+                                {searchTerm && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchTerm("");
+                                            searchInputRef.current?.focus();
+                                        }}
+                                        className="source-bar-search-clear"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleSearchToggle}
+                                className="source-chip source-bar-search-btn"
+                                title={t("sources.searchPlaceholder")}
+                            >
+                                <Search className="h-4 w-4" />
+                            </button>
                         )}
                     </div>
                 </div>
-
-                {/* Right slide button (desktop) */}
-                {canScrollRight && (
-                    <button
-                        type="button"
-                        onClick={() => handleSlide("right")}
-                        className="source-bar-arrow source-bar-arrow--right"
-                        aria-label="Scroll right"
-                        title="Scroll right"
-                    >
-                        <ChevronRight className="h-4 w-4" />
-                    </button>
-                )}
-
-                {/* Search */}
-                <div
-                    className={`source-bar-search ${
-                        isSearchExpanded
-                            ? "source-bar-search--expanded"
-                            : "source-bar-search--collapsed"
-                    }`}
-                >
-                    {isSearchExpanded ? (
-                        <>
-                            <Search className="source-bar-search-icon h-4 w-4" />
-                            <input
-                                ref={searchInputRef}
-                                type="text"
-                                placeholder={t("sources.searchPlaceholder")}
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                onBlur={handleSearchBlur}
-                                className="source-bar-search-input"
-                            />
-                            {searchTerm && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSearchTerm("");
-                                        searchInputRef.current?.focus();
-                                    }}
-                                    className="source-bar-search-clear"
-                                >
-                                    <X className="h-3.5 w-3.5" />
-                                </button>
-                            )}
-                        </>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={handleSearchToggle}
-                            className="source-chip source-bar-search-btn"
-                            title={t("sources.searchPlaceholder")}
-                        >
-                            <Search className="h-4 w-4" />
-                        </button>
-                    )}
-                </div>
             </div>
-        </div>
     );
 };
 

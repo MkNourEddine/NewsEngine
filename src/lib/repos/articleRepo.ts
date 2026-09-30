@@ -17,6 +17,7 @@ import {database} from "@/lib/firebase.ts";
 import ArticleGlobal from "@/types/ArticleGlobal.ts";
 import {articleContainsKeyword} from "@/lib/utils";
 import type Article from "@/types/Article.ts";
+import {VALID_LANGUAGE_CODES} from "@/constants/languageFilter.ts";
 
 type LoadArgs = {
     sourceIds: string[];
@@ -24,6 +25,7 @@ type LoadArgs = {
     limit?: number; // initial page size
     keyword?: string | string[];
     selectedSourceId?: string | null;
+    selectedLang?: string | null;
 };
 
 // We only dispatch upsertArticles here, so this minimal type is enough.
@@ -33,7 +35,7 @@ type FetchDirection = "newestFirst" | "oldestFirst";
 
 interface DirectionConfig {
     direction: FetchDirection;
-    buildQuery: (cursor: number | null, pageSize: number, sourceId?: string | null) => Query;
+    buildQuery: (cursor: number | null, pageSize: number, sourceId?: string | null, lang?: string | null) => Query;
     updateBoundary: (currentBoundary: number | null, date: number) => number;
     sort: (a: Article, b: Article) => number;
 }
@@ -43,6 +45,19 @@ interface PageLoadResult {
     boundary: number | null;
     count: number;
     reachedEnd: boolean;
+}
+
+/**
+ * Resolve the Firebase database collection path based on source or language filter.
+ */
+function getFeedPath(sourceId?: string | null, lang?: string | null): string {
+    if (sourceId) {
+        return `${COLLECTIONS.ARTICLES}/${sourceId}`;
+    }
+    if (lang) {
+        return `${COLLECTIONS.ARTICLES_LANG}/${lang}`;
+    }
+    return COLLECTIONS.ARTICLES_GLOBAL;
 }
 
 /**
@@ -63,8 +78,8 @@ function createKeywordMatcher(keyword?: string | string[]) {
  */
 const newestFirstConfig: DirectionConfig = {
     direction: "newestFirst",
-    buildQuery: (cursor, pageSize, sourceId) => {
-        const path = sourceId ? `${COLLECTIONS.ARTICLES}/${sourceId}` : COLLECTIONS.ARTICLES_GLOBAL;
+    buildQuery: (cursor, pageSize, sourceId, lang) => {
+        const path = getFeedPath(sourceId, lang);
         const baseRef = ref(database, path);
         if (cursor !== null) {
             return query(
@@ -88,8 +103,8 @@ const newestFirstConfig: DirectionConfig = {
 
 const oldestFirstConfig: DirectionConfig = {
     direction: "oldestFirst",
-    buildQuery: (cursor, pageSize, sourceId) => {
-        const path = sourceId ? `${COLLECTIONS.ARTICLES}/${sourceId}` : COLLECTIONS.ARTICLES_GLOBAL;
+    buildQuery: (cursor, pageSize, sourceId, lang) => {
+        const path = getFeedPath(sourceId, lang);
         const baseRef = ref(database, path);
         if (cursor !== null) {
             return query(
@@ -136,7 +151,7 @@ async function fetchArticleFromDb(
 }
 
 /**
- * Load one "page" from ARTICLES_GLOBAL or ARTICLES/{sourceId} using the given direction config.
+ * Load one "page" from ARTICLES_GLOBAL, ARTICLES_LANG/{lang}, or ARTICLES/{sourceId} using the given direction config.
  */
 async function loadPageFromGlobal(
     config: DirectionConfig,
@@ -144,8 +159,9 @@ async function loadPageFromGlobal(
     pageSize: number,
     sourceId?: string | null,
     dispatch?: AppDispatch,
+    lang?: string | null,
 ): Promise<PageLoadResult> {
-    const q = config.buildQuery(cursor, pageSize, sourceId);
+    const q = config.buildQuery(cursor, pageSize, sourceId, lang);
     const snap = await get(q);
 
     if (!snap.exists()) {
@@ -283,7 +299,7 @@ async function hydrateAndCollectArticlesFromPage({
  */
 async function fetchArticlesBase(
     config: DirectionConfig,
-    {sourceIds, lastDateReceived = null, limit = 20, keyword, selectedSourceId}: LoadArgs,
+    {sourceIds, lastDateReceived = null, limit = 20, keyword, selectedSourceId, selectedLang}: LoadArgs,
     getState: () => RootState,
     dispatch: AppDispatch,
 ): Promise<{ articles: Article[]; lastDateReceived: number | null; reachedEnd: boolean }> {
@@ -303,7 +319,7 @@ async function fetchArticlesBase(
     // Keep fetching pages until we find at least one matching article
     while (aggregated.size === 0 && !reachedEnd) {
         const {page, boundary, count, reachedEnd: pageEnd} =
-            await loadPageFromGlobal(config, cursor, pageSize, selectedSourceId, dispatch);
+            await loadPageFromGlobal(config, cursor, pageSize, selectedSourceId, dispatch, selectedLang);
 
         if (pageEnd || page.length === 0) {
             reachedEnd = true;
@@ -374,8 +390,8 @@ export const fetchArticlesOldestFirst = createAsyncThunk<
  */
 const newerArticlesConfig: DirectionConfig = {
     direction: "newestFirst",
-    buildQuery: (cursor, pageSize, sourceId) => {
-        const path = sourceId ? `${COLLECTIONS.ARTICLES}/${sourceId}` : COLLECTIONS.ARTICLES_GLOBAL;
+    buildQuery: (cursor, pageSize, sourceId, lang) => {
+        const path = getFeedPath(sourceId, lang);
         const baseRef = ref(database, path);
         if (cursor !== null) {
 
@@ -410,7 +426,7 @@ export const fetchNewerArticles = createAsyncThunk<
     { state: RootState }
 >(
     "articles/fetchNewerArticles",
-    async ({sourceIds, firstDateReceived = null, limit = 20, keyword, selectedSourceId}, {getState, dispatch}) => {
+    async ({sourceIds, firstDateReceived = null, limit = 20, keyword, selectedSourceId, selectedLang}, {getState, dispatch}) => {
         const MAX_PAGE_SIZE = 200;
         const GROW_FACTOR = 2;
 
@@ -424,7 +440,7 @@ export const fetchNewerArticles = createAsyncThunk<
         let pageSize = Math.max(1, limit);
 
         while (aggregated.size === 0 && !reachedEnd) {
-            const q = newerArticlesConfig.buildQuery(cursor, pageSize, selectedSourceId);
+            const q = newerArticlesConfig.buildQuery(cursor, pageSize, selectedSourceId, selectedLang);
             const snap = await get(q);
 
             if (!snap.exists()) {
@@ -562,18 +578,32 @@ export const hydrateArticlesByIds = createAsyncThunk<
             return results.filter((a): a is Article => a !== null);
         }
 
-        // 3. Look up sourceIds from articles_global for each missing ID
+        // 3. Look up sourceIds from articles_global or articles_lang for each missing ID
         const fetched = await Promise.all(
             missingIndices.map(async (idx) => {
                 const articleId = articleIds[idx];
                 try {
+                    let source = "";
                     const globalSnap = await get(
                         ref(database, `${COLLECTIONS.ARTICLES_GLOBAL}/${articleId}`),
                     );
-                    if (!globalSnap.exists()) return null;
+                    if (globalSnap.exists()) {
+                        source = (globalSnap.val() as { source: string }).source;
+                    } else {
+                        // Check articles_lang for all supported language codes
+                        for (const code of VALID_LANGUAGE_CODES) {
+                            const langSnap = await get(
+                                ref(database, `${COLLECTIONS.ARTICLES_LANG}/${code}/${articleId}`),
+                            );
+                            if (langSnap.exists()) {
+                                source = (langSnap.val() as { source: string }).source;
+                                break;
+                            }
+                        }
+                    }
 
-                    const globalData = globalSnap.val() as { source: string };
-                    return fetchArticleFromDb(globalData.source, articleId);
+                    if (!source) return null;
+                    return fetchArticleFromDb(source, articleId);
                 } catch {
                     return null;
                 }

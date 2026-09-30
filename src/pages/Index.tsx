@@ -22,6 +22,8 @@ import MasonryLayout from "@/components/MasonryLayout";
 import CardLayoutToggle from "@/components/CardLayoutToggle";
 import {usePageCardLayout} from "@/hooks/usePageCardLayout";
 import SourceSidebar from "@/components/SourceSidebar";
+import LanguageFilter from "@/components/LanguageFilter";
+import {isSourceMatchingLanguage, getLanguageLabel, isValidLanguageCode} from "@/constants/languageFilter";
 import {useSources} from "@/contexts/SourcesContext";
 
 
@@ -29,7 +31,7 @@ const appUrl = import.meta.env.VITE_APP_URL;
 
 const Index = () => {
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const {userData, isLoading} = useAuth();
     const {sources, userSources, getSource} = useSources();
     const [layout, setLayout] = usePageCardLayout('index');
@@ -44,7 +46,41 @@ const Index = () => {
         }
     }, [sourceParam, navigate]);
 
-    const pageKey = "index";
+    // Language filter state synced with ?lang= query param (fully dynamic from SUPPORTED_LANGUAGES)
+    const langParam = searchParams.get("lang");
+    const selectedLang = useMemo(() => {
+        if (!langParam) return null;
+        return isValidLanguageCode(langParam) ? langParam.toLowerCase() : null;
+    }, [langParam]);
+
+    const handleSelectLang = useCallback((langCode: string | null) => {
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev);
+            if (langCode) {
+                next.set("lang", langCode);
+            } else {
+                next.delete("lang");
+            }
+            return next;
+        }, {replace: true});
+    }, [setSearchParams]);
+
+    // Show sources depending on selected language
+    const filteredUserSources = useMemo(() => {
+        if (!selectedLang) return userSources;
+        const result: Record<string, Source> = {};
+        Object.entries(userSources).forEach(([id, source]) => {
+            if (isSourceMatchingLanguage(source, selectedLang)) {
+                result[id] = source;
+            }
+        });
+        return result;
+    }, [userSources, selectedLang]);
+
+    const pageKey = useMemo(() => {
+        return selectedLang ? `index_${selectedLang}` : "index";
+    }, [selectedLang]);
+
     const canonical = `${appUrl}/`;
 
     // Local state
@@ -87,14 +123,14 @@ const Index = () => {
     }, [hasMore]);
 
     const sourcesKey = useMemo(() => {
-        const sources = userData?.sources;
-        if (!sources || Object.keys(sources).length === 0) return null;
-        return JSON.stringify(Object.keys(sources).sort());
-    }, [userData?.sources]);
+        const sourceKeys = Object.keys(filteredUserSources);
+        if (sourceKeys.length === 0) return null;
+        return JSON.stringify(sourceKeys.sort());
+    }, [filteredUserSources]);
 
     const feedKey = useMemo(() => {
-        return sourcesKey || "index";
-    }, [sourcesKey]);
+        return `${sourcesKey || "none"}_lang_${selectedLang || "all"}`;
+    }, [sourcesKey, selectedLang]);
 
     const fetchedKeyRef = useRef<string | null>(null);
 
@@ -123,8 +159,11 @@ const Index = () => {
         // Prevent duplicate concurrent calls
         if (isLoadingRef.current) return;
 
-        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+        const sourceIds = Object.keys(filteredUserSources);
+        if (sourceIds.length === 0) {
             setIsLoadingArticles(false);
+            setArticles([]);
+            setHasMore(false);
             return;
         }
 
@@ -135,12 +174,11 @@ const Index = () => {
         setError(null);
 
         try {
-            const sourceIds = Object.keys(userData.sources);
-
             const result = await dispatch(
                 fetchArticles({
                     sourceIds,
                     lastDateReceived: firstLoad ? null : lastDateReceivedRef.current,
+                    selectedLang,
                 })
             ).unwrap();
 
@@ -164,14 +202,15 @@ const Index = () => {
             isLoadingRef.current = false;
             setIsLoadingArticles(false);
         }
-    }, [dispatch, userData]);
+    }, [dispatch, filteredUserSources, selectedLang]);
 
     // Load NEWER articles (pull-to-refresh)
     const loadNewerArticles = useCallback(async () => {
         // Prevent duplicate concurrent calls
         if (isLoadingNewerRef.current) return;
 
-        if (!userData?.sources || Object.keys(userData.sources).length === 0) {
+        const sourceIds = Object.keys(filteredUserSources);
+        if (sourceIds.length === 0) {
             return;
         }
 
@@ -182,12 +221,11 @@ const Index = () => {
         setError(null);
 
         try {
-            const sourceIds = Object.keys(userData.sources);
-
             const result = await dispatch(
                 fetchNewerArticles({
                     sourceIds,
                     firstDateReceived: firstDateReceivedRef.current,
+                    selectedLang,
                 })
             ).unwrap();
 
@@ -203,7 +241,7 @@ const Index = () => {
             isLoadingNewerRef.current = false;
             setIsLoadingNewer(false);
         }
-    }, [dispatch, userData]);
+    }, [dispatch, filteredUserSources, selectedLang]);
 
     // Refresh handler for the RefreshButton
     const handleRefresh = useCallback(() => {
@@ -241,6 +279,9 @@ const Index = () => {
         if (!sourcesKey) {
             setArticles([]);
             setLastDateReceived(null);
+            setIsLoadingArticles(false);
+            setHasMore(false);
+            fetchedKeyRef.current = feedKey;
             return;
         }
 
@@ -367,11 +408,17 @@ const Index = () => {
     return (
         <Layout
             subHeader={
-                <SourceSidebar
-                    sources={userSources}
-                    selectedSourceId={null}
-                    onSelectSource={handleSelectSource}
-                />
+                <div className="index-filters-bar">
+                    <LanguageFilter
+                        selectedLang={selectedLang}
+                        onSelectLang={handleSelectLang}
+                    />
+                    <SourceSidebar
+                        sources={filteredUserSources}
+                        selectedSourceId={null}
+                        onSelectSource={handleSelectSource}
+                    />
+                </div>
             }
         >
             <Helmet>
@@ -410,13 +457,26 @@ const Index = () => {
 
                 {articles.length === 0 && !isLoadingArticles ? (
                     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-8 text-center">
-                        <h2 className="text-xl font-semibold mb-2">{t('index.noArticles')}</h2>
+                        <h2 className="text-xl font-semibold mb-2">
+                            {selectedLang && Object.keys(filteredUserSources).length === 0
+                                ? `No followed sources in ${getLanguageLabel(selectedLang)}`
+                                : t('index.noArticles')}
+                        </h2>
                         <p className="text-gray-600 dark:text-gray-400 mb-4">
-                            {t('index.errorLoading')}
+                            {selectedLang && Object.keys(filteredUserSources).length === 0
+                                ? `You don't follow any news sources in ${getLanguageLabel(selectedLang)} yet. You can follow sources in settings, or switch back to show all languages.`
+                                : t('index.errorLoading')}
                         </p>
-                        <Button asChild>
-                            <a href="/settings">{t('nav.settings')}</a>
-                        </Button>
+                        <div className="flex flex-wrap items-center justify-center gap-3">
+                            {selectedLang && (
+                                <Button variant="outline" onClick={() => handleSelectLang(null)}>
+                                    {t('sources.allArticles') || 'Show All Languages'}
+                                </Button>
+                            )}
+                            <Button asChild>
+                                <a href="/settings">{t('nav.settings')}</a>
+                            </Button>
+                        </div>
                     </div>
                 ) : (
                     <>
