@@ -79,7 +79,7 @@ News Engine Hub/
 │   ├── App.tsx                 # Core application routes, SEO setup, and provider wrappers
 │   ├── main.tsx                # Application root mounting entry point
 │   └── store.ts                # Redux Toolkit store setup
-├── .env                        # Environment variable configurations
+├── .env.example                # Environment variable template (copy to .env)
 ├── package.json                # Project dependencies and npm scripts
 ├── tailwind.config.ts          # Tailwind CSS design system configuration
 └── vite.config.ts              # Vite build setup & path alias aliases
@@ -193,25 +193,28 @@ https://newsengine.co/upgrade?uid={user_id}&chatId={telegram_chat_id}
 
 ## ⚙️ Environment Variables
 
-Create a `.env` file in the root directory configured with the following variables:
+Copy `.env.example` to `.env` (and to `.env.test` for test mode) and fill in your own values:
 
 ```env
 # Application Base URL
-VITE_APP_URL=https://newsengine.co
-VITE_BACKEND_URL=https://www.newsengine.co
+VITE_APP_URL=https://your-domain.example
+VITE_BACKEND_URL=https://api.your-domain.example
 
-# Stripe Payment Gateway
-VITE_STRIPE_PUBLIC_KEY=pk_live_...
+# Stripe Payment Gateway (publishable key only – never put a secret key here)
+VITE_STRIPE_PUBLIC_KEY=pk_test_...
 VITE_STRIPE_PORTAL_URL=https://billing.stripe.com/p/login/...
 
-# Firebase Configuration (Optional override)
-VITE_FIREBASE_API_KEY=your_firebase_api_key
-
-# Ad & Regional Settings
+# Ads
 VITE_AD_URL=https://ads.example/zone
+# Random string used to sign ad-free access tokens (e.g. `openssl rand -hex 32`)
+VITE_AD_HMAC_KEY=change_me
+
+# Regional Settings
 VITE_LANG=en
 VITE_DIR=ltr
 ```
+
+`.env` files are git-ignored – never commit real values.
 
 ---
 
