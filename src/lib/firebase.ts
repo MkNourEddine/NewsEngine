@@ -1,5 +1,5 @@
 import {initializeApp} from "firebase/app";
-import {getAnalytics, logEvent} from "firebase/analytics";
+import {Analytics, getAnalytics, logEvent} from "firebase/analytics";
 import {
     getDatabase
 } from "firebase/database";
@@ -10,31 +10,34 @@ import {detectVisitor} from "./botDetector";
 import {currentLang} from "@/i18n";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-    authDomain: "auth.newsengine.co",
-    databaseURL: "https://your-project-default-rtdb.firebaseio.com",
-    projectId: "your-firebase-project",
-    storageBucket: "your-firebase-project.appspot.com",
-    messagingSenderId: "000000000000",
-    appId: "1:000000000000:web:0000000000000000000000"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const analyticsConfig = {
-    apiKey: "AIzaSyYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
-    authDomain: "your-analytics-project.firebaseapp.com",
-    projectId: "your-analytics-project",
-    storageBucket: "your-analytics-project.firebasestorage.app",
-    messagingSenderId: "111111111111",
-    appId: "1:111111111111:web:1111111111111111111111",
-    measurementId: "G-XXXXXXXXXX"
+    apiKey: import.meta.env.VITE_FIREBASE_ANALYTICS_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_ANALYTICS_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_ANALYTICS_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_ANALYTICS_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_ANALYTICS_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_ANALYTICS_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_ANALYTICS_MEASUREMENT_ID,
 };
 
 const app = initializeApp(firebaseConfig);
 const database = getDatabase(app);
 const auth = getAuth(app);
 
-const analyticsApp = initializeApp(analyticsConfig, "analytics-app");
-const analytics = getAnalytics(analyticsApp);
+let analytics: Analytics | null = null;
+if (analyticsConfig.apiKey && analyticsConfig.measurementId) {
+    const analyticsApp = initializeApp(analyticsConfig, "analytics-app");
+    analytics = getAnalytics(analyticsApp);
+}
 
 /**
  * Send an analytics event as a single snake_case string.
@@ -43,6 +46,7 @@ const analytics = getAnalytics(analyticsApp);
  * - Bots/crawlers/AI → {lang}_{botName}_{eventName}  e.g. "en_googlebot_article_read"
  */
 export const trackEvent = async (eventName: string): Promise<void> => {
+    if (!analytics) return;
     const lang = currentLang;
     const result = await detectVisitor();
     if (result.isBot) {

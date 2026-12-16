@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import type { Plugin } from "vite";
@@ -7,8 +7,9 @@ import { LANG_CODE, DOMAIN, LOCALE, DIR } from "./src/constants/dbSchema.ts";
 // ── i18n HTML transform plugin ────────────────────────────────────────
 // Replaces placeholders in index.html at build/dev time so the correct
 // lang, dir, SEO metadata, and language-detection script are injected.
-function i18nHtmlPlugin(): Plugin {
-    const lang = process.env.VITE_LANG || LANG_CODE.English;
+function i18nHtmlPlugin(mode: string): Plugin {
+    const env = loadEnv(mode, process.cwd(), "");
+    const lang = process.env.VITE_LANG || env.VITE_LANG || LANG_CODE.English;
     const isRTL = lang === LANG_CODE.Arabic;
     const dir = isRTL ? DIR.RTL : DIR.LTR;
 
@@ -136,6 +137,21 @@ function i18nHtmlPlugin(): Plugin {
     })();
     </script>`;
 
+    const xPixelId = (process.env.VITE_X_PIXEL_ID || env.VITE_X_PIXEL_ID || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    const xPixelScript = xPixelId
+        ? `<!-- X conversion tracking base code -->
+    <script>
+        !function (e, t, n, s, u, a) {
+            e.twq || (s = e.twq = function () {
+                s.exe ? s.exe.apply(s, arguments) : s.queue.push(arguments);
+            }, s.version = '1.1', s.queue = [], u = t.createElement(n), u.async = !0, u.src = 'https://static.ads-twitter.com/uwt.js',
+                a = t.getElementsByTagName(n)[0], a.parentNode.insertBefore(u, a))
+        }(window, document, 'script');
+        twq('config', '${xPixelId}');
+    </script>
+    <!-- End X conversion tracking base code -->`
+        : "";
+
     return {
         name: "i18n-html-transform",
         transformIndexHtml: {
@@ -153,20 +169,21 @@ function i18nHtmlPlugin(): Plugin {
                     .replace(/%OG_IMAGE_ALT%/g, meta.ogImageAlt)
                     .replace(/%NOSCRIPT_TEXT%/g, meta.noscript)
                     .replace("<!-- %HREFLANG_TAGS% -->", hreflangTags)
-                    .replace("<!-- %LANG_DETECT_SCRIPT% -->", langDetectScript);
+                    .replace("<!-- %LANG_DETECT_SCRIPT% -->", langDetectScript)
+                    .replace("<!-- %X_PIXEL_SCRIPT% -->", xPixelScript);
             },
         },
     };
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
     server: {
         host: "::",
         port: 8080,
     },
     plugins: [
-        i18nHtmlPlugin(),
+        i18nHtmlPlugin(mode),
         react(),
     ],
     resolve: {

@@ -197,17 +197,38 @@ Copy `.env.example` to `.env` (and to `.env.test` for test mode) and fill in you
 
 ```env
 # Application Base URL
-VITE_APP_URL=https://your-domain.example
-VITE_BACKEND_URL=https://api.your-domain.example
+VITE_APP_URL=https://newsengine.co
+VITE_BACKEND_URL=https://api.newsengine.co
+
+# Firebase App Configuration
+VITE_FIREBASE_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+VITE_FIREBASE_AUTH_DOMAIN=auth.newsengine.co
+VITE_FIREBASE_DATABASE_URL=https://your-project-default-rtdb.firebaseio.com
+VITE_FIREBASE_PROJECT_ID=your-firebase-project
+VITE_FIREBASE_STORAGE_BUCKET=your-firebase-project.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=000000000000
+VITE_FIREBASE_APP_ID=1:000000000000:web:0000000000000000000000
+
+# Firebase Analytics Configuration (optional)
+VITE_FIREBASE_ANALYTICS_API_KEY=AIzaSyYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+VITE_FIREBASE_ANALYTICS_AUTH_DOMAIN=your-analytics-project.firebaseapp.com
+VITE_FIREBASE_ANALYTICS_PROJECT_ID=your-analytics-project
+VITE_FIREBASE_ANALYTICS_STORAGE_BUCKET=your-analytics-project.firebasestorage.app
+VITE_FIREBASE_ANALYTICS_MESSAGING_SENDER_ID=111111111111
+VITE_FIREBASE_ANALYTICS_APP_ID=1:111111111111:web:1111111111111111111111
+VITE_FIREBASE_ANALYTICS_MEASUREMENT_ID=G-XXXXXXXXXX
 
 # Stripe Payment Gateway (publishable key only – never put a secret key here)
 VITE_STRIPE_PUBLIC_KEY=pk_test_...
 VITE_STRIPE_PORTAL_URL=https://billing.stripe.com/p/login/...
 
-# Ads
+# Ads & Analytics Pixels (optional)
 VITE_AD_URL=https://ads.example/zone
 # Random string used to sign ad-free access tokens (e.g. `openssl rand -hex 32`)
 VITE_AD_HMAC_KEY=change_me
+VITE_MONETAG_ZONE_ID=00000000
+VITE_MONETAG_SRC=https://ads.example/vignette.min.js
+VITE_X_PIXEL_ID=xxxxx
 
 # Regional Settings
 VITE_LANG=en
@@ -272,6 +293,6 @@ npm run preview
 
 ## 📈 Analytics & Support
 
-- **Google Analytics**: Integrated measurement ID (`G-XXXXXXXXXX` / `G-YYYYYYYYYY`).
+- **Google Analytics**: Configured via `VITE_FIREBASE_ANALYTICS_MEASUREMENT_ID` (e.g. `G-XXXXXXXXXX`).
 - **Support Contact**: `support@newsengine.co`
 - **Official Website**: [https://newsengine.co](https://newsengine.co)
