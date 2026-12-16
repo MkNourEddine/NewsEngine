@@ -1,5 +1,5 @@
 import type Source from "@/types/Source";
-import {getFlagDataUri} from "@/i18n";
+import { getFlagDataUri } from "@/i18n";
 
 /**
  * Single source of truth for supported languages.
@@ -33,7 +33,7 @@ export const LANGUAGE_CONFIGS: LanguageConfig[] = (
     name,
     code,
     flag: getFlagDataUri(code),
-    dir: (code === "ar" || code === "he" || code === "fa" || code === "ur") ? "rtl" : "ltr",
+    dir: code === "ar" ? "rtl" : "ltr",
 }));
 
 export const FILTER_LANGUAGES = LANGUAGE_CONFIGS;
