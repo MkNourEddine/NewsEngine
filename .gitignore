@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 
+# Environment files (keep secrets out of git)
+.env
+.env.*
+!.env.example
+
+# Private docs / binaries
+firebase_database_schema.md
+*.apk
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

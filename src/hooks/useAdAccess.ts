@@ -10,9 +10,13 @@ const AD_URL = import.meta.env.VITE_AD_URL;
 const ACCESS_DURATION_MS = 60 * 60 * 1000; // 1 hour
 const VALIDATION_INTERVAL_MS = 30_000; // re-validate every 30 s
 
-// HMAC key material – intentionally split to resist simple string searches
-const _K = ["REDACTED"];
-const SECRET = _K.join("");
+// HMAC key – supplied at build time via env (never commit the real value).
+// Note: any key shipped to the browser is extractable from the bundle; this
+// only raises the bar. Move signing/verification server-side for real security.
+const SECRET: string = import.meta.env.VITE_AD_HMAC_KEY || (() => {
+    console.warn("VITE_AD_HMAC_KEY is not set – using a random per-session key.");
+    return crypto.randomUUID();
+})();
 
 // ---------------------------------------------------------------------------
 // Crypto helpers (Web Crypto API)
